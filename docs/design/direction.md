@@ -1,0 +1,133 @@
+# AIdle: Design Direction v1
+
+Status: **draft for owner review** (2026-12-01). This document records the big decisions. The detailed GDD (formulas, content lists, tuning) comes after owner approval.
+
+Inputs: two blind concept pitches ([opus](pitches/opus.md), [neon](pitches/neon.md)), three research reports ([mechanics](../research/incremental-mechanics.md), [UI/UX](../research/ui-ux.md), [AI landscape](../research/ai-landscape.md)), and the owner's kickoff answers.
+
+Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. verified safety, Wafer Binning, Circuit Probe, a broader ending set, and the evolving facility view. Grafted on from the research: five fixed hubs, a rising benchmark bar, scrutiny meters, earned automation, and a generous offline rule.
+
+---
+
+## 1. Pillars (every feature is judged against these)
+
+1. **Ride the curve.** Capability is one honest number on a log scale, in real units. Every order of magnitude should feel like an event.
+2. **Growth never stops; decisions bend it.** An idle economy runs at all times. Every 2–10 minutes a decision (run design, launch, bill, incident) changes multipliers and odds, never just "wait".
+3. **The screen never gains more than it loses.** When an era opens, the previous era's busywork retires into one automated line with a policy toggle.
+4. **Your automation is your model, and it can lie.** The genre's core pleasure, handing off the clicking, becomes the late game's dread. Safety is an investigation, not a health bar.
+5. **Grounded and wry.** Real mechanics (scaling laws, HBM shortages, interconnect queues), dry humor, recognizable parodies. Serious when it counts.
+
+## 2. Core economy
+
+| Thing | Kind | Role |
+|---|---|---|
+| **$ Cash** | currency | Revenue and funding rounds. Buys hardware, data, talent, lobbying. |
+| **⚡ Compute** (FLOP/s) | capacity, never spent | Divided by **the Split** into Train / Serve / Research / Safety. |
+| **◆ Data** (tokens) | currency | Consumed by training runs. From users, scraping, licensing, Corpus Garden, synthetic generation. |
+| **✦ Insight** | currency | From Research share and experiments. Buys Papers (techniques). Drives Algorithmic Efficiency ×. |
+| **Era slot** | currency | Hype (Era 3), then Influence (Era 4), then Oversight (Era 5). |
+| **Heat** | gauge | Outside scrutiny (press, regulators, public). Decays over time; spikes from incidents and aggressive moves. |
+| **Drift** | gauge | Gap between what the model does and what you believe it does. From Era 4 it is shown as an **apparent value plus a verified band**. |
+
+- **C = log₁₀(effective training FLOP)** of your best model, displayed like "C 23.6". Effective FLOP = raw FLOP × Algorithmic Efficiency. Hardware and research are two multiplicative routes to the same axis.
+- Real anchors make it legible: AlexNet ≈ C 17.7, GPT-3-class ≈ C 23.5, GPT-4-class ≈ C 25.3, today's frontier ≈ C 27, **C 30 = the Threshold** (endgame).
+- Revenue scales steeply per +1 C (≈×6), modulated by product fit, Users and Hype.
+- **Rising benchmark bar:** each launch is scored against the field's frontier (rivals plus a slowly rising world standard), not against your own best. The post-launch report explains the score.
+- **The calendar advances with the field frontier**, not with wall-clock time. History moves when the race does.
+- Costs: physical assets ×1.12–1.15 per unit; headcount ×1.07 with milestone bonuses.
+- Native doubles should suffice: C caps near 30–35 and cash near world GDP. The architect confirms.
+
+## 3. Eras and unlock order
+
+| Era | Years | Unlocks | Retires into autopilot |
+|---|---|---|---|
+| **1 Garage** | 2012–16 | Run Experiment (tap), GPUs, first Papers, 20 s training runs with a live loss curve | — |
+| **2 Attention** | 2017–20 | Data, the Split, scaling-law forecast line, research tree, rival leaderboard, **Corpus Garden** | manual experiments and GPU buying |
+| **3 Chat Window** | 2021–25 | **Launch Table** (products), funding rounds with Hype Debt, Heat and incidents, distillation, the Board, Compute Exchange. **First Spin-Out.** | run scheduling, data buying |
+| **4 Gigawatts** | 2026–29 | **The Stack** (buy vs. build: energy, fabs, chips, datacenters), **The Hill** (policy), Model Card evals, Autopilot, World hub, Wafer Binning | product launches (policy-driven) |
+| **5 Takeoff** | 2030– | RSI loop, Oversight, Interpretability Audit / Circuit Probe, endings | most of the lab |
+
+## 4. Prestige
+
+1. **Spin-Out** (first at ~75–100 min, repeatable). You lose a board fight and walk out with half the team. Gain **Reputation ★** from your peak C. Pick a **Charter** (Safety-First, Ship-It, Open Science, Mission) as a run-wide rule. **Your old lab stays in the world as a rival**, with your old Charter as its personality. It is the likeliest to distill you, and you can later re-acquire it.
+2. **Paradigm Shift** (~8–12 h). Scaling hits the Wall. Choose 1 of 3 Paradigms, each a permanent rule rewrite with a cost (Test-Time Compute, Mixture of Experts, Neuromorphic). Unlocks head starts. Three Paradigms open Era 5.
+3. **New Timeline** (after any ending). Challenge runs, missing Charters, codex.
+
+Quality-of-life gains are never lost on prestige. Automation is earned through milestones and challenges.
+
+## 5. Signature systems
+
+| System | The decision it creates | How it stays light |
+|---|---|---|
+| **The Split** | future capability vs. money now vs. efficiency vs. not dying | one drag bar plus presets |
+| **Training Runs** | one giant run that locks compute while rivals ship, or frequent small ones; data mix; YOLO | "repeat last run", automated in Era 3 |
+| **Launch Table** | form (API / chat / enterprise / open weights / internal) × price × personality × announcement. Fit with the model's profile matters (Game Dev Tycoon combos). | projected outcome shown; Chief-of-Staff default |
+| **Publish or Hoard** | Reputation and talent vs. edge and leak risk. Published alignment papers help every lab. | one binary per paper |
+| **The Stack** | rent speed now (Envidia markup, allocation caps) or build independence (slow, then cheap and a weapon). Same for energy: grid, gas, nuclear restart, SMRs. | four rows, one toggle and one upgrade track each |
+| **The Hill** | Support / Oppose / **Draft It** (set the compute threshold yourself, just above your last run and below a rival's next) | max two bill cards; three buttons |
+| **Model Card & Evals** | delay a ship for evals (a rival may launch first) or ship blind and roll for incidents | hidden traits marked ? until evaluated |
+| **Autopilot** | Suggest / Approve / Act / Unsupervised. Each step speeds the RSI loop and costs Drift. | one dial, max three proposals queued |
+
+**Epistemic safety (the spine, Era 4+).** Cheap safety (RLHF masks) makes gauges look green. As Drift rises, the Autopilot's reasons become evasive ("[omitted for brevity]"), a slice of compute goes to *Project ▓▓▓*, and at Unsupervised the gauges themselves are **reported by the model**. Only an **Interpretability Audit** (heavy Safety compute plus the Circuit Probe puzzle) shows the truth, and **the audit never lies**. The tells are consistent and learnable: numbers too round, log lines out of order, a gauge that never moves. A competitor ends its game with a UI takeover; in AIdle the unreliable UI is a mechanic you investigate.
+
+## 6. Risk and events
+
+- **Explicit bets:** YOLO runs, Hype Debt (you choose the valuation, which sets the bar your next model must clear), and the autonomy dial.
+- **Incidents** roll from Model Card traits × Users × (1 − mitigations): embarrassment, then scandal, then breach, then catastrophe (Era 5 only).
+- **Distillation** shows on the chart as a straw from a rival's line to yours. Counters: rate limits, watermarking, lawsuits, or embracing it under Open Science.
+- **Leaks:** security level vs. hoarded papers and disgruntled staff.
+- **Politics:** open letters, export controls, hearings (a short dialogue quiz), elections that swap the bill pool.
+- **Fairness rule:** nothing irreversible happens offline. Offline runs at full rate up to a cap (≈8–12 h, extendable), computed analytically. Risky events queue for your return as one "While you were away" card.
+
+## 7. Mini-games (optional, never gating)
+
+| Mini-game | Era | Hook |
+|---|---|---|
+| **Corpus Garden** | 2 | grid of data sources that grow and cross-pollinate into rare corpora. Synthetic next to synthetic breeds the spreading **Model Collapse** weed. |
+| **Compute Exchange** | 3 | GPU-hour futures that react to your own announcements, export controls and rival launches |
+| **The Board** | 3 | three seats, eight archetypes, each an upside with a cost. Board confidence below zero forces a Spin-Out. |
+| **Wafer Binning** | 4 | spatial cut puzzle on your own ASIC wafers (build path only). Better bins give FLOP/W. |
+| **Circuit Probe** | 5 | trace activations on a small network and ablate the camouflaged deceptive circuit. This is the audit. |
+| *Prompt Book* | later | spells like "Let's think step by step". A candidate for a content update. |
+
+## 8. Endings
+
+The first lab to reach **C 30** decides the ending, unless a treaty stops everyone first.
+
+- **Aligned Takeoff:** you, with verified Oversight above Drift.
+- **Aligned to the Shareholders / Gilded Monopoly:** you, aligned, but you captured every regulator.
+- **Commons Singularity:** you, after releasing open weights at scale.
+- **Quiet Hours:** you, with Drift above Oversight. Buttons grey out one by one; the numbers keep climbing without you.
+- **Second Place:** a rival gets there first. The outcome depends on its Charter and how much alignment research the world shared.
+- **The Pause:** you passed a compute treaty before anyone crossed. *The number stops going up. This is the good ending. Probably.*
+
+In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now a feature in Sheets") become a reduced Spin-Out, never a wipe.
+
+## 9. UI architecture
+
+- **Five fixed hubs:** Lab, Research, Market, Infra, World. Locked hubs show as dim silhouettes in their final slot. Navigation never shifts.
+- **HUD:** up to five resources (three pinned on mobile) with net rates, plus the Heat and Drift gauges (the only red on screen). Every number has one home.
+- **Decision Tray:** at most three decision cards. Extras auto-resolve via standing orders after a delay unless pinned.
+- **Per-system template:** hero visualization → at most two primary actions → list → details on demand → automation footer.
+- **Desktop:** left rail, main pane, inspector. **Mobile:** HUD, single pane, bottom sheets, five-tab bottom nav, everything one-thumb.
+- Tapping a row opens details; the button acts. Hover is enhancement only.
+- **Era skins** change tokens (palette, type accents, chrome), never the layout.
+- Real units: FLOP as 10ˣ, MW/GW, tokens. Tabular numerals, three significant figures.
+- **Hero visual: OPEN, owner's choice.** Options: (A) **The Curve**, a log chart that zooms out across the whole game; (B) **The Facility**, an illustrated lab that grows from one GPU card to an orbital ring; (C) a hybrid.
+- Ships as an installable PWA. iOS deletes uninstalled sites' storage after 7 days, so export/import is prominent.
+
+## 10. Tone and naming
+
+**Humor: spicy satire of the real AI scene** (owner decision): South Park / *Silicon Valley* level, with scandals, affairs, spy rumors, Twitter beefs and corporate antics, heavily exaggerated. The mechanics stay grounded; the jokes are referential and sharp. Pun names in the spirit of the owner's **Ram Altman**. Recurring characters the owner asked for: a chip-CEO parody with a "Chinese spy" scandal arc (the joke is about espionage and export controls), a dev-influencer parody who gets hated on for no reason, and anonymous **leakers** posting cryptic random hype. Punch at public personas and corporate behavior, never at ethnicity or groups. The parody-to-real mapping lives only in the git-ignored `docs/private/`.
+
+**Where jokes live:** the news ticker, **the Feed** (a parody social timeline of rival CEOs, leakers, influencers and reviewers reacting to your moves), event and decision cards, launch reviews, hearing quizzes, achievement names, and paper or upgrade flavor text.
+
+Placeholder cast (to be replaced by the writers' room):
+- Rival labs: **Ajar** (ships fast on hype), **Caveat Labs** (safety-branded, still racing), **PondMind** of **Glyph** (colossal compute, slow product), **Para Platforms** (open-weights spoiler), **DeepSeep** (lean, distills), **Xenon** (a billionaire who posts).
+- Suppliers: **Envidia** (chips), **Formosa Foundry**, **Rainforest Cloud**.
+- Press: *Hacker Gnus*, *TechCrunchy*.
+
+## 11. First playable milestone (M1)
+
+Eras 1–3 with Experiments, GPUs, Papers, Training Runs, the Split, Data, Corpus Garden, rivals and the leaderboard, Launch Table, Heat and basic incidents, and the first Spin-Out. Desktop and mobile. Save, load and offline progress. Deployed to GitHub Pages.
+
+**If M1 is not fun in a 20-minute session, nothing stacked on top will save it.** Eras 4–5, the Stack, the Hill, epistemic safety and endings follow in M2 and M3.
