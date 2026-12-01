@@ -43,7 +43,7 @@ export interface RivalDef {
   aggr: number;
   /** Added to its benchmark capability only (not its real capability). */
   benchBias?: number;
-  /** Each release adds this to `talent.pressure` for `RivalsDef.poachDays`. */
+  /** The lab's newest release adds this to `talent.pressure` for `RivalsDef.poachDays` (one pulse per lab). */
   poach?: number;
   /** Leaves the leaderboards in this calendar year (the academic team). */
   leaveYear?: number;

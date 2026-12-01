@@ -132,6 +132,7 @@ function release(ctx: Ctx, t: RivalsDef, def: RivalDef, area: AreaId, day: numbe
     cap += def.distills.bonus;
     straw = you.id;
   }
+  const top = Math.max(rivalBest(list), yb);
   const mine = list.filter((r) => r.lab === def.id);
   const gen = mine.reduce((g, r) => Math.max(g, r.gen), 0) + 1;
   const areaName = ctx.content.byId.areas.get(area)?.name ?? area;
@@ -144,7 +145,9 @@ function release(ctx: Ctx, t: RivalsDef, def: RivalDef, area: AreaId, day: numbe
   }
   const jitter = 1 + t.cadenceJitter * (2 * ctx.rng.next() - 1);
   s.rivalNext[key(def.id, area)] = day + def.cadence * jitter * (leading ? 1 - t.cadenceCut * def.aggr : 1);
-  if (isUnlocked(ctx.state, t.gates.board) && ctx.content.areas.some((a) => a.id === area && isUnlocked(ctx.state, a.unlock))) {
+  // Only news makes the log: a release that takes #1 or beats your best (GDD §4: "a rival release beats your best").
+  const news = r.bench > top || (you !== undefined && r.bench > yb);
+  if (news && isUnlocked(ctx.state, t.gates.board) && ctx.content.areas.some((a) => a.id === area && isUnlocked(ctx.state, a.unlock))) {
     ctx.log(`${def.name} released ${r.name}${straw ? ', distilled from your model' : ''}.`); // [NEON]
   }
 }
@@ -271,12 +274,13 @@ export function rivalPub(content: Content, t: RivalsDef, s: Readonly<ModelsState
     out[`lab.no1Days.${a.id}`] = rank === 1 && s.crown[a.id] === YOU ? Math.floor(day - (s.crownDay[a.id] ?? day)) : 0;
   }
   out['lab.leadAreas'] = no1;
+  // One poaching pulse per lab, from its newest release, for `poachDays`.
+  const newest = new Map<string, number>();
+  for (const list of Object.values(s.rivals)) for (const r of list) newest.set(r.lab, Math.max(newest.get(r.lab) ?? -Infinity, r.day));
   let pressure = 0;
-  for (const list of Object.values(s.rivals)) {
-    for (const r of list) {
-      const poach = content.byId.rivals.get(r.lab)?.poach ?? 0;
-      if (poach > 0 && day - r.day < t.poachDays) pressure += poach;
-    }
+  for (const [lab, last] of newest) {
+    const poach = content.byId.rivals.get(lab)?.poach ?? 0;
+    if (poach > 0 && day - last < t.poachDays) pressure += poach;
   }
   out['talent.pressure'] = Math.min(t.poachCap, pressure);
   const benches = indexBenches(content, s.bench, t.indexArea, t.indexSize);
