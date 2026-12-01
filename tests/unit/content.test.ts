@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { pack } from '../fixtures/content/basic/index.ts';
 import { pacing } from '#content/pacing.ts';
+import { describe as describeCond, unlockRequirement } from '#engine/core/cond.ts';
 import { mergePacks, type ContentPack } from '#engine/core/content.ts';
 import { validateContent } from '#engine/core/validate.ts';
 
@@ -42,5 +43,12 @@ describe('content validation', () => {
   it('checks the calendar', () => {
     const bad = validateContent(mergePacks([pack], { ...pacing, calendar: { startYear: 2012, startMonth: 13, segments: [{ fromYear: 2012, realMinPerYear: 0, name: 'x' }] } }));
     expect(bad).toContainEqual(expect.stringContaining('pacing.calendar'));
+  });
+
+  it('turns research flags and area unlock requirements into player-readable words', () => {
+    expect(describeCond({ flag: 'research.transformer' }, content)).toBe('The Transformer paper');
+    expect(describeCond({ flag: 'research.latent_diffusion' }, content)).toBe('the Latent diffusion paper');
+    expect(unlockRequirement('text_area', content)).toBe('The Transformer paper');
+    expect(unlockRequirement('image_area', content)).toBe('the Latent diffusion paper');
   });
 });

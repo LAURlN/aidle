@@ -5,7 +5,7 @@
 import { byUnit, duration } from '#shared/format/index.ts';
 import type { Content } from './content.ts';
 import type { CoreState } from './state.ts';
-import type { Cond } from './types.ts';
+import type { Cond, Id } from './types.ts';
 
 export interface CondCtx {
   readonly state: Readonly<CoreState>;
@@ -69,8 +69,26 @@ export function describe(c: Cond, content: Content): string {
     const [op, v]: [string, number] = 'lte' in c ? ['≤', c.lte] : ['≥', c.gte];
     return `${s?.name ?? c.stat} ${op} ${byUnit(s?.unit ?? 'count', v)}`;
   }
-  if ('flag' in c) return c.eq === undefined ? c.flag : `${c.flag} = ${String(c.eq)}`;
+  if ('flag' in c) {
+    if (c.eq === undefined && c.flag.startsWith('research.')) {
+      const paper = content.byId.research.get(c.flag.slice('research.'.length));
+      if (paper) return `${paper.name.startsWith('The ') ? paper.name : `the ${paper.name}`} paper`;
+    }
+    return c.eq === undefined ? c.flag : `${c.flag} = ${String(c.eq)}`;
+  }
   if ('unlocked' in c) return content.byId.unlocks.get(c.unlocked)?.name ?? c.unlocked;
   if ('since' in c) return `${duration(c.sec)} after ${content.byId.unlocks.get(c.since)?.name ?? c.since}`;
   return `${duration(c.simSec)} played`;
+}
+
+/** Short player-facing requirement for an unlock id, omitting schedule spacing timers (`since`). */
+export function unlockRequirement(unlockId: Id | undefined, content: Content): string {
+  const entry = unlockId === undefined ? undefined : content.byId.unlocks.get(unlockId);
+  if (!entry) return '';
+  const cond = entry.when;
+  if ('all' in cond) {
+    const main = cond.all.filter((x) => !('since' in x));
+    if (main.length > 0) return describe(main.length === 1 ? main[0]! : { all: main }, content);
+  }
+  return describe(cond, content);
 }

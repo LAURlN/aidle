@@ -134,7 +134,7 @@ export class Game {
       this.outbox.push({ type: 'unlock', id });
       if (def) {
         this.outbox.push({ type: 'toast', text: `Unlocked: ${def.name}`, key: `unlock:${id}` });
-        pushLog(this.state, `Unlocked: ${def.name}`);
+        pushLog(this.state, def.blurb ? `Unlocked: ${def.name} — ${def.blurb}` : `Unlocked: ${def.name}`);
       }
       this.dirty = true;
     }

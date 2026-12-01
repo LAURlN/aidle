@@ -108,7 +108,14 @@ export const unlocks: UnlockDef[] = [
   },
   { id: 'board', order: 2350, name: 'The board', when: after('hype_debt', LATE, { stat: 'board.seats', gte: 1 }), target: { panel: 'world_board' }, blurb: 'Your lead investor took a board seat.' },
   // ── Era 3 ─────────────────────────────────────────────────────────────────
-  { id: 'rlhf', order: 2550, name: 'RLHF', when: after('board', LATE, flag('research.rlhf')), target: { system: 'rlhf' }, blurb: 'A researcher showed a demo: the model follows instructions.' },
+  {
+    id: 'rlhf',
+    order: 2550,
+    name: 'RLHF',
+    when: after('board', LATE, flag('research.rlhf')),
+    target: { system: 'rlhf' },
+    blurb: 'A researcher showed a demo: the model follows instructions. Switch Plan a run in Lab › Training to Post-train (RL), or open a model card.',
+  },
   { id: 'heat', order: 2680, name: 'Heat', when: after('rlhf', LATE, { stat: 'users.tokens', gte: 1e12 }), target: { panel: 'world_heat' }, blurb: 'The press has noticed you.' },
   {
     id: 'safety',
@@ -124,12 +131,19 @@ export const unlocks: UnlockDef[] = [
     name: 'Distillation',
     when: after('safety', LATE, { stat: 'market.products', gte: 1 }, { stat: 'market.fill', lte: 0.9 }),
     target: { system: 'distill' },
-    blurb: 'Serving is full. Distill a Mini from your best model.',
+    blurb: 'Serving is full. Switch Plan a run in Lab › Training to Distil, or open a model card.',
   },
   { id: 'image_area', order: 3180, name: 'Image', when: after('distill', LATE, flag('research.latent_diffusion')), target: { system: 'image_area' }, blurb: 'Image models are everywhere. Queue the first image run.' },
   { id: 'run_autopilot', order: 3330, name: 'Run autopilot', when: after('image_area', EXT, { stat: 'models.count', gte: 6 }), target: { system: 'run_autopilot' }, blurb: 'Ops can repeat your last run and buy the data.' },
   { id: 'engineer_access', order: 3450, name: 'Engineer access', when: after('run_autopilot', LATE, { stat: 'lab.bestReal.text', gte: 25 }), target: { system: 'engineer_access' }, blurb: 'Engineers want to use the model. Set the access dial.' },
-  { id: 'rlvr', order: 3650, name: 'RLVR', when: after('engineer_access', LATE, flag('research.rlvr')), target: { system: 'rlvr' }, blurb: 'Train on answers a program can check.' },
+  {
+    id: 'rlvr',
+    order: 3650,
+    name: 'RLVR',
+    when: after('engineer_access', LATE, flag('research.rlvr')),
+    target: { system: 'rlvr' },
+    blurb: 'Train on answers a program can check. Pick RLVR under Post-train (RL) in Lab › Training.',
+  },
   { id: 'exchange', order: 3850, name: 'Exchange', when: after('rlvr', EXT, { stat: 'split.idleDays', gte: 60 }), target: { panel: 'infra_exchange' }, blurb: 'Rent idle compute to others.' },
   {
     id: 'enterprise',
