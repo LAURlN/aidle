@@ -19,7 +19,8 @@ import type { Id, Modifier, Qty } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { money } from '#shared/format/index.ts';
 import { capKw, computeFlows, flowsChanged, installedCards, installedKw, leasesOf, leaseTerms, rentOf, yearOf } from './formula.ts';
-import { canSpend, deliver, FIRE_SALE_REQ, fireSale, maxBuyable, pay, placeOrder, priceNow, rollQuota, runAutopilot, sellCards, cardsThatFit } from './orders.ts';
+import { deliver, FIRE_SALE_REQ, fireSale, pay, placeOrder, rollQuota, runAutopilot, sellCards } from './orders.ts';
+import { canSpend, quote } from './quote.ts';
 import { initFleet, LEASE_TEMPLATE, LOT_TEMPLATE, ORDER_TEMPLATE, type FleetState } from './state.ts';
 
 export type { Autopilot, FleetFlows, FleetState, Lease, Lot, Order } from './state.ts';
@@ -130,17 +131,10 @@ export const fleet = defineSystem({
       if (typeof fl === 'string') return fail(fl);
       const def = ctx.content.byId.hardware.get(p.gen);
       if (!def) return fail(`Unknown card ${p.gen}`);
-      if (def.fromYear > yearOf(ctx.state, ctx.content)) return fail(`${def.name} is not on sale yet`);
-      rollQuota(ctx, yearOf(ctx.state, ctx.content));
-      const fit = cardsThatFit(ctx, def);
-      const n = p.n === 'max' ? maxBuyable(ctx, fl, def) : Math.floor(p.n);
-      if (p.n === 'max' && n <= 0) return fail(fit <= 0 ? 'No free power: lease more space' : 'Not enough cash');
-      if (!(n > 0)) return fail('Buy at least one card');
-      if (n > fit) return fail(fit <= 0 ? 'No free power: lease more space' : `Power for ${fit} more only`);
-      const price = priceNow(ctx, fl, def, n);
-      if (!canSpend(ctx, fl, price)) return fail(`Not enough cash (${money(price)})`);
-      placeOrder(ctx, fl, def, n);
-      return { ok: true, count: n };
+      const q = quote(ctx, fl, def.id, p.n);
+      if (q.reason) return fail(q.reason);
+      placeOrder(ctx, fl, def, q.n);
+      return { ok: true, count: q.n };
     },
 
     /** Sells installed cards at resale, oldest first. */

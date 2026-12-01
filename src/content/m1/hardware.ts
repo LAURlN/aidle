@@ -103,8 +103,7 @@ export const hardwareStats: StatDef[] = [
 
 /** Placeholder rows until S8 owns the whole schedule (GDD §4); orders follow the GDD minute × 10. */
 export const hardwareUnlocks: UnlockDef[] = [
-  // Order 35 sits between the demo rows so it can fire before S8 rewrites the schedule.
-  { id: 'facilities', order: 35, name: 'Facilities', when: { stat: 'fleet.kwShare', gte: 0.9 }, target: { panel: 'infra_facilities' }, blurb: 'The breaker tripped. Lease an office.' },
+  { id: 'facilities', order: 400, name: 'Facilities', when: { stat: 'fleet.kwShare', gte: 0.9 }, target: { panel: 'infra_facilities' }, blurb: 'The breaker tripped. Lease an office.' },
   { id: 'split', order: 950, name: 'The Split', when: { all: [{ stat: 'time.year', gte: 2017.1 }, { stat: 'staff.research', gte: 3 }] }, target: { panel: 'infra_compute' }, blurb: 'Decide what the cluster works on.' },
   { id: 'fleet_autopilot', order: 2050, name: 'Fleet autopilot', when: { stat: 'time.year', gte: 2020.3 }, target: { system: 'fleet_autopilot' }, blurb: 'Set a target and a budget; infra orders the cards.' },
   { id: 'exchange', order: 3850, name: 'Exchange', when: { stat: 'split.idleDays', gte: 60 }, target: { panel: 'infra_exchange' }, blurb: 'Rent idle compute to others.' },

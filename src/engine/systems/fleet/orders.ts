@@ -7,7 +7,8 @@ import type { FleetDef, HardwareDef } from '#engine/core/content.ts';
 import { money } from '#shared/format/index.ts';
 import type { SystemCtx } from '#engine/core/system.ts';
 import type { Id } from '#engine/core/types.ts';
-import { capKw, gensBehind, installedKw, leadDays, lotResale, onSale, orderPrice, pendingKw, quarterOf, READS, safeStat, yearOf } from './formula.ts';
+import { capKw, gensBehind, installedKw, leadDays, lotResale, onSale, quarterOf, safeStat, yearOf } from './formula.ts';
+import { maxBuyable, priceNow } from './quote.ts';
 import type { FleetState, Lot } from './state.ts';
 
 type Ctx = SystemCtx<FleetState>;
@@ -15,9 +16,6 @@ type Ctx = SystemCtx<FleetState>;
 export const FIRE_SALE_REQ = 'req.fleet.fireSale';
 
 const cash = (ctx: Ctx, fleet: FleetDef): number => ctx.state.resources[fleet.cash] ?? 0;
-
-/** Spending may take cash down to minus the credit limit (0 before investors), never further. */
-export const canSpend = (ctx: Ctx, fleet: FleetDef, cost: number): boolean => cash(ctx, fleet) - cost >= -safeStat(ctx.stat, READS.creditLimit) - 1e-6;
 
 /** Purchases, leases and sales move cash directly: they are not income, so lifetime earnings don't count them. */
 export function pay(ctx: Ctx, fleet: FleetDef, amount: number): void {
@@ -33,34 +31,9 @@ export function rollQuota(ctx: Ctx, year: number): void {
   }
 }
 
-/** Cards of `def` that still fit in the power of every lease, built or being built. */
-export function cardsThatFit(ctx: Ctx, def: HardwareDef): number {
-  const s = ctx.slice;
-  const free = capKw(s, ctx.content, true) - installedKw(s, ctx.content) - pendingKw(s, ctx.content);
-  return def.kw > 0 ? Math.max(0, Math.floor(free / def.kw + 1e-9)) : Number.MAX_SAFE_INTEGER;
-}
-
-export const priceNow = (ctx: Ctx, fleet: FleetDef, def: HardwareDef, n: number): number =>
-  orderPrice(def, fleet, yearOf(ctx.state, ctx.content), ctx.slice.quota[def.id] ?? 0, n, safeStat(ctx.stat, READS.priceMult, 1));
-
-/** The most cards affordable within `budget` (and the spending rule) that also fit in power. */
-export function maxBuyable(ctx: Ctx, fleet: FleetDef, def: HardwareDef, budget = Infinity): number {
-  let lo = 0;
-  let hi = Math.min(cardsThatFit(ctx, def), 1e7);
-  const ok = (n: number): boolean => {
-    const p = priceNow(ctx, fleet, def, n);
-    return p <= budget && canSpend(ctx, fleet, p);
-  };
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (ok(mid)) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
-}
-
 /** Places an order (already validated): pays, counts the quota, schedules the delivery. */
 export function placeOrder(ctx: Ctx, fleet: FleetDef, def: HardwareDef, n: number): number {
+  rollQuota(ctx, yearOf(ctx.state, ctx.content));
   const price = priceNow(ctx, fleet, def, n);
   pay(ctx, fleet, price);
   const s = ctx.slice;
