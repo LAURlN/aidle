@@ -40,8 +40,9 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#16171d',
-        theme_color: '#16171d',
+        // Mirrors --floor / --sheet in src/ui/theme/tokens.css (light theme).
+        background_color: '#d7dee2',
+        theme_color: '#f4f6f7',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],

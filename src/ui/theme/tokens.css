@@ -1,0 +1,133 @@
+/*
+ * Design tokens: the ONLY place colours, fonts, radii, shadows, spacing and
+ * layers are defined (decisions.md D7). Components use var(--…) exclusively;
+ * the architecture test fails on hard-coded colours anywhere else in src/ui.
+ *
+ * Source: mockup C "Daylight Hall" (docs/design/mockups/c-hybrid.*). Token
+ * names match the mockup so palette updates port over by copy-paste.
+ *
+ * Layers, applied in this order:
+ *   1. :root                  light theme (default)
+ *   2. [data-theme="dark"]    graphite dark (neutral, never blue or violet)
+ *   3. [data-era="…"]         era skin: accents and chrome only, never layout
+ * `data-theme` is set on <html> before first paint by the script in index.html.
+ */
+
+:root {
+  /* surfaces */
+  --floor: #d7dee2; /* page */
+  --sheet: #f4f6f7; /* panels */
+  --paper: #ffffff; /* raised controls */
+  --hall: #e2e8eb; /* insets, hover */
+
+  /* ink */
+  --ink: #15212c;
+  --ink-2: #4a5865;
+  --ink-3: #7c8994;
+  --rule: #c1cad0;
+  --on-ink: #ffffff; /* text on ink-filled buttons */
+  --ink-hover: #25394b;
+
+  /* the Split and semantic colour (Okabe–Ito based; always paired with a label) */
+  --run: #2443c8; /* train, your models, primary accent */
+  --run-tint: rgba(36, 67, 200, 0.11);
+  --serve: #e09400;
+  --research: #0a9273;
+  --safety: #b24f8f;
+  --on-cat: #ffffff; /* labels on train/research/safety fills */
+  --on-serve: #15212c;
+  --raceway: #f3c11b; /* routed to you: decisions, badges */
+  --on-raceway: #15212c;
+  --heat: #d2452a; /* the only red: danger, negative cash */
+  --heat-track: #e4c9c1;
+  --ok: #0b7458;
+  --ok-tint: #eaf5f0;
+
+  /* effects */
+  --shade: rgba(21, 33, 44, 0.05);
+  --shade-3: rgba(21, 33, 44, 0.12);
+  --scrim: rgba(21, 33, 44, 0.35);
+  --flash: #fdf3cf;
+  --ticker: #15212c;
+  --ticker-ink: #dce3e8;
+  --focus: var(--run);
+
+  /* type */
+  --font-ui: 'Archivo Variable', Archivo, system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+  --stretch-wide: 118%; /* headings */
+  --stretch-narrow: 86%; /* chart labels */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.4375rem;
+
+  /* shape and space */
+  --r: 4px;
+  --r-lg: 10px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --tap: 44px; /* minimum touch target */
+
+  /* chrome sizes */
+  --hud-h: 60px;
+  --rail-w: 212px;
+  --rail-w-compact: 76px;
+  --inspector-w: 352px;
+  --tabbar-h: 56px;
+  --ticker-h: 32px;
+
+  /* layers */
+  --z-sticky: 5;
+  --z-sheet: 20;
+  --z-toast: 30;
+  --z-tooltip: 40;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+/* Dark: the same drawing in light ink on a graphite sheet. Rough values; the
+   finished dark palette ports over from the mockup later. */
+:root[data-theme='dark'] {
+  --floor: #121313;
+  --sheet: #1c1d1d;
+  --paper: #252626;
+  --hall: #2b2c2b;
+  --ink: #eceae6;
+  --ink-2: #aba8a3;
+  --ink-3: #7e7b77;
+  --rule: #3a3b3a;
+  --on-ink: #141515;
+  --ink-hover: #ffffff;
+  --run: #5e8bf0;
+  --run-tint: rgba(94, 139, 240, 0.15);
+  --serve: #eba92a;
+  --research: #2fbf95;
+  --safety: #e08cc0;
+  --on-cat: #141515;
+  --on-serve: #141515;
+  --raceway: #f3c11b;
+  --on-raceway: #141515;
+  --heat: #f0694b;
+  --heat-track: #47302a;
+  --ok: #4cc89e;
+  --ok-tint: #18261f;
+  --shade: rgba(0, 0, 0, 0.35);
+  --shade-3: rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --flash: #3a3112;
+  --ticker: #0a0b0b;
+  --ticker-ink: #c9c6c1;
+  color-scheme: dark;
+}
+
+/* Era skins: accents and chrome only. Era 1 (Garage) keeps the base palette;
+   later eras override a few tokens here once the art direction defines them. */
+:root[data-era='1'] {
+  --era-accent: var(--run);
+}
