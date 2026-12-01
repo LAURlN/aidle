@@ -1,6 +1,109 @@
+/**
+ * Smoke tests: the production build under /aidle/, on desktop (1440×900),
+ * Pixel 7 and (in the deploy workflow) iPhone. Each test starts from a dev
+ * fixture, so it never depends on, or writes to, a real save; the save test
+ * is the one exception and uses the page's own fresh storage.
+ */
 import { expect, test } from '@playwright/test';
+import { hudAmount, isPhone, openFixture, watchErrors } from './helpers.ts';
 
-test('the app boots under /aidle/', async ({ page }) => {
+test('the core action raises Insight and unlocks the next system', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'fresh');
+  await expect(page.getByTestId('teaser').first()).toContainText('Grad Student');
+  const action = page.getByTestId('action-run_experiment');
+  for (let i = 0; i < 15; i++) await action.click();
+  expect(await hudAmount(page, 'insight')).toBeGreaterThanOrEqual(15);
+  // The teased row unlocks into a real row, announced by a toast.
+  await expect(page.getByTestId('row-grad_student')).toBeVisible();
+  await expect(page.getByTestId('toast').filter({ hasText: 'Unlocked: Hiring' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('buying a generator, Buy Max reports what it bought', async ({ page }) => {
+  await openFixture(page, 'early');
+  const row = page.getByTestId('row-grad_student');
+  await expect(row).toContainText('×5');
+  await row.getByRole('button', { name: /^Buy 1 Grad Student/ }).click();
+  await expect(row).toContainText('×6');
+  await page.getByRole('button', { name: 'Max', exact: true }).first().click();
+  await row.getByRole('button', { name: /^Buy \d+ Grad Student/ }).click();
+  await expect(page.getByTestId('toast').filter({ hasText: /Bought \d+ × Grad Student/ })).toBeVisible();
+});
+
+test('a stat explains its modifiers on tap or click', async ({ page }) => {
+  await openFixture(page, 'early');
+  await page.getByTestId('stat-insight.rate').getByRole('button').click();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText('Base');
+  await expect(tip).toContainText('Grad Student ×5');
+  await expect(tip).toContainText('Coffee Machine');
+});
+
+test('pause stops the clock; resuming continues from the same point', async ({ page }) => {
+  await openFixture(page, 'early');
+  await page.getByTestId('pause').click();
+  const a = await hudAmount(page, 'insight');
+  await page.waitForTimeout(600);
+  expect(await hudAmount(page, 'insight')).toBe(a);
+  await page.getByTestId('pause').click();
+  await expect.poll(() => hudAmount(page, 'insight')).toBeGreaterThan(a);
+});
+
+test('a decision appears in the tray, auto-pauses, and resolves', async ({ page }, info) => {
+  await openFixture(page, 'decision');
+  await expect(page.getByTestId('pause')).toHaveAttribute('aria-pressed', 'true');
+  if (isPhone(info)) await page.getByTestId('tray-peek').click();
+  const card = page.getByTestId('decision-card');
+  await expect(card).toContainText('Conference invitation');
+  await card.getByRole('button', { name: /Stay in the lab/ }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test('every unlocked hub and panel opens without errors', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'late');
+  for (const hub of ['lab', 'research', 'market', 'infra', 'world']) {
+    await page.getByTestId(`hub-${hub}`).click();
+    const tabs = page.getByRole('tab');
+    const n = await tabs.count();
+    for (let i = 0; i < n; i++) await tabs.nth(i).click();
+  }
+  await page.getByTestId('hub-world').click();
+  await expect(page.getByTestId('feed-post').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('export → import round-trips the save', async ({ page }) => {
+  await openFixture(page, 'early');
+  await page.getByTestId('pause').click();
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('export-copy').click();
+  const text = await page.getByTestId('export-text').inputValue();
+  expect(text.startsWith('AIDLE1:')).toBe(true);
+  const before = await hudAmount(page, 'insight');
+
+  await page.keyboard.press('Escape');
+  await page.getByTestId('action-run_experiment').click();
+  await expect.poll(() => hudAmount(page, 'insight')).toBeGreaterThan(before);
+
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('import-text').fill(text);
+  await expect(page.getByTestId('import-preview')).toContainText('played');
+  await page.getByTestId('import-confirm').click();
+  await page.keyboard.press('Escape');
+  expect(await hudAmount(page, 'insight')).toBe(before);
+});
+
+test('progress is saved and restored on reload', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'AIdle' })).toBeVisible();
+  await page.getByTestId('pause').click();
+  for (let i = 0; i < 3; i++) await page.getByTestId('action-run_experiment').click();
+  // Hiding the page saves immediately (the same path as closing it).
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.reload();
+  expect(await hudAmount(page, 'insight')).toBe(3);
 });

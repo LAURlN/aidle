@@ -41,10 +41,12 @@ export const events = defineSystem({
       return card ? resolveCard(ctx, card, p.choiceId) : { ok: false, reason: 'That decision is closed' };
     },
 
-    /** Dev panel: opens a decision now, ignoring triggers and the governor. */
+    /** Dev panel: opens a decision now, ignoring triggers and the governor (but never twice). */
     fire(ctx: Ctx, p: { id: string }): CommandResult {
       const def = ctx.content.byId.events.get(p.id);
       if (!def) return { ok: false, reason: 'Unknown event' };
+      // One card per event, as the scheduler guarantees for natural triggers.
+      if (ctx.slice.tray.some((c) => c.event === def.id)) return { ok: false, reason: 'That decision is already open' };
       ctx.state.info.debugTouched = true;
       openCard(ctx, def);
       return { ok: true };

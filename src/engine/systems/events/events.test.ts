@@ -111,3 +111,12 @@ describe('feed', () => {
     expect(Object.keys(g.state.events.feed)).toEqual(['demo_post_first']);
   });
 });
+
+describe('events/fire (dev panel)', () => {
+  it('opens a card at once but never a second card for the same event', () => {
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
+    expect(g.dispatch('events/fire', { id: 'demo_conference' }).ok).toBe(true);
+    expect(g.dispatch('events/fire', { id: 'demo_conference' })).toEqual({ ok: false, reason: 'That decision is already open' });
+    expect(g.state.events.tray).toHaveLength(1);
+  });
+});

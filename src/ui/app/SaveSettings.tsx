@@ -118,6 +118,8 @@ function NewGame() {
 
 export function SaveSettings() {
   const st = saveStatus.value;
+  // The export string is also shown, so a blocked clipboard never fails silently.
+  const [exported, setExported] = useState('');
   const exportNow = (): string => exportString(game().root(), { build: BUILD_ID, nowMs: Date.now() });
   return (
     <div class={css['stack']}>
@@ -137,12 +139,10 @@ export function SaveSettings() {
           data-testid="export-copy"
           onClick={() => {
             const text = exportNow();
+            setExported(text);
             navigator.clipboard.writeText(text).then(
               () => toast('Save copied to the clipboard.', { tone: 'good' }),
-              () => {
-                download(text);
-                toast('Clipboard blocked: the save was downloaded as a file instead.');
-              },
+              () => toast('Clipboard blocked: copy the export from the box below.'),
             );
           }}
         >
@@ -152,6 +152,12 @@ export function SaveSettings() {
           Download
         </button>
       </div>
+      {exported && (
+        <label class={css['field']}>
+          <span>Your save (keep it somewhere safe)</span>
+          <textarea rows={3} readOnly value={exported} data-testid="export-text" onFocus={(e) => e.currentTarget.select()} />
+        </label>
+      )}
       <ImportBox />
       <NewGame />
     </div>
