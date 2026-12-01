@@ -161,6 +161,19 @@ export interface ModelsDef {
   rlMethods: RlMethodDef[];
   /** Distillation: cost share of the teacher's 10^runC; student ceiling = base + ceilingShare × H. */
   distill: { costShare: number; ceilingShare: number };
+  /** Seeded run-to-run randomness (GDD §2.5): pre-training C spread (skewed), YOLO spread ×, RL gain relative spread, distillation C spread. */
+  noise: {
+    pretrainSigma: number;
+    pretrainSkew: number;
+    yoloMult: number;
+    rlSigma: number;
+    distillSigma: number;
+  };
+  /** Per-model hidden RL headroom multiplier (lognormal, mean multMean, relative spread multSpread). */
+  headroom: {
+    multMean: number;
+    multSpread: number;
+  };
   /** Display loss: floor + scale × 10^(−slope × (C − pivot)). */
   loss: { floor: number; scale: number; slope: number; pivot: number };
   /** Live loss samples kept per pre-training run (checkpoint pips). */

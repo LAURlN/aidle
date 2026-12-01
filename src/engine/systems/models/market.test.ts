@@ -24,8 +24,8 @@ function model(id: string, cap: number, rlhf = false): ModelEntry {
     area: 'text',
     size: 'pro',
     focus: { ...FOCUS },
-    base: { runC: cap, ceiling: cap + 1, dataTokens: 0, cap, headroom: 1 },
-    post: rlhf ? [{ method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, at: 0, day: 0 }] : [],
+    base: { runC: cap, ceiling: cap + 1, dataTokens: 0, cap, headroom: 1, headroomMult: 1, noise: 0 },
+    post: rlhf ? [{ method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, noise: 1, at: 0, day: 0 }] : [],
     traits: { risk: 1, syco: 0 },
   };
 }

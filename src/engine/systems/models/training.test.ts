@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
-import { dataNeed, lossAt } from './formula.ts';
+import { ablationKeep, dataNeed, lossAt, pretrainBand, runC, samplePretrainNoise, SEC_PER_DAY } from './formula.ts';
+import { rngFrom, seedStream } from '#engine/core/rng.ts';
 
 const t = content.tuning.models!;
 const days = (d: number): number => simSecForDays(d, 1, content.pacing.calendar);
@@ -28,20 +29,23 @@ function lab(unlocks: string[] = []): Game {
 const vision = (extra: object = {}) => ({ kind: 'pretrain', area: 'vision', days: 7, ...extra }) as const;
 
 describe('pre-training', () => {
-  it('reproduces the anchor: one gpu_g1 for 7 days, no infra staff → C 17.23 ± 0.02', () => {
+  it('reproduces the anchor on the deterministic formula: one gpu_g1 for 7 days, no infra staff → C 17.23 ± 0.02', () => {
     const g = lab();
     expect(g.stat('compute.flops')).toBeCloseTo(ONE_CARD, -6);
+    const expected = runC(ONE_CARD * 7 * SEC_PER_DAY, ablationKeep(t, false), 1, 1);
+    expect(expected).toBeGreaterThan(17.21);
+    expect(expected).toBeLessThan(17.25);
     expect(g.dispatch('models/queueRun', vision()).ok).toBe(true);
     g.advance(days(7) + 1);
     const m = g.state.models.list[0]!;
-    expect(m.base.runC).toBeGreaterThan(17.21);
-    expect(m.base.runC).toBeLessThan(17.25);
+    // Model's runC equals deterministic forecast plus its stored seeded noise.
+    expect(m.base.runC - m.base.noise).toBeCloseTo(expected, 5);
     expect(g.stat('lab.c')).toBeCloseTo(m.base.runC, 9);
     expect(g.stat('models.count')).toBe(1);
     expect(g.state.models.queue).toEqual([]);
   });
 
-  it('is dt-invariant: one advance equals many fixed steps (C and the loss curve)', () => {
+  it('is dt-invariant: one advance equals many fixed steps (C, noise, headroom and the loss curve)', () => {
     const a = lab();
     const b = lab();
     for (const g of [a, b]) g.dispatch('models/queueRun', vision());
@@ -49,6 +53,8 @@ describe('pre-training', () => {
     for (let i = 0; i < Math.ceil((days(7) + 5) / 0.05); i++) b.step(0.05);
     const [ma, mb] = [a.state.models.list[0]!, b.state.models.list[0]!];
     expect(ma.base.runC).toBeCloseTo(mb.base.runC, 9);
+    expect(ma.base.noise).toBeCloseTo(mb.base.noise, 9);
+    expect(ma.base.headroomMult).toBeCloseTo(mb.base.headroomMult, 9);
     expect(a.state.models.reports[0]!.nums['flop']).toBeCloseTo(b.state.models.reports[0]!.nums['flop']!, -3);
   });
 
@@ -65,19 +71,20 @@ describe('pre-training', () => {
     expect(lossAt(t, 18)).toBeLessThan(lossAt(t, 17));
   });
 
-  it('a 14-day run gains log10(2) over a 7-day one; YOLO skips the 20 % ablations', () => {
-    const c = (extra: object): number => {
+  it('a 14-day run gains log10(2) over a 7-day one; YOLO skips the 20 % ablations (removing seeded noise)', () => {
+    const baseC = (extra: object): number => {
       const g = lab(['run_lengths']);
       g.dispatch('models/queueRun', vision(extra));
       g.advance(days(30));
-      return g.state.models.list[0]!.base.runC;
+      const m = g.state.models.list[0]!;
+      return m.base.runC - m.base.noise;
     };
-    const base = c({});
-    expect(c({ days: 14 }) - base).toBeCloseTo(Math.log10(2), 6);
-    expect(c({ yolo: true }) - base).toBeCloseTo(Math.log10(1 / 0.8), 6);
+    const base = baseC({});
+    expect(baseC({ days: 14 }) - base).toBeCloseTo(Math.log10(2), 6);
+    expect(baseC({ yolo: true }) - base).toBeCloseTo(Math.log10(1 / 0.8), 6);
   });
 
-  it('extra compute mid-run beats the forecast, and the report says by how much', () => {
+  it('extra compute mid-run beats the forecast, and the report separates noise from compute delta', () => {
     const g = lab();
     g.dispatch('models/queueRun', vision());
     g.advance(days(3.5));
@@ -85,8 +92,43 @@ describe('pre-training', () => {
     g.advance(days(4));
     const r = g.state.models.reports[0]!;
     expect(r.kind).toBe('run');
-    expect(r.nums['delta']!).toBeCloseTo(Math.log10(1.5), 3);
+    expect(r.nums['delta']! - r.nums['noise']!).toBeCloseTo(Math.log10(1.5), 3);
     expect(r.nums['util']).toBeCloseTo(1, 9);
+  });
+
+  it('pre-training noise is seeded, reproducible, zero-mean over many draws, right-skewed and wider on YOLO', () => {
+    const runSeed = (seed: number): number => {
+      const g = Game.create(content, { seed, nowMs: 0, checks: true });
+      g.meta.settings.autoPause = 'never';
+      g.state.unlocks['train_runs'] = 0;
+      g.step(1e-6);
+      g.dispatch('models/queueRun', vision());
+      g.advance(days(7) + 1);
+      return g.state.models.list[0]!.base.noise;
+    };
+    expect(runSeed(11)).toBe(runSeed(11));
+    expect(runSeed(11)).not.toBe(runSeed(12));
+
+    const n = 4000;
+    const rngA = rngFrom(seedStream(101, 'test-normal'));
+    const rngB = rngFrom(seedStream(101, 'test-yolo'));
+    const norm: number[] = [];
+    const yolo: number[] = [];
+    for (let i = 0; i < n; i++) {
+      norm.push(samplePretrainNoise(rngA, t, false));
+      yolo.push(samplePretrainNoise(rngB, t, true));
+    }
+    const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const sd = (xs: number[], mu: number): number => Math.sqrt(xs.reduce((a, b) => a + (b - mu) ** 2, 0) / xs.length);
+    const muN = mean(norm);
+    const sdN = sd(norm, muN);
+    const sdY = sd(yolo, mean(yolo));
+    expect(Math.abs(muN)).toBeLessThan(0.01);
+    expect(sdN).toBeCloseTo(t.noise.pretrainSigma, 1);
+    expect(sdY / sdN).toBeCloseTo(t.noise.yoloMult, 1);
+    // Right skew: upside band is slightly wider than downside band.
+    const band = pretrainBand(t, false);
+    expect(band.high).toBeGreaterThan(-band.low);
   });
 
   it('freezes the algorithmic multiplier at the start', () => {

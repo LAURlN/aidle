@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { simSecForDays } from '#engine/core/calendar.ts';
+import { rngFrom, seedStream } from '#engine/core/rng.ts';
 import { Game } from '#engine/game.ts';
-import { benchCap, closedShare, labC, realCap, rlOutcome } from './formula.ts';
+import { benchCap, closedShare, defaultHeadroomMult, labC, realCap, rlOutcome, sampleDistillNoise, sampleHeadroomMult, sampleRlMult } from './formula.ts';
 import { MODEL, type ModelEntry } from './state.ts';
+import { repairModels } from './training.ts';
 
 const t = content.tuning.models!;
 const rlhf = t.rlMethods.find((m) => m.id === 'rlhf')!;
@@ -28,13 +30,43 @@ const drain = (g: Game): void => {
 };
 
 describe('portfolio', () => {
-  it('registers a model with a normalised focus, a base and a ceiling', () => {
+  it('registers a model with a normalised focus, a base and a random headroom multiplier scaled by ceiling.headroom', () => {
     const g = lab();
     const m = base(g, { area: 'vision', size: 'mini', focus: { reasoning: 1, speed: 3 }, runC: 17.7 });
     expect(m.focus).toEqual({ reasoning: 0.25, speed: 0.75 });
     expect(m.base.cap).toBeCloseTo(17.7 - 0.45, 9);
-    expect(m.base.ceiling).toBeCloseTo(m.base.cap + 0.8, 9);
+    expect(m.base.headroomMult).toBeGreaterThan(0);
+    expect(m.base.headroom).toBeCloseTo(0.8 * m.base.headroomMult, 9);
+    expect(m.base.ceiling).toBeCloseTo(m.base.cap + m.base.headroom, 9);
     expect(g.stat('lab.bench.vision')).toBeCloseTo(m.base.cap, 9);
+  });
+
+  it('draws per-model random headroom multipliers with mean ≈ 2× H and scales with ceiling.headroom', () => {
+    const rng = rngFrom(seedStream(42, 'headroom-dist'));
+    const draws: number[] = [];
+    for (let i = 0; i < 4000; i++) draws.push(sampleHeadroomMult(rng, t));
+    const mean = draws.reduce((a, b) => a + b, 0) / draws.length;
+    const sd = Math.sqrt(draws.reduce((a, b) => a + (b - mean) ** 2, 0) / draws.length);
+    expect(mean).toBeCloseTo(t.headroom.multMean, 1);
+    expect(sd / mean).toBeGreaterThan(0.25);
+    expect(sd / mean).toBeLessThan(0.55);
+
+    const g = lab();
+    g.state.mods.push({ stat: 'ceiling.headroom', op: 'flat', value: 0.2, source: { kind: 'debug', id: 'test' }, expiresAt: null });
+    g.markDirty();
+    const m = base(g);
+    expect(m.base.headroom).toBeCloseTo(1.0 * m.base.headroomMult, 9);
+  });
+
+  it('repairs legacy models lacking headroomMult deterministically from model id', () => {
+    const g = lab();
+    const m = base(g);
+    m.base.headroomMult = 0;
+    m.base.headroom = 0;
+    repairModels(g.state.models, content);
+    const expected = defaultHeadroomMult(m.id, t);
+    expect(m.base.headroomMult).toBeCloseTo(expected, 12);
+    expect(m.base.headroom).toBeCloseTo(0.8 * expected, 9);
   });
 
   it('rejects bad areas, sizes, focus and teachers', () => {
@@ -74,7 +106,7 @@ describe('portfolio', () => {
 });
 
 describe('RL post-training', () => {
-  it('gains strictly decrease and never pass the method ceiling', () => {
+  it('gains diminish over repeated runs, never pass the method ceiling, and beat comparable pre-train cost on the first run', () => {
     const g = lab(['rlhf']);
     const m = base(g);
     for (let i = 0; i < 6; i++) {
@@ -83,18 +115,45 @@ describe('RL post-training', () => {
     }
     const gains = m.post.map((r) => r.gain);
     expect(gains).toHaveLength(6);
-    for (let i = 1; i < gains.length; i++) expect(gains[i]!).toBeLessThan(gains[i - 1]!);
+    // With multiplicative noise (±15%), late gains are clearly smaller than early gains.
+    expect(gains.at(-1)!).toBeLessThan(gains[0]! * 0.25);
     expect(benchCap(m)).toBeLessThanOrEqual(m.base.cap + m.base.headroom * rlhf.methodShare + 1e-12);
     expect(realCap(m)).toBeLessThan(benchCap(m));
+    // On an average model (H = 0.8 × 2 = 1.6), a 6 % standard RLHF run beats adding 6 % compute to a pre-train (+0.025 C).
+    const avg: ModelEntry = { ...MODEL, base: { runC: 22, ceiling: 23.6, dataTokens: 0, cap: 22, headroom: 1.6, headroomMult: 2, noise: 0 }, post: [] };
+    const first = rlOutcome(avg, rlhf, 0.06 * 1e22, 0.5, 1);
+    expect(first.gain - first.hack).toBeGreaterThan(0.15);
+  });
+
+  it('RL noise has mean ≈ 1 and RL runs are dt-invariant', () => {
+    const rng = rngFrom(seedStream(77, 'rl-noise'));
+    let sum = 0;
+    const n = 3000;
+    for (let i = 0; i < n; i++) {
+      const x = sampleRlMult(rng, t);
+      expect(x).toBeGreaterThan(0);
+      sum += x;
+    }
+    expect(sum / n).toBeCloseTo(1, 1);
+
+    const a = lab(['rlhf']);
+    const b = lab(['rlhf']);
+    const [ma, mb] = [base(a), base(b)];
+    a.dispatch('models/queueRun', { kind: 'rl', model: ma.id, method: 'rlhf', intensity: 'standard' });
+    b.dispatch('models/queueRun', { kind: 'rl', model: mb.id, method: 'rlhf', intensity: 'standard' });
+    a.advance(days(5));
+    for (let i = 0; i < Math.ceil(days(5) / 0.05); i++) b.step(0.05);
+    expect(ma.post[0]!.gain).toBeCloseTo(mb.post[0]!.gain, 9);
+    expect(ma.post[0]!.noise).toBeCloseTo(mb.post[0]!.noise, 9);
   });
 
   it('the hack share grows with the headroom already closed', () => {
-    const m: ModelEntry = { ...MODEL, base: { runC: 22, ceiling: 22.8, dataTokens: 0, cap: 22, headroom: 0.8 }, post: [] };
+    const m: ModelEntry = { ...MODEL, base: { runC: 22, ceiling: 22.8, dataTokens: 0, cap: 22, headroom: 0.8, headroomMult: 1, noise: 0 }, post: [] };
     const shares: number[] = [];
     for (let i = 0; i < 5; i++) {
       const r = rlOutcome(m, rlvr, 0.15 * 1e22, 0, 1);
       shares.push(r.hack / r.gain);
-      m.post.push({ method: 'rlvr', compute: 0, environments: 0, gain: r.gain, rewardHack: r.hack, at: 0, day: 0 });
+      m.post.push({ method: 'rlvr', compute: 0, environments: 0, gain: r.gain, rewardHack: r.hack, noise: 1, at: 0, day: 0 });
     }
     for (let i = 1; i < shares.length; i++) expect(shares[i]!).toBeGreaterThan(shares[i - 1]!);
     expect(closedShare(m)).toBeLessThan(1);
@@ -104,19 +163,19 @@ describe('RL post-training', () => {
     expect(rlOutcome(fresh, rlvr, 0, 0, 1).gain).toBe(0);
   });
 
-  it('RLHF lowers risk on its first layer and adds sycophancy per layer; the report flags flat gains', () => {
+  it('RLHF lowers risk on its first layer and adds sycophancy per layer; the report tracks prevGain and flat gains', () => {
     const g = lab(['rlhf']);
     const m = base(g);
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       g.dispatch('models/queueRun', { kind: 'rl', model: m.id, method: 'rlhf', intensity: 'heavy' });
       drain(g);
     }
     expect(m.traits.risk).toBeCloseTo(0.6, 9);
-    expect(m.traits.syco).toBe(8);
+    expect(m.traits.syco).toBe(10);
     const last = g.state.models.reports.at(-1)!;
     expect(last.kind).toBe('rl');
     expect(last.tag).toBe('rlhf');
-    expect(last.nums['nextGain']!).toBeLessThan(last.nums['gain']!);
+    expect(last.nums['prevGain']!).toBeGreaterThan(0);
     expect(last.nums['flat']).toBe(1);
   });
 
@@ -132,7 +191,7 @@ describe('RL post-training', () => {
 });
 
 describe('distillation', () => {
-  it('student base = teacher real capability + the gap per size, at half the headroom; lab C unchanged', () => {
+  it('student base = teacher real capability + size gap + seeded noise, at half the headroom; lab C unchanged', () => {
     const g = lab(['distill']);
     const teacher = base(g, { size: 'ultra' });
     for (const [size, gap] of [['pro', -0.15], ['mini', -0.35], ['nano', -0.8]] as const) {
@@ -140,11 +199,16 @@ describe('distillation', () => {
       drain(g);
       const s = g.state.models.list.at(-1)!;
       expect(s.teacher).toBe(teacher.id);
-      expect(s.base.cap).toBeCloseTo(realCap(teacher) + gap, 9);
+      expect(s.base.cap - s.base.noise).toBeCloseTo(realCap(teacher) + gap, 9);
       expect(s.base.ceiling).toBeCloseTo(s.base.cap + 0.5 * teacher.base.headroom, 9);
     }
     expect(labC(g.state.models.list)).toBe(16);
     expect(g.state.models.reports.at(-1)!.kind).toBe('distill');
+    // Distillation noise is zero-mean over many draws.
+    const rng = rngFrom(seedStream(99, 'distill-noise'));
+    let sum = 0;
+    for (let i = 0; i < 2000; i++) sum += sampleDistillNoise(rng, t);
+    expect(Math.abs(sum / 2000)).toBeLessThan(0.01);
   });
 
   it('costs 3 % of the teacher compute and needs a smaller student', () => {

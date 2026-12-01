@@ -5,6 +5,7 @@
  * Everything is in log10 space like C: "×10 compute" is "+1".
  */
 import type { ModelsDef, RlMethodDef, SizeTierDef } from '#engine/core/content.ts';
+import { fnv1a, rngFrom, seedStream, type Rng } from '#engine/core/rng.ts';
 import type { Id, SizeTier } from '#engine/core/types.ts';
 import { SIZE_TIERS } from '#engine/core/types.ts';
 import { safeLog10 } from '#shared/num.ts';
@@ -126,4 +127,79 @@ export function worldAt(points: readonly [number, number][], year: number): numb
   const [x0, y0] = points[i - 1] ?? first;
   const [x1, y1] = points[i] ?? last;
   return x1 === x0 ? y1 : y0 + ((y1 - y0) * (year - x0)) / (x1 - x0);
+}
+
+// ── seeded training noise & hidden headroom (GDD §2.5) ───────────────────────
+
+/** Standard normal draw via Box-Muller, clamped to ±3.5σ so runs stay finite and bounded. */
+export function sampleNormal(rng: Rng): number {
+  const u1 = Math.max(1e-12, rng.next());
+  const u2 = rng.next();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return Math.max(-3.5, Math.min(3.5, z));
+}
+
+/** Zero-mean, unit-variance skewed transform of a standard normal z (shifted lognormal). */
+export function skewedZ(z: number, skew: number): number {
+  if (!(skew > 0)) return z;
+  const a2 = skew * skew;
+  const mean = Math.exp(a2 / 2);
+  const sd = Math.sqrt((Math.exp(a2) - 1) * Math.exp(a2));
+  return (Math.exp(skew * z) - mean) / sd;
+}
+
+/** Seeded pre-training C noise: zero mean, σ = pretrainSigma (× yoloMult on YOLO), mildly right-skewed. */
+export function samplePretrainNoise(rng: Rng, t: ModelsDef, yolo: boolean): number {
+  const sigma = t.noise.pretrainSigma * (yolo ? t.noise.yoloMult : 1);
+  return sigma > 0 ? sigma * skewedZ(sampleNormal(rng), t.noise.pretrainSkew) : 0;
+}
+
+/** 10th–90th percentile C offsets around the expected forecast (z = ±1.2816) for the RunConfig preview. */
+export function pretrainBand(t: ModelsDef, yolo: boolean): { low: number; high: number } {
+  const sigma = t.noise.pretrainSigma * (yolo ? t.noise.yoloMult : 1);
+  if (!(sigma > 0)) return { low: 0, high: 0 };
+  const Z90 = 1.2816;
+  return { low: sigma * skewedZ(-Z90, t.noise.pretrainSkew), high: sigma * skewedZ(Z90, t.noise.pretrainSkew) };
+}
+
+/** Lognormal parameters (mu, sigma) for a positive multiplier with given mean and relative spread (CV). */
+function lognormalParams(mean: number, spread: number): { mu: number; s: number } {
+  const s2 = Math.log(1 + spread * spread);
+  return { mu: Math.log(Math.max(1e-9, mean)) - s2 / 2, s: Math.sqrt(s2) };
+}
+
+/** Per-model hidden RL headroom multiplier (lognormal, mean ≈ multMean, spread ≈ multSpread). */
+export function sampleHeadroomMult(rng: Rng, t: ModelsDef): number {
+  const { multMean, multSpread } = t.headroom;
+  if (!(multSpread > 0)) return multMean;
+  const { mu, s } = lognormalParams(multMean, multSpread);
+  const z = Math.max(-2.5, Math.min(2.5, sampleNormal(rng)));
+  return Math.exp(mu + s * z);
+}
+
+/** 15th–85th percentile prior range of the headroom multiplier (for fuzzy RL previews before any RL run). */
+export function headroomQuantiles(t: ModelsDef): { low: number; high: number } {
+  const { multMean, multSpread } = t.headroom;
+  if (!(multSpread > 0)) return { low: multMean, high: multMean };
+  const { mu, s } = lognormalParams(multMean, multSpread);
+  const Z85 = 1.0364;
+  return { low: Math.exp(mu - s * Z85), high: Math.exp(mu + s * Z85) };
+}
+
+/** Deterministic headroom multiplier for legacy saves that predate random ceilings, hashed from model id. */
+export function defaultHeadroomMult(modelId: string, t: ModelsDef): number {
+  return sampleHeadroomMult(rngFrom(seedStream(fnv1a(modelId), 'headroom')), t);
+}
+
+/** Multiplicative RL gain noise: strictly positive lognormal with mean 1 and relative spread rlSigma. */
+export function sampleRlMult(rng: Rng, t: ModelsDef): number {
+  const s = t.noise.rlSigma;
+  if (!(s > 0)) return 1;
+  const z = Math.max(-2.5, Math.min(2.5, sampleNormal(rng)));
+  return Math.exp(s * z - 0.5 * s * s);
+}
+
+/** Additive C noise for distillation (zero mean, σ = distillSigma). */
+export function sampleDistillNoise(rng: Rng, t: ModelsDef): number {
+  return t.noise.distillSigma > 0 ? t.noise.distillSigma * sampleNormal(rng) : 0;
 }

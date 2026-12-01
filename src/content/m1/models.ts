@@ -50,10 +50,12 @@ export const modelsTuning: ModelsDef = {
     { id: 'heavy', name: 'Heavy', share: 0.15 },
   ],
   rlMethods: [
-    { id: 'rlhf', name: 'RLHF', unlock: 'rlhf', eff: 4, methodShare: 0.5, hackiness: 0.25, firstLayerRisk: 0.6, sycoPerLayer: 1, benchAdj: {} },
-    { id: 'rlvr', name: 'RLVR', unlock: 'rlvr', eff: 3, methodShare: 1, hackiness: 0.4, firstLayerRisk: 1, sycoPerLayer: 0, benchAdj: { reasoning: 0.3, coding: 0.3 } },
+    { id: 'rlhf', name: 'RLHF', unlock: 'rlhf', eff: 5, methodShare: 0.6, hackiness: 0.22, firstLayerRisk: 0.6, sycoPerLayer: 1, benchAdj: {} },
+    { id: 'rlvr', name: 'RLVR', unlock: 'rlvr', eff: 4, methodShare: 1, hackiness: 0.38, firstLayerRisk: 1, sycoPerLayer: 0, benchAdj: { reasoning: 0.3, coding: 0.3 } },
   ],
   distill: { costShare: 0.03, ceilingShare: 0.5 },
+  noise: { pretrainSigma: 0.1, pretrainSkew: 0.2, yoloMult: 1.8, rlSigma: 0.15, distillSigma: 0.06 },
+  headroom: { multMean: 2, multSpread: 0.4 },
   loss: { floor: 1.69, scale: 8, slope: 0.12, pivot: 15 },
   checkpoints: 40,
   samples: [

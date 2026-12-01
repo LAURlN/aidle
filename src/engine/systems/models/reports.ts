@@ -42,6 +42,7 @@ export function runReport(t: ModelsDef, j: Job, m: ModelEntry, bar: number, rank
       reused: j.reused,
       penalty: j.penalty,
       spike: j.spike,
+      noise: j.noise,
       sizeOffset,
       forecast,
       delta: m.base.runC - forecast,
@@ -54,8 +55,8 @@ export function runReport(t: ModelsDef, j: Job, m: ModelEntry, bar: number, rank
   };
 }
 
-/** RL report: gain; hack share; headroom closed; next gain at the same intensity. */
-export function rlReport(j: Job, m: ModelEntry, r: RlResult, closedBefore: number, nextGain: number, day: number): Omit<Report, 'id'> {
+/** RL report: gain; hack share; previous gain (for shrinking-returns UX); internal ceiling/closed kept for tests. */
+export function rlReport(j: Job, m: ModelEntry, r: RlResult, closedBefore: number, nextGain: number, prevGain: number, day: number): Omit<Report, 'id'> {
   return {
     kind: 'rl',
     day,
@@ -65,6 +66,7 @@ export function rlReport(j: Job, m: ModelEntry, r: RlResult, closedBefore: numbe
       gain: r.gain,
       hack: r.hack,
       hackShare: r.gain > 0 ? r.hack / r.gain : 0,
+      prevGain,
       closedBefore,
       closed: closedShare(m),
       nextGain,
@@ -84,6 +86,6 @@ export function distillReport(j: Job, m: ModelEntry, teacher: ModelEntry, day: n
     day,
     model: m.id,
     tag: teacher.id,
-    nums: { cap: m.base.cap, teacherReal: realCap(teacher), gap: m.base.cap - realCap(teacher), ceiling: m.base.ceiling, flop: j.F },
+    nums: { cap: m.base.cap, teacherReal: realCap(teacher), gap: m.base.cap - realCap(teacher), noise: j.noise, ceiling: m.base.ceiling, flop: j.F },
   };
 }

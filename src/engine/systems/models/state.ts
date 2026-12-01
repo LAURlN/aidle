@@ -7,16 +7,20 @@ import { AREAS, type AreaId, type Id, type RlMethod, type SizeTier } from '#engi
 
 /** The pre-training run behind a model (direction.md §5d). Fixed once trained. */
 export interface BaseRun {
-  /** C of the run: log10 of effective training FLOP. The lab's headline C comes from here. */
+  /** C of the run: log10 of effective training FLOP (plus seeded noise). The lab's headline C comes from here. */
   runC: number;
-  /** Capability the post-training stack can approach but never pass (cap + H). */
+  /** Capability the post-training stack can approach but never pass (cap + H). Hidden in the UI. */
   ceiling: number;
   /** Data (tokens) the run consumed. */
   dataTokens: number;
-  /** Base capability: runC + size offset (a student: teacher real capability + gap). */
+  /** Base capability: runC + size offset (a student: teacher real capability + gap + noise). */
   cap: number;
-  /** Post-training headroom H, frozen when the base was made. */
+  /** Post-training headroom H = ceiling.headroom × headroomMult, frozen when the base was made. */
   headroom: number;
+  /** Per-model drawn headroom multiplier (input). 0 in legacy saves → repaired deterministically from model id. */
+  headroomMult: number;
+  /** Drawn run-to-run C noise applied to this model (input). */
+  noise: number;
 }
 
 /** One RL run in a model's post-training stack. */
@@ -30,6 +34,8 @@ export interface RlRun {
   gain: number;
   /** How much of `gain` is the model gaming the metric. Real capability gets gain − rewardHack. */
   rewardHack: number;
+  /** Multiplicative gain noise drawn for this RL run (input, mean 1). */
+  noise: number;
   /** Sim second and in-game day it finished. */
   at: number;
   day: number;
@@ -136,6 +142,10 @@ export interface Job {
   penalty: number;
   /** Extra runC loss from a loss spike pushed through (event request flag). */
   spike: number;
+  /** Seeded outcome noise drawn at queue time (pretrain/distill: additive C; RL: multiplicative gain). */
+  noise: number;
+  /** Seeded per-model headroom multiplier drawn at queue time (pretrain). */
+  headroomMult: number;
   /** Live C at each checkpoint so far (pre-training only): the loss curve. */
   pts: number[];
 }
@@ -355,9 +365,9 @@ export function initModels(): ModelsState {
 
 export const RIVAL: RivalModel = { id: '', lab: '', name: '', capability: 0, bench: 0, price: 0, day: 0, gen: 0, straw: '' };
 export const RIVAL_HISTORY: RivalHistoryEntry = { lab: '', area: 'vision', day: 0, cap: 0, bench: 0, name: '' };
-export const RL_RUN: RlRun = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, at: 0, day: 0 };
-export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, retired: false };
-export const JOB: Job = { id: '', kind: 'pretrain', name: '', area: 'vision', size: 'pro', focus: {}, days: 0, yolo: false, model: '', method: '', intensity: '', startDay: -1, endDay: 0, F: 0, offered: 0, target: 0, rate0: 0, algo: 1, quality: 1, need: 0, fresh: 0, reused: 0, penalty: 0, spike: 0, pts: [] };
+export const RL_RUN: RlRun = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, noise: 1, at: 0, day: 0 };
+export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0, headroomMult: 0, noise: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, retired: false };
+export const JOB: Job = { id: '', kind: 'pretrain', name: '', area: 'vision', size: 'pro', focus: {}, days: 0, yolo: false, model: '', method: '', intensity: '', startDay: -1, endDay: 0, F: 0, offered: 0, target: 0, rate0: 0, algo: 1, quality: 1, need: 0, fresh: 0, reused: 0, penalty: 0, spike: 0, noise: 0, headroomMult: 1, pts: [] };
 export const PRODUCT: Product = { id: '', name: '', model: '', area: 'text', form: '', price: '', personality: '', announce: '', day: 0, score: 0, bonus: 0, reported: false, penalty: 0, penaltyUntil: 0 };
 export const PRODUCT_FLOW: ProductFlow = { id: '', model: '', tokens: 0, served: 0, revenue: 0, flops: 0, price: 0, margin: 1, incident: 0, hype: 0, quality: 0, pick: 0, share: 0 };
 export const SEG_FLOW: SegFlow = { id: '', size: 0, adoption: 0, best: 0, pref: 0, mine: 0, all: 0, rivals: 0 };

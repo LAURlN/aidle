@@ -30,9 +30,9 @@ import type { CoreState } from '#engine/core/state.ts';
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
 import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
-import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, SEC_PER_DAY, smallerThan } from './formula.ts';
+import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, sampleDistillNoise, sampleHeadroomMult, samplePretrainNoise, sampleRlMult, SEC_PER_DAY, smallerThan } from './formula.ts';
 import { marketChanged, marketMods, marketTick, productCommands } from './products.ts';
-import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, running, trainCompute, trainDemand } from './training.ts';
+import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, repairModels, running, trainCompute, trainDemand } from './training.ts';
 import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick, seedRivalHistory } from './rivals.ts';
 import { emptyFlows, initModels, JOB, MODEL, PRODUCT, PRODUCT_FLOW, REPORT, RIVAL, RIVAL_HISTORY, RL_RUN, SEG_FLOW, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
@@ -121,7 +121,8 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     const n = nextModelNumber(s, p.area);
     if ((p.name?.trim().length ?? 0) > MAX_MODEL_NAME) return `Names are 1–${MAX_MODEL_NAME} characters`;
     const name = p.name?.trim() || defaultModelName(area.name, n);
-    return newJob(ctx, { kind: 'pretrain', name, area: p.area, size, focus, days: p.days, yolo: p.yolo === true });
+    const yolo = p.yolo === true;
+    return newJob(ctx, { kind: 'pretrain', name, area: p.area, size, focus, days: p.days, yolo, noise: samplePretrainNoise(ctx.rng, t, yolo), headroomMult: sampleHeadroomMult(ctx.rng, t) });
   }
   if (p.kind === 'rl') {
     const method = t.rlMethods.find((x) => x.id === p.method);
@@ -129,7 +130,7 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     if (!t.intensities.some((i) => i.id === p.intensity)) return 'Unknown intensity';
     const m = s.list.find((x) => x.id === p.model && !x.retired);
     if (!m) return 'Unknown model';
-    return newJob(ctx, { kind: 'rl', name: `${m.name} · ${method.name}`, area: m.area, size: m.size, model: m.id, method: method.id, intensity: p.intensity });
+    return newJob(ctx, { kind: 'rl', name: `${m.name} · ${method.name}`, area: m.area, size: m.size, model: m.id, method: method.id, intensity: p.intensity, noise: sampleRlMult(ctx.rng, t) });
   }
   if (p.kind === 'synth') return synthJob(ctx, p);
   if (!isUnlocked(ctx.state, t.gates.distill)) return 'Distillation is not available';
@@ -138,7 +139,7 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
   const size = ctx.content.byId.sizes.get(p.size);
   if (!size || size.distillGap === undefined || !smallerThan(p.size, teacher.size)) return 'The student must be a smaller size';
   if ((p.name?.trim().length ?? 0) > MAX_MODEL_NAME) return `Names are 1–${MAX_MODEL_NAME} characters`;
-  return newJob(ctx, { kind: 'distill', name: p.name?.trim() || `${teacher.name} ${size.name}`, area: teacher.area, size: p.size, model: teacher.id });
+  return newJob(ctx, { kind: 'distill', name: p.name?.trim() || `${teacher.name} ${size.name}`, area: teacher.area, size: p.size, model: teacher.id, noise: sampleDistillNoise(ctx.rng, t) });
 }
 
 function queueRun(ctx: Ctx, p: QueueRun): CommandResult {
@@ -265,8 +266,9 @@ export const models = defineSystem({
     'flows.market.segs': { list: SEG_FLOW },
   },
 
-  repair(slice) {
+  repair(slice, content) {
     seedRivalHistory(slice);
+    repairModels(slice, content);
   },
 
   tick(ctx) {
@@ -370,19 +372,24 @@ export const models = defineSystem({
       const focus = normaliseFocus(p.focus);
       if (!focus) return fail('Allocate some focus');
       const sizes = ctx.content.byId.sizes;
-      const H = ctx.content.tuning.models ? Math.max(0, ctx.stat('ceiling.headroom') || 0.8) : 0.8;
+      const tm = ctx.content.tuning.models;
+      const baseH = tm ? Math.max(0, ctx.stat('ceiling.headroom') || 0.8) : 0.8;
       const day = ctx.state.time.day;
       if (p.teacher !== undefined) {
         const t = ctx.slice.list.find((m) => m.id === p.teacher);
         if (!t) return fail('Unknown teacher model');
         const cap = distillBase(t, p.size, sizes) ?? realCap(t);
-        const head = H * (ctx.content.tuning.models?.distill.ceilingShare ?? 0.5);
-        addModel(ctx, { name: p.name, area: p.area, size: p.size, focus, teacher: t.id, base: { runC: t.base.runC + (cap - realCap(t)), ceiling: cap + head, dataTokens: 0, cap, headroom: head }, day });
+        const share = tm?.distill.ceilingShare ?? 0.5;
+        const head = t.base.headroom * share;
+        const mult = t.base.headroomMult * share;
+        addModel(ctx, { name: p.name, area: p.area, size: p.size, focus, teacher: t.id, base: { runC: t.base.runC + (cap - realCap(t)), ceiling: cap + head, dataTokens: 0, cap, headroom: head, headroomMult: mult, noise: 0 }, day });
       } else {
         const runC = p.runC ?? 0;
         if (!Number.isFinite(runC) || runC < 0) return fail('Invalid run C');
         const cap = baseCapability(runC, p.size, sizes);
-        addModel(ctx, { name: p.name, area: p.area, size: p.size, focus, teacher: null, base: { runC, ceiling: cap + H, dataTokens: p.dataTokens ?? 0, cap, headroom: H }, day });
+        const mult = tm ? sampleHeadroomMult(ctx.rng, tm) : 1;
+        const H = baseH * mult;
+        addModel(ctx, { name: p.name, area: p.area, size: p.size, focus, teacher: null, base: { runC, ceiling: cap + H, dataTokens: p.dataTokens ?? 0, cap, headroom: H, headroomMult: mult, noise: 0 }, day });
       }
       ctx.markDirty();
       return ok;

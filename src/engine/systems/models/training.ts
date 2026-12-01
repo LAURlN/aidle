@@ -7,12 +7,12 @@
  * - RL and distillation end when they have their FLOP; `endDay` is the ETA.
  * - Each step is cut at every job end, so one long step equals many short ones.
  */
-import type { ModelsDef, RlMethodDef } from '#engine/core/content.ts';
+import type { Content, ModelsDef, RlMethodDef } from '#engine/core/content.ts';
 import type { SystemCtx } from '#engine/core/system.ts';
 import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { clampFinite } from '#shared/num.ts';
-import { ablationKeep, baseCapability, benchCap, closedShare, dataHave, dataNeed, dataPenalty, distillBase, rlOutcome, runC, SEC_PER_DAY } from './formula.ts';
+import { ablationKeep, baseCapability, benchCap, closedShare, dataHave, dataNeed, dataPenalty, defaultHeadroomMult, distillBase, rlOutcome, runC, SEC_PER_DAY } from './formula.ts';
 import { distillReport, pushReport, rlReport, runReport } from './reports.ts';
 import { barOf, leaderboard, YOU } from './rivals.ts';
 import type { Job, ModelEntry, ModelsState } from './state.ts';
@@ -124,7 +124,8 @@ function feed(t: ModelsDef, j: Job, from: number, days: number, rate: number, of
     const p1 = (from + days - j.startDay) / j.days;
     for (let k = j.pts.length + 1; k <= t.checkpoints && k / t.checkpoints <= p1 + 1e-9; k++) {
       const f = p1 > p0 ? (k / t.checkpoints - p0) / (p1 - p0) : 1;
-      j.pts.push(jobC(t, j, j.F + dF * Math.min(1, Math.max(0, f))));
+      // Blend the run's seeded noise in linearly over the run; the dashed forecast stays at expected value.
+      j.pts.push(jobC(t, j, j.F + dF * Math.min(1, Math.max(0, f))) + j.noise * (k / t.checkpoints));
     }
   }
   j.F += dF;
@@ -193,11 +194,13 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
   const s = ctx.slice;
   s.queue.splice(s.queue.indexOf(j), 1);
   const sizes = ctx.content.byId.sizes;
-  const H = Math.max(0, read(ctx, READS.headroom, 0.8));
+  const baseH = Math.max(0, read(ctx, READS.headroom, 0.8));
   if (j.kind === 'pretrain') {
-    const c = jobC(t, j, j.F);
+    const c = jobC(t, j, j.F) + j.noise;
     const cap = baseCapability(c, j.size, sizes);
-    const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H }, day });
+    const mult = j.headroomMult > 0 ? j.headroomMult : defaultHeadroomMult(`m${s.seq + 1}`, t);
+    const H = baseH * mult;
+    const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H, headroomMult: mult, noise: j.noise }, day });
     const bar = barAt(ctx, j.area, day);
     const rank = 1 + leaderboard(s, j.area).filter((r) => r.lab !== YOU && r.bench > cap).length;
     pushReport(s, runReport(t, j, m, bar, rank, sizes.get(j.size)?.capabilityOffset ?? 0, day));
@@ -209,14 +212,22 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     const safety = read(ctx, READS.safety, 0);
     const hackMult = read(ctx, READS.hackMult, 1);
     const before = closedShare(m);
-    const r = rlOutcome(m, method, j.F, safety, hackMult);
-    const first = !m.post.some((p) => p.method === method.id);
-    m.post.push({ method: method.id, compute: j.F, environments: 0, gain: r.gain, rewardHack: r.hack, at: ctx.state.time.simSec, day });
+    const prevRun = m.post.findLast((p) => p.method === method.id);
+    const prevGain = prevRun ? prevRun.gain : -1;
+    const expected = rlOutcome(m, method, j.F, safety, hackMult);
+    const noiseMult = j.noise > 0 ? j.noise : 1;
+    const gap = Math.max(0, expected.methodCeiling - benchCap(m));
+    const gain = Math.min(gap, expected.gain * noiseMult);
+    const hackRatio = expected.gain > 0 ? expected.hack / expected.gain : 0;
+    const hack = Math.min(gain, gain * hackRatio);
+    const r = { gain, hack, methodCeiling: expected.methodCeiling };
+    const first = !prevRun;
+    m.post.push({ method: method.id, compute: j.F, environments: 0, gain, rewardHack: hack, noise: noiseMult, at: ctx.state.time.simSec, day });
     if (first) m.traits.risk *= method.firstLayerRisk;
     m.traits.syco += method.sycoPerLayer;
     const next = rlOutcome(m, method, j.target, safety, hackMult).gain;
-    pushReport(s, rlReport(j, m, r, before, next, day));
-    ctx.log(`${m.name}: ${method.name} added ${r.gain.toFixed(2)} (bench ${benchCap(m).toFixed(2)}).`); // [NEON]
+    pushReport(s, rlReport(j, m, r, before, next, prevGain, day));
+    ctx.log(`${m.name}: ${method.name} added ${gain.toFixed(2)} (bench ${benchCap(m).toFixed(2)}).`); // [NEON]
   } else if (j.kind === 'synth') {
     const tokens = j.F * (ctx.content.tuning.data?.synthetic.tokensPerFlop ?? 0);
     const prev = ctx.state.flags[REQ_SYNTH];
@@ -224,16 +235,33 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     ctx.log(`${j.name}: done.`); // [NEON]
   } else {
     const teacher = s.list.find((x) => x.id === j.model);
-    const cap = teacher ? distillBase(teacher, j.size, sizes) : null;
-    if (!teacher || cap === null) return;
+    const rawCap = teacher ? distillBase(teacher, j.size, sizes) : null;
+    if (!teacher || rawCap === null) return;
+    const cap = rawCap + j.noise;
     const gap = sizes.get(j.size)?.distillGap ?? 0;
     const head = teacher.base.headroom * t.distill.ceilingShare;
-    // The student's own C: the teacher's run shifted by the gap. It never raises lab C (teacher ≠ null).
-    const m = addModel(ctx, { name: j.name, area: teacher.area, size: j.size, focus: { ...teacher.focus }, teacher: teacher.id, base: { runC: teacher.base.runC + gap, ceiling: cap + head, dataTokens: 0, cap, headroom: head }, day });
+    const mult = teacher.base.headroomMult * t.distill.ceilingShare;
+    // The student's own C: the teacher's run shifted by the gap (+ noise). It never raises lab C (teacher ≠ null).
+    const m = addModel(ctx, { name: j.name, area: teacher.area, size: j.size, focus: { ...teacher.focus }, teacher: teacher.id, base: { runC: teacher.base.runC + gap + j.noise, ceiling: cap + head, dataTokens: 0, cap, headroom: head, headroomMult: mult, noise: j.noise }, day });
     pushReport(s, distillReport(j, m, teacher, day));
     ctx.log(`${m.name} distilled from ${teacher.name}: capability ${cap.toFixed(2)}.`); // [NEON]
   }
   ctx.markDirty();
   ctx.outbox.push({ type: 'toast', text: `${j.name}: training finished`, key: `run:${j.id}` }); // [NEON]
   ctx.requestPause(`${j.name} finished`, false);
+}
+
+/** Backfills deterministic headroom multipliers on models loaded from saves predating random ceilings. */
+export function repairModels(slice: ModelsState, content: Content): void {
+  const t = content.tuning.models;
+  const baseH = content.byId.stats.get(READS.headroom)?.base ?? 0.8;
+  for (const m of slice.list) {
+    if (m.base.headroomMult > 0) continue;
+    const mult = t ? defaultHeadroomMult(m.id, t) : 1;
+    m.base.headroomMult = mult;
+    if (!(m.base.headroom > 0)) {
+      m.base.headroom = baseH * mult;
+      if (m.base.cap > 0 || m.base.runC > 0) m.base.ceiling = (m.base.cap || m.base.runC) + m.base.headroom;
+    }
+  }
 }

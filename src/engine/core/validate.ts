@@ -167,6 +167,8 @@ export function validateContent(c: Content): string[] {
     if (tm.intensities.length === 0 || tm.intensities.some((i) => !(i.share > 0))) err('tuning.models', 'RL intensities must be > 0');
     if (!(tm.reusedWeight > 0) || !(tm.checkpoints >= 1)) err('tuning.models', 'reusedWeight and checkpoints must be positive');
     for (const m of tm.rlMethods) if (!(RL_METHODS as readonly string[]).includes(m.id)) err('tuning.models', `unknown RL method "${m.id}"`);
+    if (tm.noise.pretrainSigma < 0 || tm.noise.pretrainSkew < 0 || tm.noise.yoloMult < 1 || tm.noise.rlSigma < 0 || tm.noise.distillSigma < 0) err('tuning.models', 'noise values must be non-negative (yoloMult ≥ 1)');
+    if (!(tm.headroom.multMean > 0) || tm.headroom.multSpread < 0) err('tuning.models', 'headroom multMean must be > 0 and multSpread ≥ 0');
     for (const s of c.sizes) if (!(s.dataMult > 0)) err(`size ${s.id}`, 'dataMult must be > 0');
     if (c.focus.length === 0) err('tuning.models', 'training needs at least one focus axis');
   }
