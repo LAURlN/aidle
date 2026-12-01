@@ -51,9 +51,9 @@ function Preview({ p }: { p: PreviewView }) {
       <div>
         <dt>Price</dt>
         <dd>
-          {empty ? '—' : `${fmt.unit('money', p.price)} / M`}
+          {empty ? '—' : `${fmt.unit('money', p.price)} per M tokens`}
           <small>
-            {empty ? '\u00A0' : p.tokenEff !== 1 ? `${fmt.unit('money', p.taskPrice)}/task · ${fmt.mult(p.tokenEff)} tok eff` : 'per M tokens'}
+            {empty ? '\u00A0' : p.tokenEff !== 1 ? `${fmt.unit('money', p.taskPrice)}/task · ${fmt.mult(p.tokenEff)} tok eff` : '\u00A0'}
           </small>
         </dd>
       </div>
