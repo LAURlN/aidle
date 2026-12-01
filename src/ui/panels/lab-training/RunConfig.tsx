@@ -16,6 +16,7 @@ import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
+import { Icon } from '#ui/kit/Icon.tsx';
 import k from '#ui/kit/kit.module.css';
 import { DistillRunForm, RlRunForm } from './PostTrainForm.tsx';
 import css from './training.module.css';
@@ -67,7 +68,7 @@ function preview(g: Game, cfg: Cfg): string[] {
   ];
 }
 
-function Seg<T extends string | number>({ label, options, value, onPick, testId }: { label: string; options: { id: T; name: string; disabled?: boolean; ariaLabel?: string }[]; value: T; onPick: (v: T) => void; testId?: string }) {
+function Seg<T extends string | number>({ label, options, value, onPick, testId }: { label: string; options: { id: T; name: string; disabled?: boolean; locked?: boolean; ariaLabel?: string }[]; value: T; onPick: (v: T) => void; testId?: string }) {
   return (
     <div class={css['field']}>
       <span class={css['fieldLabel']} id={`seg-${label}`}>
@@ -76,6 +77,7 @@ function Seg<T extends string | number>({ label, options, value, onPick, testId 
       <fieldset class={k['seg']} aria-labelledby={`seg-${label}`} data-testid={testId}>
         {options.map((o) => (
           <button key={String(o.id)} type="button" disabled={o.disabled} aria-pressed={!o.disabled && o.id === value} aria-label={o.ariaLabel} onClick={() => !o.disabled && onPick(o.id)}>
+            {o.locked && <Icon name="lock" size={13} />}
             {o.name}
           </button>
         ))}
@@ -125,10 +127,10 @@ export function RunConfig() {
     if (command('models/queueRun', p).ok) setName('');
   };
 
-  const areaOptions: { id: string; name: string; disabled: boolean; ariaLabel?: string }[] = g0.content.areas.map((a) => {
+  const areaOptions: { id: string; name: string; disabled: boolean; locked: boolean; ariaLabel?: string }[] = g0.content.areas.map((a) => {
     const locked = !areas.includes(a.id);
     const req = locked ? unlockRequirement(a.unlock, g0.content) : '';
-    return { id: a.id, name: locked ? `🔒 ${a.name}` : a.name, disabled: locked, ariaLabel: locked ? `${a.name}: needs ${req || 'unlock'}` : undefined };
+    return { id: a.id, name: a.name, disabled: locked, locked, ariaLabel: locked ? `${a.name}: needs ${req || 'unlock'}` : undefined };
   });
   const lockedAreas = g0.content.areas
     .filter((a) => !areas.includes(a.id))
@@ -167,8 +169,10 @@ export function RunConfig() {
                 <ul class={css['lockHints']} data-testid="area-locks">
                   {lockedAreas.map((a) => (
                     <li key={a.id}>
-                      <span aria-hidden="true">🔒 </span>
-                      {a.name}: needs {a.req}
+                      <Icon name="lock" size={12} />
+                      <span>
+                        {a.name}: needs {a.req}
+                      </span>
                     </li>
                   ))}
                 </ul>

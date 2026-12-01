@@ -161,32 +161,54 @@ test('Infra: the rack hall shows idle racks, a card can be ordered and the Split
   expect(errors).toEqual([]);
 });
 
-test('Training draws the live loss curve; queuing a run adds it to the queue', async ({ page }) => {
+test('Training draws the live loss curve; planner shows locked areas and range preview; queuing keeps button still', async ({ page }) => {
   const errors = watchErrors(page);
   await openFixture(page, 'training');
   await page.getByTestId('pause').click();
   await expect(page.getByRole('img', { name: /^Vision 1: .* done, loss/ })).toBeVisible();
   await expect(page.getByText('scaling-law forecast').first()).toBeVisible();
   await expect(page.getByTestId('experiment-active')).toContainText('Waiting for GPU');
-  await page.getByTestId('queue-run').click();
+  await expect(page.getByTestId('area-locks')).toContainText('Text: needs The Transformer paper');
+  await expect(page.getByTestId('area-locks')).toContainText('Image: needs the Latent diffusion paper');
+  await expect(page.getByTestId('run-area').getByRole('button', { name: /Text/ })).toBeDisabled();
+  await expect(page.getByTestId('pretrain-preview')).toContainText('likely');
+  const queueBtn = page.getByTestId('queue-run');
+  await queueBtn.scrollIntoViewIfNeeded();
+  const beforeBox = await queueBtn.boundingBox();
+  await queueBtn.click();
+  const afterBox = await queueBtn.boundingBox();
+  expect(Math.abs((afterBox?.y ?? 0) - (beforeBox?.y ?? 0))).toBeLessThanOrEqual(2);
   await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Vision 2');
   // The player names the next run; the field clears once it is queued.
   await page.getByTestId('run-name').fill('Retina');
-  await page.getByTestId('queue-run').click();
+  await queueBtn.click();
   await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Retina');
   await expect(page.getByTestId('run-name')).toHaveValue('');
   expect(errors).toEqual([]);
 });
 
-test('a model card opens its details with post-training and its reports', async ({ page }) => {
+test('Plan a run supports RL and Distil once unlocked; Models hides ceilings everywhere', async ({ page }) => {
   const errors = watchErrors(page);
   await openFixture(page, 'portfolio');
   await page.getByTestId('pause').click();
+  await page.getByTestId('tab-lab_training').click();
+  // Portfolio fixture fills all 3 queue slots; cancel one waiting job to test queuing from Plan a run.
+  await page.getByRole('region', { name: 'Training queue' }).getByRole('button', { name: /^Cancel/ }).last().click();
+  const kind = page.getByTestId('run-kind');
+  await kind.getByRole('button', { name: 'Post-train (RL)' }).click();
+  await expect(page.getByTestId('rl-preview')).toBeVisible();
+  await expect(page.getByTestId('rl-preview')).not.toContainText(/ceiling/i);
+  await page.getByTestId('queue-rl').click();
+  await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Post-training');
+  await kind.getByRole('button', { name: 'Distil' }).click();
+  await expect(page.getByTestId('distill-preview')).toContainText('likely');
   await page.getByTestId('tab-lab_models').click();
+  await expect(page.getByRole('region', { name: 'Portfolio' })).not.toContainText(/ceiling|closed/i);
   await page.getByTestId('model-m2').click();
   const detail = page.getByTestId('model-detail');
   await expect(detail.getByRole('region', { name: 'Post-training' })).toBeVisible();
   await expect(detail.getByRole('article').first()).toContainText('RL report');
+  await expect(detail).not.toContainText(/ceiling|closed/i);
   await detail.getByTestId('model-rename').fill('Hawkeye');
   await detail.getByRole('button', { name: 'Rename' }).click();
   await expect(page.getByTestId('model-m2')).toContainText('Hawkeye');

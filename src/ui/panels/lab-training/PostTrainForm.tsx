@@ -144,7 +144,7 @@ export function RlRunForm({ modelId, showModelPicker = false }: { modelId?: stri
         </fieldset>
       </div>
       {gainRange !== undefined && (
-        <dl class={css['preview']} data-testid="rl-preview">
+        <dl class={`${css['preview']} ${css['previewCompact']}`} data-testid="rl-preview">
           <div>
             <dt>Expected gain</dt>
             <dd class={k['num']}>{gainRange}</dd>

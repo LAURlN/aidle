@@ -195,6 +195,10 @@
 }
 
 .field fieldset button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
   min-height: var(--tap);
   padding: 0 var(--sp-3);
 }
@@ -219,6 +223,12 @@
   list-style: none;
   font-size: var(--fs-xs);
   color: var(--ink-2);
+}
+
+.lockHints li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .previewNote {
@@ -287,6 +297,10 @@
   border-radius: var(--r);
   background: var(--hall);
   font-size: var(--fs-sm);
+}
+
+.previewCompact {
+  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
 }
 
 .preview dt {
