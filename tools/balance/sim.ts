@@ -1,7 +1,8 @@
 /**
  * Headless simulation: the real engine and content, driven by a strategy and a
- * play profile. Active stretches step at 1 s and tap; away stretches go
- * through the real offline `advance()`, so catch-up code is exercised too.
+ * play profile. It fast-forwards active play at 1 s steps. That is a simulation
+ * of a present player, not offline progress (the game has none, §2d). When the
+ * game auto-pauses for a decision, the bot answers it and resumes, as a player would.
  */
 import type { Content } from '#engine/core/content.ts';
 import { Game } from '#engine/game.ts';
@@ -10,16 +11,13 @@ import type { Strategy } from './strategy.ts';
 export interface Profile {
   name: string;
   tapsPerSec: number;
-  /** The strategy acts this often while present. */
+  /** The strategy looks at the lab this often (sim seconds at 1×). */
   actEverySec: number;
-  /** Present for this long, then away for `awayMin` (0 = always present). */
-  sessionMin: number;
-  awayMin: number;
 }
 
 export const PROFILES: Record<string, Profile> = {
-  active: { name: 'active', tapsPerSec: 2, actEverySec: 5, sessionMin: 60, awayMin: 0 },
-  casual: { name: 'casual', tapsPerSec: 1, actEverySec: 15, sessionMin: 10, awayMin: 50 },
+  attentive: { name: 'attentive', tapsPerSec: 2, actEverySec: 5 },
+  relaxed: { name: 'relaxed', tapsPerSec: 0.5, actEverySec: 60 },
 };
 
 export interface SimResult {
@@ -32,6 +30,8 @@ export interface SimResult {
   unlocks: Record<string, number>;
   /** Decision cards opened per simulated hour (the calm-pace check, §2b). */
   decisionsPerHour: number;
+  /** Times the game paused itself for a decision. */
+  autoPauses: number;
   /** Final resources, for sanity. */
   resources: Record<string, number>;
   wallMs: number;
@@ -41,29 +41,24 @@ const DT = 1;
 
 export function runSim(content: Content, strategy: Strategy, profile: Profile, seconds: number, seed: number): SimResult {
   const started = Date.now();
-  const game = Game.newRun(content, { seed, nowMs: 0, checks: true });
+  const game = Game.newCareer(content, { seed, nowMs: 0, checks: true });
   const milestones: Record<string, number | null> = Object.fromEntries(content.pacing.milestones.map((m) => [m.id, null]));
   const record = (): void => {
     for (const m of content.pacing.milestones) {
       if (milestones[m.id] !== null || !game.check(m.when)) continue;
-      // Unlock milestones use the exact fire time, which may fall inside an offline stretch.
       milestones[m.id] = 'unlocked' in m.when ? (game.state.unlocks[m.when.unlocked] ?? game.state.time.simSec) : game.state.time.simSec;
     }
   };
 
-  const cycle = (profile.sessionMin + profile.awayMin) * 60;
   let sinceAct = Infinity;
   let tapDebt = 0;
-  // Tolerance: chunked advance() sums float steps, so it can land a hair short of `seconds`.
-  while (seconds - game.state.time.simSec > 1e-6) {
-    const t = game.state.time.simSec;
-    const present = profile.awayMin === 0 || t % cycle < profile.sessionMin * 60;
-    if (!present) {
-      // Jump to the next session through the real offline path.
-      const away = Math.min(cycle - (t % cycle), seconds - t);
-      game.advance(away, { offline: true });
-      record();
-      sinceAct = Infinity;
+  let autoPauses = 0;
+  while (game.state.time.simSec < seconds) {
+    if (game.state.clock.paused) {
+      // Auto-paused: the player reads the decision, answers, and resumes. No time passes.
+      autoPauses++;
+      strategy.act(game);
+      game.dispatch('clock/setPaused', { paused: false });
       continue;
     }
     tapDebt += profile.tapsPerSec * DT;
@@ -84,6 +79,7 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
     milestones,
     unlocks: { ...game.state.unlocks },
     decisionsPerHour: game.state.events.seq / (seconds / 3600),
+    autoPauses,
     resources: { ...game.state.resources },
     wallMs: Date.now() - started,
   };

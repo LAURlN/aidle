@@ -1,7 +1,9 @@
 /**
- * Core state: the slices every system can read. System-owned slices are added
- * by the generated registry (`engine/registry.gen.ts`). Everything here is a
- * plain JSON tree; derived values (stats) are never stored.
+ * State shapes. A save holds two roots (direction.md §2d, §4):
+ *   meta   persists across careers (settings, Lab Notebook, endings seen)
+ *   career the current run: core slices below plus one slice per system
+ *          (added by the generated registry, `engine/registry.gen.ts`).
+ * Everything is a plain JSON tree; derived values (stats) are never stored.
  */
 import type { Content } from './content.ts';
 import type { RngState } from './rng.ts';
@@ -20,10 +22,16 @@ export interface LogEntry {
 
 export const LOG_LIMIT = 50;
 
+/** Game speed multipliers (Game Dev Tycoon style). Pausing is separate, so resuming restores the speed. */
+export const SPEEDS = [1, 2, 3] as const;
+export type Speed = (typeof SPEEDS)[number];
+
+/** How eagerly the game pauses itself when a decision comes up. */
+export type AutoPause = 'all' | 'important' | 'never';
+
 export interface CoreState {
-  meta: {
-    saveVersion: number;
-    /** Wall-clock ms when the run started (injected; the engine never reads clocks). */
+  info: {
+    /** Wall-clock ms when the career started (injected; the engine never reads clocks). */
     createdAt: number;
     seed: number;
     /** Set once the dev panel changed anything, so bug reports can tell. */
@@ -31,15 +39,23 @@ export interface CoreState {
     labName: string;
   };
   time: {
-    /** Total simulated seconds (online + offline). */
+    /**
+     * Simulated seconds this career. Only advances while the game is open,
+     * visible and unpaused: there is no offline progress (§2d). The calendar
+     * date derives from it (see `calendar.ts`).
+     */
     simSec: number;
-    /** Seconds simulated while the player was present. */
-    playSec: number;
-    offlineSec: number;
+  };
+  /** Time controls. The engine never steps itself; the loop reads these. */
+  clock: {
+    speed: Speed;
+    paused: boolean;
+    /** Why the game paused itself (e.g. a decision title); null when the player paused. */
+    pauseReason: string | null;
   };
   rng: Record<string, RngState>;
   resources: Record<Id, number>;
-  /** Total earned per resource this run; spending never lowers it. */
+  /** Total earned per resource this career; spending never lowers it. */
   lifetime: Record<Id, number>;
   owned: Record<Id, number>;
   flags: Record<string, Primitive>;
@@ -52,14 +68,31 @@ export interface CoreState {
   log: LogEntry[];
 }
 
+/** Persists across careers: settings, knowledge and legacy (§4: no power creep). */
+export interface MetaState {
+  /** Careers finished (any ending). */
+  careers: number;
+  settings: {
+    autoPause: AutoPause;
+  };
+  /** Lab Notebook entries seen: entry id → careers count when first seen. */
+  notebook: Record<Id, number>;
+  /** Endings reached: ending id → times reached. */
+  endings: Record<Id, number>;
+}
+
 export const SAVE_VERSION = 1;
 
-export interface NewRunOptions {
+export interface NewCareerOptions {
   seed: number;
   nowMs: number;
 }
 
-export function createCoreState(content: Content, opts: NewRunOptions): CoreState {
+export function createMeta(): MetaState {
+  return { careers: 0, settings: { autoPause: 'important' }, notebook: {}, endings: {} };
+}
+
+export function createCoreState(content: Content, opts: NewCareerOptions): CoreState {
   const resources: Record<Id, number> = {};
   const lifetime: Record<Id, number> = {};
   for (const r of content.resources) {
@@ -69,8 +102,9 @@ export function createCoreState(content: Content, opts: NewRunOptions): CoreStat
   const owned: Record<Id, number> = {};
   for (const b of content.buyables) owned[b.id] = 0;
   return {
-    meta: { saveVersion: SAVE_VERSION, createdAt: opts.nowMs, seed: opts.seed >>> 0, debugTouched: false, labName: 'Garage Labs' },
-    time: { simSec: 0, playSec: 0, offlineSec: 0 },
+    info: { createdAt: opts.nowMs, seed: opts.seed >>> 0, debugTouched: false, labName: 'Garage Labs' },
+    time: { simSec: 0 },
+    clock: { speed: 1, paused: false, pauseReason: null },
     rng: {},
     resources,
     lifetime,

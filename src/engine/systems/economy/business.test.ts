@@ -1,11 +1,11 @@
-/** Running costs, staff, the Split and standing orders (direction.md §2b). */
+/** Running costs, staff and the Split (direction.md §2b). */
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { Game } from '#engine/game.ts';
 import { utilization } from '../compute/index.ts';
-import { netRate, runwaySec } from './index.ts';
+import { netRate, runwaySec } from './selectors.ts';
 
-const newGame = (): Game => Game.newRun(content, { seed: 1, nowMs: 0, checks: true });
+const newGame = (): Game => Game.newCareer(content, { seed: 1, nowMs: 0, checks: true });
 const stat = (g: Game) => (id: string): number => g.stat(id);
 
 /** A lab burning cash: 10 GPU rigs (−$6/s upkeep) against one grant writer (+$1/s). */
@@ -40,30 +40,6 @@ describe('running costs', () => {
   });
 });
 
-describe('standing orders', () => {
-  it('a long offline span with negative net income does not silently bankrupt the player', () => {
-    const g = burningLab(2000);
-    g.advance(8 * 3600, { offline: true });
-    expect(g.state.resources['cash']).toBeGreaterThan(0);
-    expect(g.state.log.map((l) => l.text)).toContain('Standing order: Power down idle rigs and pause hiring.');
-    // Lifted on return, with a toast saying what happened.
-    expect(g.state.finance.orders['conserve_cash']?.active).toBe(false);
-    expect(g.outbox.drain().some((m) => m.type === 'toast' && m.text.startsWith('While you were away'))).toBe(true);
-    expect(netRate(content, 'cash', stat(g))).toBeCloseTo(-5);
-  });
-
-  it('does nothing while the player is present, or when disabled', () => {
-    const online = burningLab(100);
-    online.advance(60);
-    expect(online.state.finance.orders['conserve_cash']?.active).toBe(false);
-
-    const off = burningLab(100);
-    expect(off.dispatch('finance/setOrder', { id: 'conserve_cash', enabled: false }).ok).toBe(true);
-    off.advance(3600, { offline: true });
-    expect(off.state.resources['cash']).toBeLessThan(0);
-  });
-});
-
 describe('staff', () => {
   it('hires after a delay, pays salaries and publishes headcount', () => {
     const g = newGame();
@@ -76,15 +52,11 @@ describe('staff', () => {
     expect(g.stat('payroll.total')).toBe(0);
   });
 
-  it('holds pending hires while hiring is paused', () => {
+  it('rejects unknown roles and empty hires', () => {
     const g = newGame();
-    g.dispatch('staff/hire', { role: 'safety', count: 1 });
-    g.state.flags['hiring.paused'] = true;
-    g.advance(200);
-    expect(g.state.staff.roster.safety).toBe(0);
-    delete g.state.flags['hiring.paused'];
-    g.advance(1);
-    expect(g.state.staff.roster.safety).toBe(1);
+    expect(g.dispatch('staff/hire', { role: 'wizard' as 'safety', count: 1 }).ok).toBe(false);
+    expect(g.dispatch('staff/hire', { role: 'safety', count: 0 }).ok).toBe(false);
+    expect(g.dispatch('staff/layoff', { role: 'safety', count: 1 }).ok).toBe(false);
   });
 });
 

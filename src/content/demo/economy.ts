@@ -1,9 +1,9 @@
 /**
  * PLACEHOLDER business model (direction.md §2b): running costs, a salaried
- * roster, the Split's per-slice demand and a standing order. Numbers are
+ * roster and the Split's per-slice demand. Numbers are
  * arbitrary; the M1 GDD replaces them.
  */
-import type { SplitSliceDef, StaffRoleDef, StandingOrderDef, StatDef } from '#engine/core/content.ts';
+import type { SplitSliceDef, StaffRoleDef, StatDef } from '#engine/core/content.ts';
 
 export const economyStats: StatDef[] = [
   { id: 'compute.flops', name: 'Compute capacity', base: 0, unit: 'flopsRate', min: 0 },
@@ -44,13 +44,3 @@ export const split: SplitSliceDef[] = [
   { id: 'safety', name: 'Safety', demandStat: 'safety.demand' },
 ];
 
-export const orders: StandingOrderDef[] = [
-  {
-    id: 'conserve_cash',
-    name: 'Power down idle rigs and pause hiring',
-    res: 'cash',
-    runwaySec: 15 * 60,
-    mods: [{ stat: 'compute.upkeep', op: 'mul', value: 0.1 }],
-    flag: 'hiring.paused',
-  },
-];

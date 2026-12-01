@@ -1,7 +1,7 @@
 /**
  * Balance bot CLI.
- *   npm run balance:quick   30 sim-minutes, active profile, 3 seeds (PR CI; warns only)
- *   npm run balance         2 sim-hours, active + casual profiles, 5 seeds
+ *   npm run balance:quick   30 sim-minutes, attentive profile, 3 seeds (PR CI; warns only)
+ *   npm run balance         2 sim-hours, every profile, 5 seeds
  * Options: --profile=<name> --minutes=<n> --seeds=<n>
  * Writes JSON to tools/balance/out/ and appends markdown to $GITHUB_STEP_SUMMARY when set.
  * Exits 1 only on unlock-spacing violations or engine errors, never on pacing drift.
@@ -17,7 +17,7 @@ const arg = (name: string): string | undefined => process.argv.find((a) => a.sta
 const quick = process.argv.includes('--quick');
 const minutes = Number(arg('minutes') ?? (quick ? 30 : 120));
 const seedCount = Number(arg('seeds') ?? (quick ? 3 : 5));
-const profiles = arg('profile') ? [arg('profile')!] : quick ? ['active'] : Object.keys(PROFILES);
+const profiles = arg('profile') ? [arg('profile')!] : quick ? ['attentive'] : Object.keys(PROFILES);
 
 const outDir = join(import.meta.dirname, 'out');
 mkdirSync(outDir, { recursive: true });

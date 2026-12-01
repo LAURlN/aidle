@@ -6,7 +6,7 @@ import { pacing } from '#content/pacing.ts';
 import { mergePacks } from './core/content.ts';
 import { Game } from './game.ts';
 
-const newGame = (c = content): Game => Game.newRun(c, { seed: 7, nowMs: 0, checks: true });
+const newGame = (c = content): Game => Game.newCareer(c, { seed: 7, nowMs: 0, checks: true });
 
 /** Demo content without decisions: their hazard rolls depend on step size by design. */
 const calm = mergePacks([{ ...pack, events: [] }], pacing);
@@ -62,22 +62,16 @@ describe('Game', () => {
     expect(g.outbox.drain().filter((m) => m.type === 'unlock')).toHaveLength(2);
   });
 
-  it('caps offline time at offline.capSec and reports gains', () => {
+  it('fast-forwards exactly the requested span, treating negative and NaN spans as zero', () => {
     const g = newGame();
     g.state.owned['grad_student'] = 2;
     g.markDirty();
-    const summary = g.advance(10 * 3600, { offline: true });
-    expect(summary.capped).toBe(true);
-    expect(summary.simulatedSec).toBe(8 * 3600);
-    expect(summary.gains['insight']).toBeCloseTo(8 * 3600, 6);
-    expect(g.state.time.offlineSec).toBeCloseTo(8 * 3600, 6);
-    expect(g.outbox.drain().some((m) => m.type === 'away')).toBe(true);
-  });
-
-  it('treats clock rollback and NaN as zero elapsed time', () => {
-    const g = newGame();
-    expect(g.advance(-500, { offline: true }).simulatedSec).toBe(0);
-    expect(g.advance(Number.NaN, { offline: true }).simulatedSec).toBe(0);
+    g.advance(3600);
+    expect(g.state.time.simSec).toBe(3600);
+    expect(g.state.resources['insight']).toBeCloseTo(3600, 6);
+    g.advance(-500);
+    g.advance(Number.NaN);
+    expect(g.state.time.simSec).toBe(3600);
   });
 
   it('expires timed modifiers', () => {
@@ -89,12 +83,12 @@ describe('Game', () => {
     expect(g.stat('experiment.yield')).toBe(1);
   });
 
-  it('ends timed modifiers exactly on time during long offline chunks', () => {
+  it('ends timed modifiers exactly on time during long fast-forward chunks', () => {
     const g = newGame(calm);
     g.state.owned['grad_student'] = 2;
     g.state.mods.push({ stat: 'insight.rate', op: 'flat', value: 3, source: { kind: 'debug', id: 't' }, expiresAt: 100 });
     g.markDirty();
-    g.advance(8 * 3600, { offline: true });
+    g.advance(8 * 3600);
     expect(g.state.lifetime['insight']).toBeCloseTo(8 * 3600 + 300, 6);
   });
 
@@ -110,7 +104,7 @@ describe('Game', () => {
           return g;
         };
         const chunked = make();
-        chunked.advance(seconds, { offline: true });
+        chunked.advance(seconds);
         const fine = make();
         for (let i = 0; i < Math.round(seconds / 0.05); i++) fine.step(0.05);
         for (const id of ['insight', 'cash']) {

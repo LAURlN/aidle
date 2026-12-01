@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { SAVE_VERSION } from '#engine/core/state.ts';
 import { Game } from '#engine/game.ts';
-import { createState, stateShapes } from '#engine/state.ts';
+import { createRoot, rootShapes } from '#engine/state.ts';
 import { loadEnvelopeText, seal, type LoadResult } from './envelope.ts';
 import { hydrate } from './hydrate.ts';
 import { migrate, type Migration } from './migrations/index.ts';
@@ -29,7 +29,7 @@ function loaded(res: LoadResult): Extract<LoadResult, { ok: true }> {
 
 /** A game driven by a random but reproducible list of actions. */
 function playedGame(actions: number[]): Game {
-  const g = Game.newRun(content, { seed: actions.length, nowMs: 0 });
+  const g = Game.newCareer(content, { seed: actions.length, nowMs: 0 });
   for (const a of actions) {
     if (a % 4 === 0) g.dispatch('economy/tap', { id: 'run_experiment' });
     else if (a % 4 === 1) g.dispatch('economy/buy', { id: 'grad_student', qty: 'max' });
@@ -44,8 +44,8 @@ describe('save round-trip', () => {
     fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 400 }), { maxLength: 40 }), (actions) => {
         const g = playedGame(actions);
-        const res = loaded(loadEnvelopeText(JSON.stringify(seal(g.state, opts)), content));
-        expect(res.state).toEqual(g.state);
+        const res = loaded(loadEnvelopeText(JSON.stringify(seal(g.root(), opts)), content));
+        expect(res.root).toEqual(g.root());
         expect(res.report.defaulted).toEqual([]);
       }),
       { numRuns: 40 },
@@ -54,17 +54,17 @@ describe('save round-trip', () => {
 
   it('export → import round-trips through the AIDLE1 string', () => {
     const g = playedGame([0, 0, 1, 2, 3, 3]);
-    const text = exportString(g.state, opts);
+    const text = exportString(g.root(), opts);
     expect(text.startsWith(EXPORT_PREFIX)).toBe(true);
     const res = importString(`  ${text}\n`, content);
-    expect(res.ok && res.state).toEqual(g.state);
+    expect(res.ok && res.root).toEqual(g.root());
     expect(importString('hello', content)).toMatchObject({ ok: false, reason: 'not-aidle' });
     expect(importString(`${EXPORT_PREFIX}!!!`, content).ok).toBe(false);
   });
 });
 
 describe('load pipeline', () => {
-  const good = (): string => JSON.stringify(seal(Game.newRun(content, { seed: 1, nowMs: 0 }).state, opts));
+  const good = (): string => JSON.stringify(seal(Game.newCareer(content, { seed: 1, nowMs: 0 }).root(), opts));
 
   it('rejects garbage, foreign data, bad checksums and newer versions', () => {
     expect(loadEnvelopeText('{', content)).toMatchObject({ ok: false, reason: 'parse' });
@@ -75,19 +75,31 @@ describe('load pipeline', () => {
   });
 
   it('hydrates missing keys from defaults, drops unknown keys and replaces non-finite numbers', () => {
-    const defaults = createState(content, { seed: 0, nowMs: 0 });
-    const raw = JSON.parse(JSON.stringify(defaults)) as Record<string, Record<string, unknown>>;
-    delete raw['models'];
-    raw['resources']!['insight'] = 'lots';
-    raw['resources']!['removed_resource'] = 5;
-    raw['flags'] = { a: true, b: { nested: 1 } };
-    const { value, report } = hydrate(defaults, raw, stateShapes());
-    expect(value.models).toEqual(defaults.models);
-    expect(value.resources['insight']).toBe(0);
-    expect(value.resources).not.toHaveProperty('removed_resource');
-    expect(value.flags).toEqual({ a: true, b: null });
-    expect(report.dropped).toContain('resources.removed_resource');
-    expect(report.defaulted).toContain('resources.insight');
+    const defaults = createRoot(content, { seed: 0, nowMs: 0 });
+    const raw = JSON.parse(JSON.stringify(defaults)) as { meta: Record<string, unknown>; career: Record<string, Record<string, unknown>> };
+    delete raw.career['models'];
+    raw.career['resources']!['insight'] = 'lots';
+    raw.career['resources']!['removed_resource'] = 5;
+    raw.career['flags'] = { a: true, b: { nested: 1 } };
+    raw.meta['notebook'] = { first_run: 0 };
+    const { value, report } = hydrate(defaults, raw, rootShapes());
+    expect(value.career.models).toEqual(defaults.career.models);
+    expect(value.career.resources['insight']).toBe(0);
+    expect(value.career.resources).not.toHaveProperty('removed_resource');
+    expect(value.career.flags).toEqual({ a: true, b: null });
+    expect(value.meta.notebook).toEqual({ first_run: 0 });
+    expect(report.dropped).toContain('career.resources.removed_resource');
+    expect(report.defaulted).toContain('career.resources.insight');
+  });
+
+  it('keeps meta when a new career starts', () => {
+    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    g.meta.endings['the_pause'] = 1;
+    g.dispatch('clock/setAutoPause', { level: 'never' });
+    const next = Game.newCareer(content, { seed: 2, nowMs: 0, meta: g.meta });
+    expect(next.meta.endings).toEqual({ the_pause: 1 });
+    expect(next.meta.settings.autoPause).toBe('never');
+    expect(next.state.time.simSec).toBe(0);
   });
 
   it('runs the migration chain in order and fails loudly on a gap', () => {
@@ -105,10 +117,14 @@ describe('load pipeline', () => {
     expect(files).toContain(`v${SAVE_VERSION}.json`);
     for (const f of files) {
       const res = loaded(loadEnvelopeText(readFileSync(join(FIXTURES, f), 'utf8'), content));
-      expect(res.state.models.list[0]?.post).toHaveLength(1);
-      expect(res.state.flags['fixture']).toBe(true);
-      // The loaded state must keep running.
-      expect(new Game({ content, state: res.state, checks: true }).advance(60).simulatedSec).toBe(60);
+      expect(res.root.career.models.list[0]?.post).toHaveLength(1);
+      expect(res.root.career.flags['fixture']).toBe(true);
+      expect(res.root.meta.settings.autoPause).toBe('all');
+      // The loaded state must keep running, from exactly where it was saved.
+      const g = new Game({ content, state: res.root.career, meta: res.root.meta, checks: true });
+      const before = g.state.time.simSec;
+      g.advance(60);
+      expect(g.state.time.simSec).toBe(before + 60);
     }
   });
 });
@@ -116,23 +132,23 @@ describe('load pipeline', () => {
 describe('slots', () => {
   it('rotates through three slots and loads the newest', () => {
     const store = memoryStore();
-    const g = Game.newRun(content, { seed: 1, nowMs: 0 });
+    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
     for (let i = 0; i < 4; i++) {
       g.dispatch('economy/tap', { id: 'run_experiment' });
-      writeSave(store, g.state, { build: 't', nowMs: 1000 + i });
+      writeSave(store, g.root(), { build: 't', nowMs: 1000 + i });
     }
     expect([0, 1, 2].every((i) => store.data.has(slotKey(i)))).toBe(true);
     const res = readBestSave(store, content, 9999);
-    expect(res.kind === 'ok' && res.state.resources['insight']).toBe(4);
+    expect(res.kind === 'ok' && res.root.career.resources['insight']).toBe(4);
     expect(res.kind === 'ok' && res.slot).toBe(0);
   });
 
   it('falls back to an older slot when the newest is damaged', () => {
     const store = memoryStore();
-    const g = Game.newRun(content, { seed: 1, nowMs: 0 });
-    writeSave(store, g.state, { build: 't', nowMs: 1 });
+    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    writeSave(store, g.root(), { build: 't', nowMs: 1 });
     g.dispatch('economy/tap', { id: 'run_experiment' });
-    writeSave(store, g.state, { build: 't', nowMs: 2 });
+    writeSave(store, g.root(), { build: 't', nowMs: 2 });
     store.set(slotKey(1), 'garbage');
     const res = readBestSave(store, content, 9999);
     expect(res.kind === 'ok' && res.envelope.savedAt).toBe(1);
@@ -145,7 +161,7 @@ describe('slots', () => {
     expect(res).toMatchObject({ kind: 'corrupt', quarantineKey: 'aidle.corrupt.42' });
     expect(store.data.get('aidle.corrupt.42')).toContain('garbage');
 
-    const env = seal(Game.newRun(content, { seed: 1, nowMs: 0 }).state, opts);
+    const env = seal(Game.newCareer(content, { seed: 1, nowMs: 0 }).root(), opts);
     store.set(slotKey(1), LZString.compressToUTF16(JSON.stringify({ ...env, v: SAVE_VERSION + 1 })));
     expect(readBestSave(store, content, 43).kind).toBe('newer');
 

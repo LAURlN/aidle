@@ -7,7 +7,7 @@
 import type { Content } from '../core/content.ts';
 import { fnv1a } from '../core/rng.ts';
 import { SAVE_VERSION } from '../core/state.ts';
-import { createState, orderedSystems, stateShapes, type GameState } from '../state.ts';
+import { createRoot, orderedSystems, rootShapes, type SaveRoot } from '../state.ts';
 import { hydrate, type HydrateReport } from './hydrate.ts';
 import { migrate } from './migrations/index.ts';
 
@@ -17,24 +17,24 @@ export interface Envelope {
   v: number;
   /** Build id (short commit) that wrote it, for bug reports. */
   build: string;
-  /** Wall-clock ms at save time; offline progress is measured from here. */
+  /** Wall-clock ms at save time (shown in slot pickers; never grants elapsed time). */
   savedAt: number;
   /** FNV-1a of `data`, hex. Catches truncated or hand-edited saves. */
   sum: string;
-  /** JSON of the state. */
+  /** JSON of the save root `{ meta, career }`. */
   data: string;
 }
 
 export type LoadFailure = 'parse' | 'not-aidle' | 'checksum' | 'newer' | 'migration';
 
 export type LoadResult =
-  | { ok: true; state: GameState; envelope: Envelope; report: HydrateReport }
+  | { ok: true; root: SaveRoot; envelope: Envelope; report: HydrateReport }
   | { ok: false; reason: LoadFailure; detail?: string };
 
 const checksum = (data: string): string => fnv1a(data).toString(16).padStart(8, '0');
 
-export function seal(state: GameState, opts: { build: string; nowMs: number }): Envelope {
-  const data = JSON.stringify(state);
+export function seal(root: SaveRoot, opts: { build: string; nowMs: number }): Envelope {
+  const data = JSON.stringify(root);
   return { game: 'aidle', v: SAVE_VERSION, build: opts.build, savedAt: opts.nowMs, sum: checksum(data), data };
 }
 
@@ -60,11 +60,10 @@ export function loadEnvelope(env: Partial<Envelope>, content: Content): LoadResu
   } catch (e) {
     return { ok: false, reason: 'migration', detail: e instanceof Error ? e.message : String(e) };
   }
-  const defaults = createState(content, { seed: 0, nowMs: 0 });
-  const { value, report } = hydrate(defaults, raw, stateShapes());
-  value.meta.saveVersion = SAVE_VERSION;
-  const slices = value as unknown as Record<string, unknown>;
+  const defaults = createRoot(content, { seed: 0, nowMs: 0 });
+  const { value, report } = hydrate(defaults, raw, rootShapes());
+  const slices = value.career as unknown as Record<string, unknown>;
   for (const sys of orderedSystems) sys.repair?.(slices[sys.id], content);
   const envelope: Envelope = { game: 'aidle', v: env.v, build: env.build ?? '?', savedAt: Number(env.savedAt) || 0, sum: env.sum ?? '', data: env.data };
-  return { ok: true, state: value, envelope, report };
+  return { ok: true, root: value, envelope, report };
 }

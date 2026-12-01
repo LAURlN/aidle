@@ -3,8 +3,7 @@
  * salaries are paid continuously through each role's payroll stat, and
  * headcount is published as a stat so other systems (the Split's research and
  * safety slices) can read it without touching this slice.
- *
- * Flags read: `hiring.paused` (set by standing orders) holds pending hires.
+
  * M0 ships the roster mechanics; the talent market and morale come in M1.
  */
 import { resolveMod } from '#engine/core/stats.ts';
@@ -25,8 +24,6 @@ export interface StaffState {
 /** Commands annotate ctx explicitly: TS cannot infer it while also inferring the payload. */
 type Ctx = SystemCtx<StaffState>;
 
-export const HIRING_PAUSED_FLAG = 'hiring.paused';
-
 const fail = (reason: string): CommandResult => ({ ok: false, reason });
 
 export const staff = defineSystem({
@@ -36,7 +33,6 @@ export const staff = defineSystem({
   shapes: { pending: { list: { role: 'research', count: 0, readyAt: 0 } } },
 
   tick(ctx) {
-    if (ctx.state.flags[HIRING_PAUSED_FLAG] === true) return;
     const now = ctx.state.time.simSec;
     const arrived = ctx.slice.pending.filter((p) => p.readyAt <= now);
     if (arrived.length === 0) return;

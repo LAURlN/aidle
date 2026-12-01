@@ -4,13 +4,13 @@
  */
 import LZString from 'lz-string';
 import type { Content } from '../core/content.ts';
-import type { GameState } from '../state.ts';
+import type { SaveRoot } from '../state.ts';
 import { loadEnvelopeText, seal, type LoadResult } from './envelope.ts';
 
 export const EXPORT_PREFIX = 'AIDLE1:';
 
-export function exportString(state: GameState, opts: { build: string; nowMs: number }): string {
-  return EXPORT_PREFIX + LZString.compressToBase64(JSON.stringify(seal(state, opts)));
+export function exportString(root: SaveRoot, opts: { build: string; nowMs: number }): string {
+  return EXPORT_PREFIX + LZString.compressToBase64(JSON.stringify(seal(root, opts)));
 }
 
 export function importString(text: string, content: Content): LoadResult {

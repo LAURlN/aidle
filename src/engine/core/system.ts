@@ -9,7 +9,7 @@
 import type { Content } from './content.ts';
 import type { Outbox } from './outbox.ts';
 import type { Rng } from './rng.ts';
-import type { CoreState } from './state.ts';
+import type { CoreState, MetaState } from './state.ts';
 import type { Cond, Effect, Modifier, ModSource } from './types.ts';
 
 /** Everything a tick or command may use. Time enters only through `dt`. */
@@ -19,8 +19,8 @@ export interface EngineCtx {
   readonly outbox: Outbox;
   /** This system's own RNG stream. */
   readonly rng: Rng;
-  /** True while simulating time the player was away. */
-  readonly offline: boolean;
+  /** Cross-career state (settings, notebook). Read-mostly for systems. */
+  readonly meta: MetaState;
   // Function properties (not methods) so they can be passed around unbound.
   stat: (id: string) => number;
   check: (cond: Cond) => boolean;
@@ -28,6 +28,11 @@ export interface EngineCtx {
   markDirty: () => void;
   applyEffects: (effects: readonly Effect[], source: ModSource) => void;
   log: (text: string) => void;
+  /**
+   * Asks the game to pause because something needs the player (§2d). Honoured
+   * per the player's auto-pause setting: "all", "important" only, or "never".
+   */
+  requestPause: (reason: string, important: boolean) => void;
 }
 
 export interface SystemCtx<S> extends EngineCtx {
@@ -45,7 +50,7 @@ export interface SystemDef<Id extends string, S, C> {
   id: Id;
   /** Tick order (lower first). Leave gaps of 10 so new systems can slot in. */
   order: number;
-  /** Largest dt the tick handles correctly. Offline catch-up never exceeds it. Default 60. */
+  /** Largest dt the tick handles correctly. Headless fast-forward never exceeds it. Default 60. */
   maxDt?: number;
   init?: (content: Content) => S;
   /** Dynamic collections in the slice, for save hydration. */
@@ -53,8 +58,6 @@ export interface SystemDef<Id extends string, S, C> {
   tick?: (ctx: SystemCtx<S>, dt: number) => void;
   /** Fixes references to content that no longer exists, after a save is loaded. */
   repair?: (slice: S, content: Content) => void;
-  /** Runs once after an offline catch-up finishes. */
-  onReturn?: (ctx: SystemCtx<S>) => void;
   /** Modifiers this system contributes to stats. Called only when stats are dirty. */
   modifiers?: (state: Readonly<CoreState>, slice: Readonly<S>, content: Content) => Modifier[];
   commands?: C;

@@ -11,6 +11,7 @@ export const events: EventDef[] = [
     text: '{lab} is invited to present at a small workshop. Presenting costs some insight but speeds up your students for a while.',
     trigger: { when: { unlocked: 'research_hub' }, ratePerHour: 60 },
     cooldownSec: 300,
+    important: true,
     choices: [
       {
         id: 'present',

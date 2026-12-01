@@ -8,7 +8,7 @@
  * Text here is deliberately plain; the writers' room owns the final voice.
  */
 import type { ContentPack } from '#engine/core/content.ts';
-import { economyStats, orders, split, staff } from './economy.ts';
+import { economyStats, split, staff } from './economy.ts';
 import { areas, focus, sizes, trainingInputs } from './models.ts';
 import { events, feed, news } from './stories.ts';
 
@@ -34,7 +34,6 @@ export const pack: ContentPack = {
     { id: 'insight.rate', name: 'Insight per second', base: 0, unit: 'count', min: 0 },
     { id: 'cash.rate', name: 'Cash per second', base: 0, unit: 'money', min: 0 },
     { id: 'experiment.yield', name: 'Insight per experiment', base: 1, unit: 'count', min: 0 },
-    { id: 'offline.capSec', name: 'Offline progress cap', base: 8 * 3600, unit: 'seconds', min: 0 },
     ...economyStats,
   ],
 
@@ -112,5 +111,4 @@ export const pack: ContentPack = {
   focus,
   staff,
   split,
-  orders,
 };

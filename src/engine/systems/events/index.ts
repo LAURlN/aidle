@@ -4,7 +4,7 @@
  */
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
 import { resolveCard } from './resolve.ts';
-import { onReturn, postFeed, scheduleDecisions } from './scheduler.ts';
+import { postFeed, scheduleDecisions } from './scheduler.ts';
 import { initEvents, type EventsState } from './state.ts';
 
 export type { EventsState, OpenCard } from './state.ts';
@@ -30,12 +30,9 @@ export const events = defineSystem({
     });
   },
 
-  onReturn,
-
   // Content can drop an event between versions; its open cards could then never resolve.
   repair(slice, content) {
     slice.tray = slice.tray.filter((c) => content.byId.events.has(c.event));
-    if (slice.queued !== null && !content.byId.events.has(slice.queued)) slice.queued = null;
   },
 
   commands: {

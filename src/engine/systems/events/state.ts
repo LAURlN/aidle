@@ -24,11 +24,9 @@ export interface EventsState {
   lastOpenedAt: number | null;
   /** Sim second the tray last became full; the auto-resolve countdown starts here. */
   fullSince: number | null;
-  /** Decision that came up while the player was away; opened on return (decisions.md D4). */
-  queued: Id | null;
   /** Feed post id → sim second it was posted. */
   feed: Record<Id, number>;
   seq: number;
 }
 
-export const initEvents = (): EventsState => ({ tray: [], history: {}, lastOpenedAt: null, fullSince: null, queued: null, feed: {}, seq: 0 });
+export const initEvents = (): EventsState => ({ tray: [], history: {}, lastOpenedAt: null, fullSince: null, feed: {}, seq: 0 });

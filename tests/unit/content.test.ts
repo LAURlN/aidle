@@ -39,7 +39,8 @@ describe('content validation', () => {
     );
   });
 
-  it('requires the stats the engine reads', () => {
-    expect(withPatch({ stats: pack.stats!.filter((s) => s.id !== 'offline.capSec') })).toContainEqual(expect.stringContaining('offline.capSec'));
+  it('checks the calendar', () => {
+    const bad = validateContent(mergePacks([pack], { ...pacing, calendar: { startYear: 2012, startMonth: 13, realMinPerYear: 0 } }));
+    expect(bad).toContainEqual(expect.stringContaining('pacing.calendar'));
   });
 });

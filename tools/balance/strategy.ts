@@ -6,7 +6,7 @@ import { etaSec, priceFor } from '#engine/core/cost.ts';
 import { hubLock, isUnlocked, panelLock } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { choiceBlocker } from '#engine/systems/events/resolve.ts';
-import { netRate } from '#engine/systems/finance/index.ts';
+import { netRate } from '#engine/systems/economy/selectors.ts';
 
 export interface Strategy {
   name: string;

@@ -14,6 +14,8 @@ export const pacing: PacingDef = {
   decisionTrayMax: 3,
   unlockMinGapSec: 30,
   decisionsPerHourMax: 6,
+  // About one in-game year per 50 real minutes at 1×: 2012 to the endgame in ~15–20 hours.
+  calendar: { startYear: 2012, startMonth: 1, realMinPerYear: 50 },
   milestones: [
     { id: 'first_hire', label: 'First grad student', when: { owned: 'grad_student' }, targetMin: [0.1, 1.5] },
     { id: 'models_tab', label: 'Models tab unlocked', when: { unlocked: 'models_tab' }, targetMin: [0.5, 4] },

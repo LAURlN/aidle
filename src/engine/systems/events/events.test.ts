@@ -21,7 +21,7 @@ const eager = (id: string, extra: Partial<EventDef> = {}): EventDef => ({
 });
 
 const gameWith = (events: EventDef[]): Game =>
-  Game.newRun(mergePacks([{ ...pack, events }], pacing), { seed: 3, nowMs: 0, checks: true });
+  Game.newCareer(mergePacks([{ ...pack, events }], pacing), { seed: 3, nowMs: 0, checks: true });
 
 const run = (g: Game, sec: number): void => {
   for (let t = 0; t < sec; t += 0.05) g.step(0.05);
@@ -69,31 +69,27 @@ describe('decision governor', () => {
     expect(g.dispatch('events/choose', { cardId: card.cardId, choiceId: 'pay' }).ok).toBe(false);
   });
 
-  it('never opens decisions offline; queues one and opens it on return', () => {
-    const g = gameWith([eager('a'), eager('b')]);
-    g.advance(3600, { offline: true });
-    expect(g.state.events.tray).toHaveLength(1);
-    expect(g.state.events.queued).toBeNull();
-    expect(g.outbox.drain().filter((m) => m.type === 'decision')).toHaveLength(1);
+  it('auto-pauses per the player setting: all, important only, or never', () => {
+    const pausesFor = (level: 'all' | 'important' | 'never', important: boolean): boolean => {
+      const g = gameWith([eager('a', { important })]);
+      g.dispatch('clock/setAutoPause', { level });
+      run(g, 0.1);
+      expect(g.state.events.tray).toHaveLength(1);
+      return g.state.clock.paused;
+    };
+    expect(pausesFor('all', false)).toBe(true);
+    expect(pausesFor('important', false)).toBe(false);
+    expect(pausesFor('important', true)).toBe(true);
+    expect(pausesFor('never', true)).toBe(false);
   });
 
-  it('does not count time away against a full tray', () => {
-    const g = gameWith([eager('a'), eager('b'), eager('c'), eager('d')]);
-    fillTo(g, pacing.decisionTrayMax);
-    g.advance(3600, { offline: true });
-    run(g, 1);
-    expect(g.state.events.tray).toHaveLength(pacing.decisionTrayMax);
-  });
-
-  it('opens a decision queued while away once the tray has room', () => {
-    const g = gameWith([eager('a'), eager('b'), eager('c'), eager('d')]);
-    fillTo(g, pacing.decisionTrayMax);
-    g.advance(3600, { offline: true });
-    expect(g.state.events.queued).toBe('d');
-    g.dispatch('events/choose', { cardId: g.state.events.tray[0]!.cardId, choiceId: 'skip' });
-    run(g, 1);
-    expect(g.state.events.queued).toBeNull();
-    expect(g.state.events.tray.map((c) => c.event)).toContain('d');
+  it('names the decision that paused the game, and resuming clears it', () => {
+    const g = gameWith([eager('a', { important: true, title: 'Board meeting' })]);
+    run(g, 0.1);
+    expect(g.state.clock).toMatchObject({ paused: true, pauseReason: 'Board meeting' });
+    expect(g.outbox.drain()).toContainEqual({ type: 'paused', reason: 'Board meeting' });
+    g.dispatch('clock/setPaused', { paused: false });
+    expect(g.state.clock).toMatchObject({ paused: false, pauseReason: null });
   });
 
   it('respects once and cooldown', () => {
@@ -107,7 +103,7 @@ describe('decision governor', () => {
 
 describe('feed', () => {
   it('posts once when the condition first holds and keeps the time', () => {
-    const g = Game.newRun(content, { seed: 1, nowMs: 0 });
+    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
     run(g, 0.1);
     expect(g.state.events.feed).toEqual({});
     g.state.unlocks['world_hub'] = 0.1;

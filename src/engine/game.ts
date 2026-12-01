@@ -1,6 +1,11 @@
 /**
- * The Game: owns the state, the stat cache and the outbox, and runs the step
- * pipeline. Identical in the browser, in tests and in the balance bot.
+ * The Game: owns the career state, the cross-career meta, the stat cache and
+ * the outbox, and runs the step pipeline. Identical in the browser, in tests
+ * and in the balance bot.
+ *
+ * Time only passes when something calls `step`/`advance`: the browser loop does
+ * so while the page is visible and unpaused, the bot fast-forwards headlessly.
+ * There is no offline progress (direction.md §2d).
  *
  * Step pipeline (fixed order):
  *   1. expire timed modifiers   2. rebuild dirty stats
@@ -10,32 +15,26 @@
 import { describe, evaluate, progress, type CondCtx } from './core/cond.ts';
 import type { Content } from './core/content.ts';
 import { applyEffects, expireMods } from './core/effects.ts';
-import { Outbox, type AwaySummary } from './core/outbox.ts';
+import { Outbox } from './core/outbox.ts';
 import { rngFrom, seedStream } from './core/rng.ts';
-import { pushLog, type NewRunOptions } from './core/state.ts';
+import { createMeta, pushLog, type MetaState, type NewCareerOptions } from './core/state.ts';
 import { StatTable, type Explanation } from './core/stats.ts';
 import type { AnySystem, CommandResult, SystemCtx } from './core/system.ts';
 import type { Cond, Modifier } from './core/types.ts';
 import { detectUnlocks } from './core/unlocks.ts';
 import type { CommandMap } from './registry.gen.ts';
-import { createState, orderedSystems, type GameState } from './state.ts';
+import { createState, orderedSystems, type GameState, type SaveRoot } from './state.ts';
 
-/** Fixed online step: 20 Hz. */
+/** Fixed step: 20 Hz of sim time. At 3× the loop simply runs three times as many. */
 export const STEP = 0.05;
 const DEFAULT_MAX_DT = 60;
-/** Offline catch-up aims for about this many steps, whatever the gap. */
-const CATCH_UP_STEPS = 2000;
-/** advanceIter yields every this many steps so the UI can slice work across frames. */
-const STEPS_PER_YIELD = 50;
-
-export interface AdvanceOptions {
-  /** Player was away: decisions queue instead of opening, and the offline cap applies. */
-  offline?: boolean;
-}
+/** `advance` aims for about this many steps, whatever the span (bot fast-forward). */
+const ADVANCE_STEPS = 2000;
 
 export interface GameOptions {
   content: Content;
   state: GameState;
+  meta?: MetaState;
   /** Assert finite resources after every step (dev builds and tests). */
   checks?: boolean;
 }
@@ -44,27 +43,35 @@ export class Game {
   readonly content: Content;
   readonly outbox = new Outbox();
   state: GameState;
+  meta: MetaState;
   private readonly stats: StatTable;
   private readonly checks: boolean;
   private dirty = true;
   private readonly maxDt: number;
 
-  static newRun(content: Content, opts: NewRunOptions & { checks?: boolean }): Game {
-    return new Game({ content, state: createState(content, opts), checks: opts.checks });
+  static newCareer(content: Content, opts: NewCareerOptions & { checks?: boolean; meta?: MetaState }): Game {
+    return new Game({ content, state: createState(content, opts), meta: opts.meta, checks: opts.checks });
   }
 
   constructor(opts: GameOptions) {
     this.content = opts.content;
     this.state = opts.state;
+    this.meta = opts.meta ?? createMeta();
     this.checks = opts.checks ?? false;
     this.stats = new StatTable(opts.content.byId.stats);
     this.maxDt = Math.min(DEFAULT_MAX_DT, ...orderedSystems.map((s) => s.maxDt ?? DEFAULT_MAX_DT));
   }
 
-  /** Swaps in a loaded or imported state. */
-  replaceState(state: GameState): void {
-    this.state = state;
+  /** Swaps in a loaded or imported save. */
+  load(root: SaveRoot): void {
+    this.state = root.career;
+    this.meta = root.meta;
     this.dirty = true;
+  }
+
+  /** The save root for this game (live references, not a copy). */
+  root(): SaveRoot {
+    return { meta: this.meta, career: this.state };
   }
 
   // ── reading ──────────────────────────────────────────────────────────────
@@ -102,14 +109,10 @@ export class Game {
 
   // ── simulating ───────────────────────────────────────────────────────────
 
-  step(dt: number, offline = false): void {
+  step(dt: number): void {
     if (expireMods(this.state)) this.dirty = true;
-    for (const sys of orderedSystems) sys.tick?.(this.ctxFor(sys, offline), dt);
-
-    const t = this.state.time;
-    t.simSec += dt;
-    if (offline) t.offlineSec += dt;
-    else t.playSec += dt;
+    for (const sys of orderedSystems) sys.tick?.(this.ctxFor(sys), dt);
+    this.state.time.simSec += dt;
 
     for (const id of detectUnlocks({ ...this.cond(), state: this.state })) {
       const def = this.content.byId.unlocks.get(id);
@@ -124,55 +127,24 @@ export class Game {
   }
 
   /**
-   * Simulates `seconds` in chunks, yielding progress (0..1) every few dozen
-   * steps so a UI can spread the work across frames. Returns the summary.
+   * Fast-forwards `seconds` of sim time in large chunks (bot, tests, dev time
+   * warp). Not offline progress: the player is notionally present throughout.
+   * Ignores the pause state; callers decide whether time should pass.
    */
-  *advanceIter(seconds: number, opts: AdvanceOptions = {}): Generator<number, AwaySummary> {
-    const offline = opts.offline ?? false;
-    const cap = offline ? this.stat('offline.capSec') : Infinity;
-    // Negative gaps (clock rollback) and NaN both clamp to zero.
-    const span = Math.max(0, Math.min(Number.isFinite(seconds) ? seconds : 0, cap));
-    const dt = Math.min(this.maxDt, Math.max(STEP, span / CATCH_UP_STEPS));
-    const before = { ...this.state.resources };
-    const unlocksBefore = new Set(Object.keys(this.state.unlocks));
-    const t = this.state.time;
-    const target = { sim: t.simSec + span, away: (offline ? t.offlineSec : t.playSec) + span };
-
-    let left = span;
-    for (let i = 1; left > 1e-9; i++) {
+  advance(seconds: number): void {
+    // Negative spans and NaN clamp to zero.
+    const span = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+    const dt = Math.min(this.maxDt, Math.max(STEP, span / ADVANCE_STEPS));
+    const target = this.state.time.simSec + span;
+    for (let left = span; left > 1e-9; ) {
       // End a chunk where a timed modifier expires, so long chunks don't stretch buffs.
       const d = Math.min(dt, left, this.untilNextExpiry());
-      this.step(d, offline);
+      this.step(d);
       left -= d;
-      if (i % STEPS_PER_YIELD === 0) yield 1 - left / span;
     }
     // Summing thousands of float steps drifts by ~1e-10 s; land exactly on the target so
     // callers that loop "until time T" always terminate.
-    t.simSec = target.sim;
-    if (offline) t.offlineSec = target.away;
-    else t.playSec = target.away;
-    if (offline) for (const sys of orderedSystems) sys.onReturn?.(this.ctxFor(sys, false));
-
-    const gains: Record<string, number> = {};
-    for (const [id, v] of Object.entries(this.state.resources)) gains[id] = v - (before[id] ?? 0);
-    const summary: AwaySummary = {
-      awaySec: Math.max(0, seconds),
-      simulatedSec: span,
-      capped: seconds > cap,
-      gains,
-      unlocks: Object.keys(this.state.unlocks).filter((id) => !unlocksBefore.has(id)),
-    };
-    if (offline) this.outbox.push({ type: 'away', summary });
-    return summary;
-  }
-
-  /** Synchronous `advanceIter`, for tests, the bot and short gaps. */
-  advance(seconds: number, opts: AdvanceOptions = {}): AwaySummary {
-    const it = this.advanceIter(seconds, opts);
-    for (;;) {
-      const r = it.next();
-      if (r.done) return r.value;
-    }
+    this.state.time.simSec = target;
   }
 
   // ── commands ─────────────────────────────────────────────────────────────
@@ -182,7 +154,7 @@ export class Game {
     const sys = orderedSystems.find((s) => s.id === sysId);
     const handler = name === undefined ? undefined : sys?.commands?.[name];
     if (!sys || !handler) return { ok: false, reason: `Unknown command ${type as string}` };
-    return (handler as (ctx: SystemCtx<unknown>, p: unknown) => CommandResult)(this.ctxFor(sys, false), payload);
+    return (handler as (ctx: SystemCtx<unknown>, p: unknown) => CommandResult)(this.ctxFor(sys), payload);
   }
 
   // ── internals ────────────────────────────────────────────────────────────
@@ -196,24 +168,36 @@ export class Game {
     this.stats.rebuild(mods);
   }
 
-  private ctxFor(sys: AnySystem, offline: boolean): SystemCtx<unknown> {
-    const rngState = (this.state.rng[sys.id] ??= seedStream(this.state.meta.seed, sys.id));
+  private ctxFor(sys: AnySystem): SystemCtx<unknown> {
+    const rngState = (this.state.rng[sys.id] ??= seedStream(this.state.info.seed, sys.id));
     const markDirty = (): void => {
       this.dirty = true;
     };
     return {
       state: this.state,
+      meta: this.meta,
       content: this.content,
       outbox: this.outbox,
       rng: rngFrom(rngState),
-      offline,
       slice: (this.state as unknown as Record<string, unknown>)[sys.id],
       stat: (id) => this.stat(id),
       check: (c) => this.check(c),
       markDirty,
       applyEffects: (effects, source) => applyEffects({ state: this.state, markDirty }, effects, source),
       log: (text) => pushLog(this.state, text),
+      requestPause: (reason, important) => this.requestPause(reason, important),
     };
+  }
+
+  private requestPause(reason: string, important: boolean): void {
+    const level = this.meta.settings.autoPause;
+    if (level === 'never' || (level === 'important' && !important)) return;
+    const clock = this.state.clock;
+    if (!clock.paused) {
+      clock.paused = true;
+      clock.pauseReason = reason;
+    }
+    this.outbox.push({ type: 'paused', reason });
   }
 
   private untilNextExpiry(): number {

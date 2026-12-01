@@ -5,17 +5,6 @@
  */
 import type { Id } from './types.ts';
 
-export interface AwaySummary {
-  /** Seconds the player was gone, before the cap. */
-  awaySec: number;
-  /** Seconds actually simulated (≤ the offline cap). */
-  simulatedSec: number;
-  capped: boolean;
-  /** Resource id → net change while away. */
-  gains: Record<Id, number>;
-  unlocks: Id[];
-}
-
 export type OutboxMsg =
   /** `key` lets the UI coalesce repeats into one toast with a count. */
   | { type: 'toast'; text: string; key?: string }
@@ -23,7 +12,8 @@ export type OutboxMsg =
   | { type: 'decision'; cardId: string }
   /** Visual effect hint (e.g. a floating number at a target element). */
   | { type: 'fx'; name: string; target?: Id; value?: number }
-  | { type: 'away'; summary: AwaySummary };
+  /** The game paused itself; `reason` names what needs the player. */
+  | { type: 'paused'; reason: string };
 
 export class Outbox {
   private queue: OutboxMsg[] = [];

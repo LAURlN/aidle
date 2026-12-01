@@ -4,6 +4,7 @@
  * no functions, so it can be validated, diffed and balanced headlessly.
  */
 import type { UnitKind } from '#shared/format/index.ts';
+import type { CalendarDef } from './calendar.ts';
 import type { AreaId, Cond, CostSpec, Effect, HubId, Id, ModSpec, SizeTier, SplitSlice, StaffRole } from './types.ts';
 
 export interface ResourceDef {
@@ -105,6 +106,8 @@ export interface EventDef {
   trigger: { when: Cond; ratePerHour: number; once?: boolean };
   cooldownSec?: number;
   choices: ChoiceDef[];
+  /** Important decisions auto-pause the game under the "important" setting (§2d). */
+  important?: boolean;
   /** Picked when the card auto-resolves (tray full and timed out). */
   defaultChoice: Id;
   timeoutSec: number;
@@ -164,23 +167,6 @@ export interface SplitSliceDef {
   demandStat: Id;
 }
 
-/**
- * A standing order: while the player is away and `res` runway drops below
- * `runwaySec`, its modifiers and flag apply, cutting spending before the
- * money runs out (§2b). Lifted when the player returns.
- */
-export interface StandingOrderDef {
-  id: Id;
-  name: string;
-  res: Id;
-  runwaySec: number;
-  mods: ModSpec[];
-  /** Flag set while active (e.g. "hiring.paused"), read by other systems. */
-  flag?: string;
-  /** On by default for new runs. */
-  defaultOn?: boolean;
-}
-
 export interface ContentPack {
   id: Id;
   resources?: ResourceDef[];
@@ -197,7 +183,6 @@ export interface ContentPack {
   focus?: FocusDef[];
   staff?: StaffRoleDef[];
   split?: SplitSliceDef[];
-  orders?: StandingOrderDef[];
 }
 
 export interface MilestoneDef {
@@ -216,6 +201,8 @@ export interface PacingDef {
   decisionTrayMax: number;
   /** No two unlock-schedule entries may fire closer than this (checked by the bot). */
   unlockMinGapSec: number;
+  /** In-game calendar scale (§2d). */
+  calendar: CalendarDef;
   /** The bot flags runs where more decisions than this open per hour (§2b: calm pace). */
   decisionsPerHourMax: number;
   milestones: MilestoneDef[];
@@ -230,7 +217,7 @@ export type Content = { [K in ListKey]: Item<K>[] } & {
   pacing: PacingDef;
 };
 
-const LIST_KEYS: ListKey[] = ['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split', 'orders'];
+const LIST_KEYS: ListKey[] = ['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split'];
 
 export function mergePacks(packs: readonly ContentPack[], pacing: PacingDef): Content {
   const lists = {} as Record<ListKey, { id: string }[]>;

@@ -6,11 +6,8 @@
 import type { Content } from './content.ts';
 import { AREAS, HUBS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
 
-/** Stats the engine itself reads. */
-export const REQUIRED_STATS = ['offline.capSec'] as const;
-
 const ID_RE = /^[a-z][a-z0-9_]*$/;
-/** Stat ids are dotted, with lowerCamel segments allowed ("offline.capSec", decisions.md D5). */
+/** Stat ids are dotted, with lowerCamel segments allowed (e.g. "compute.flopsPeak"). */
 const STAT_SEGMENT_RE = /^[a-z][a-zA-Z0-9_]*$/;
 
 export function validateContent(c: Content): string[] {
@@ -21,7 +18,7 @@ export function validateContent(c: Content): string[] {
   const has = { resources: c.byId.resources, stats: c.byId.stats, buyables: c.byId.buyables, unlocks: c.byId.unlocks, panels: c.byId.panels };
 
   // Ids: unique per kind and snake_case. Stat ids are dotted ("insight.rate").
-  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats, orders: c.orders })) {
+  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats })) {
     const seen = new Set<string>();
     for (const item of list as { id: string }[]) {
       if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
@@ -52,7 +49,6 @@ export function validateContent(c: Content): string[] {
     }
   };
 
-  for (const s of REQUIRED_STATS) if (!has.stats.has(s)) err('stats', `engine requires stat "${s}"`);
   for (const s of c.stats) if (s.min !== undefined && s.max !== undefined && s.min > s.max) err(`stat ${s.id}`, 'min > max');
 
   for (const r of c.resources) {
@@ -125,18 +121,14 @@ export function validateContent(c: Content): string[] {
   }
   if (c.split.length > 0 && !has.stats.has('compute.flops')) err('split', 'the Split needs the "compute.flops" capacity stat');
   for (const s of c.split) if (!has.stats.has(s.demandStat)) err(`split ${s.id}`, `unknown demand stat "${s.demandStat}"`);
-  for (const o of c.orders) {
-    if (!has.resources.has(o.res)) err(`order ${o.id}`, `unknown resource "${o.res}"`);
-    // The engine steps up to 60 s at a time; a shorter threshold could fire too late.
-    if (!(o.runwaySec > 60)) err(`order ${o.id}`, 'runwaySec must exceed the 60 s maximum step');
-    o.mods.forEach((m) => mod(`order ${o.id}`, m));
-  }
 
   for (const f of c.feed) cond(`feed ${f.id}`, f.when);
   for (const n of c.news) if (n.when) cond(`news ${n.id}`, n.when);
   for (const a of c.areas) if (!(AREAS as readonly string[]).includes(a.id)) err('areas', `unknown area "${a.id}"`);
   for (const s of c.sizes) if (!(SIZE_TIERS as readonly string[]).includes(s.id)) err('sizes', `unknown size tier "${s.id}"`);
   for (const m of c.pacing.milestones) cond(`milestone ${m.id}`, m.when);
+  const cal = c.pacing.calendar;
+  if (!(cal.realMinPerYear > 0) || !(cal.startMonth >= 1 && cal.startMonth <= 12)) err('pacing.calendar', 'needs realMinPerYear > 0 and startMonth 1–12');
 
   return errors;
 }

@@ -9,7 +9,7 @@ const pad2 = (n: number): string => (n < 10 ? `0${n}` : String(n));
 
 /**
  * Human duration with two units at most: "45s", "2m 05s", "2h 13m", "3d 04h", "1.20y".
- * Used for ETAs, offline time and cooldowns. Non-finite → "∞" (an ETA that never arrives).
+ * Used for ETAs, runway and cooldowns. Non-finite → "∞" (an ETA that never arrives).
  */
 export function duration(sec: number): string {
   if (!Number.isFinite(sec)) return '∞';

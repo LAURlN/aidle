@@ -5,7 +5,7 @@
  */
 import LZString from 'lz-string';
 import type { Content } from '../core/content.ts';
-import type { GameState } from '../state.ts';
+import type { SaveRoot } from '../state.ts';
 import { loadEnvelopeText, seal, type Envelope, type LoadFailure } from './envelope.ts';
 
 export interface KeyValueStore {
@@ -21,8 +21,8 @@ export const slotKey = (i: number): string => `aidle.save.${i}`;
 const HEAD_KEY = 'aidle.save.head';
 const CORRUPT_PREFIX = 'aidle.corrupt.';
 
-export function writeSave(store: KeyValueStore, state: GameState, opts: { build: string; nowMs: number }): Envelope {
-  const env = seal(state, opts);
+export function writeSave(store: KeyValueStore, root: SaveRoot, opts: { build: string; nowMs: number }): Envelope {
+  const env = seal(root, opts);
   const raw = store.get(HEAD_KEY);
   const head = raw === null ? -1 : Number(raw);
   const next = Number.isInteger(head) && head >= 0 ? (head + 1) % SLOT_COUNT : 0;
@@ -32,7 +32,7 @@ export function writeSave(store: KeyValueStore, state: GameState, opts: { build:
 }
 
 export type ReadResult =
-  | { kind: 'ok'; state: GameState; envelope: Envelope; slot: number }
+  | { kind: 'ok'; root: SaveRoot; envelope: Envelope; slot: number }
   | { kind: 'empty' }
   /** A slot was written by a newer build. Autosave must stay off. */
   | { kind: 'newer'; detail: string }
@@ -52,7 +52,7 @@ export function readBestSave(store: KeyValueStore, content: Content, nowMs: numb
     raws[slotKey(i)] = packed;
     const text = LZString.decompressFromUTF16(packed);
     const res = text ? loadEnvelopeText(text, content) : ({ ok: false, reason: 'parse' } as const);
-    if (res.ok) good.push({ kind: 'ok', state: res.state, envelope: res.envelope, slot: i });
+    if (res.ok) good.push({ kind: 'ok', root: res.root, envelope: res.envelope, slot: i });
     else {
       reasons.push(res.reason);
       if (res.reason === 'newer') newer = res.detail ?? 'newer save';
