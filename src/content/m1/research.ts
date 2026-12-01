@@ -4,7 +4,7 @@
  *
  * [NEON] every name, note, label and text in this file is a placeholder.
  */
-import type { ExperimentDef, PanelDef, ResearchDef, ResearchNodeDef, ResourceDef, StatDef } from '#engine/core/content.ts';
+import type { ExperimentDef, PanelDef, ResearchDef, ResearchNodeDef, ResearchTrackDef, ResourceDef, StatDef } from '#engine/core/content.ts';
 import type { ModSpec } from '#engine/core/types.ts';
 
 /** Insight (✦): what the lab has learned. Researchers and experiments make it; papers cost it. */
@@ -136,6 +136,82 @@ export const researchNodes: ResearchNodeDef[] = [
   { id: 'multi_site', name: 'Multi-site training', hist: 2025, cost: 400_000, prereqs: ['job_scheduler'], mods: [cap(32_768, 200_000)] },
 ];
 
+/**
+ * Infinite research specialization tracks (owner, 2026-12-01): researchers split
+ * 100% of their ongoing focus across unlocked tracks, compounding lab identity.
+ */
+export const researchTracks: ResearchTrackDef[] = [
+  {
+    id: 'vision_craft',
+    name: 'Vision architectures',
+    baseCost: 140,
+    costGrowth: 1.65,
+    mods: algo(1.08, ['vision']),
+    summary: 'Push vision algorithms further per FLOP (+8 % per level).',
+  },
+  {
+    id: 'systems_ops',
+    name: 'Systems & kernels',
+    baseCost: 160,
+    costGrowth: 1.65,
+    mods: [mul('compute.flops', 1.05)],
+    summary: 'Squeeze more effective compute out of every cluster (+5 % FLOP/s per level).',
+  },
+  {
+    id: 'research_craft',
+    name: 'Research methodology',
+    baseCost: 180,
+    costGrowth: 1.7,
+    mods: [mul('research.mult', 1.06)],
+    summary: 'Compound your team’s research velocity and insight output (+6 % per level).',
+  },
+  {
+    id: 'text_craft',
+    name: 'Language scaling',
+    unlock: 'text_area',
+    baseCost: 400,
+    costGrowth: 1.65,
+    mods: algo(1.08, ['text']),
+    summary: 'Specialize in frontier text models and scaling efficiency (+8 % per level).',
+  },
+  {
+    id: 'inference_craft',
+    name: 'Inference & speed',
+    unlock: 'text_area',
+    baseCost: 400,
+    costGrowth: 1.65,
+    mods: [mul('serve.eff', 0.92)],
+    summary: 'Cut serving cost per token for cheaper, faster models on the Pareto frontier (−8 % per level).',
+  },
+  {
+    id: 'rl_craft',
+    name: 'Post-training & RL',
+    unlock: 'rlhf',
+    baseCost: 2_000,
+    costGrowth: 1.7,
+    mods: [add('ceiling.headroom', 0.08), mul('rl.hackMult', 0.94)],
+    summary: 'Raise hidden RL headroom and curb reward hacking (+0.08 headroom, −6 % hacking per level).',
+  },
+  {
+    id: 'safety_craft',
+    name: 'Safety & alignment',
+    unlock: 'rlhf',
+    baseCost: 2_000,
+    costGrowth: 1.7,
+    mods: [mul('incident.mult', 0.9), add('security', 0.03)],
+    summary: 'Cut safety incident risk and harden weights against leaks (−10 % incidents, +3 % security per level).',
+  },
+  {
+    id: 'image_craft',
+    name: 'Visual synthesis',
+    unlock: 'image_area',
+    baseCost: 2_500,
+    costGrowth: 1.65,
+    mods: algo(1.08, ['image']),
+    summary: 'Specialize in generative image quality and sampling efficiency (+8 % per level).',
+  },
+];
+
 export const researchTuning: ResearchDef = {
   insight: 'insight',
   hubUnlock: 'research_hub',
@@ -175,4 +251,7 @@ export const researchStats: StatDef[] = [
   { id: 'research.leakRate', name: 'Leak risk per year', base: 0, unit: 'pct', min: 0, description: 'Yearly chance that weights leak through engineer access.' },
 ];
 
-export const researchPanels: PanelDef[] = [{ id: 'research_papers', hub: 'research', order: 5, title: 'Papers' }];
+export const researchPanels: PanelDef[] = [
+  { id: 'research_papers', hub: 'research', order: 5, title: 'Papers' },
+  { id: 'research_focus', hub: 'research', order: 12, title: 'Focus' },
+];

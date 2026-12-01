@@ -15,6 +15,7 @@ export function validatePeople(c: Content, cond: (where: string, x: Cond) => voi
 
   for (const [kind, list] of [
     ['research', c.research],
+    ['researchTracks', c.researchTracks],
     ['experiments', c.experiments],
     ['staff', c.staff],
   ] as const) {
@@ -31,6 +32,15 @@ export function validatePeople(c: Content, cond: (where: string, x: Cond) => voi
     if (!(e.days > 0) || !Number.isFinite(e.days)) err(where, 'days must be > 0');
     if (!(e.insight > 0) || !Number.isFinite(e.insight)) err(where, 'insight must be > 0');
     if (e.when) cond(where, e.when);
+  }
+
+  for (const t of c.researchTracks) {
+    const where = `researchTrack ${t.id}`;
+    if (!(t.baseCost > 0) || !Number.isFinite(t.baseCost)) err(where, 'baseCost must be > 0');
+    if (!(t.costGrowth > 1) || !Number.isFinite(t.costGrowth)) err(where, 'costGrowth must be > 1');
+    if (t.unlock && !c.byId.unlocks.has(t.unlock)) err(where, `unknown unlock "${t.unlock}"`);
+    if (t.mods.length === 0) err(where, 'needs at least one modifier');
+    for (const m of t.mods) if (!c.byId.stats.has(m.stat)) err(where, `modifier targets unknown stat "${m.stat}"`);
   }
 
   for (const n of c.research) {

@@ -46,6 +46,26 @@ export interface ResearchNodeDef {
   note?: string;
 }
 
+/**
+ * An infinite repeatable research specialization track (owner, 2026-12-01).
+ * Researchers split 100% of their ongoing focus across unlocked tracks; XP
+ * accumulates continuously and levels compound per-level modifiers.
+ */
+export interface ResearchTrackDef {
+  id: Id;
+  name: string;
+  /** Unlock-schedule entry that opens this track. Omit for open with Research hub. */
+  unlock?: Id;
+  /** XP required for level 1. */
+  baseCost: number;
+  /** Geometric XP multiplier per level (> 1). */
+  costGrowth: number;
+  /** Per-level modifiers (resolved with `perLevel: true` at the derived level). */
+  mods: ModSpec[];
+  /** One-line description of what specializing in this track achieves. */
+  summary: string;
+}
+
 /** Research tuning (GDD §2.8, §3.5). Year tables are curves. */
 export interface ResearchDef {
   /** The resource papers cost and insight fills. */

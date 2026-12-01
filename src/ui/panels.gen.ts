@@ -12,6 +12,7 @@ import { panels as marketContracts } from './panels/market-contracts/index.tsx';
 import { panels as marketFinance } from './panels/market-finance/index.tsx';
 import { panels as marketProducts } from './panels/market-products/index.tsx';
 import { panels as marketRivals } from './panels/market-rivals/index.tsx';
+import { panels as researchFocus } from './panels/research-focus/index.tsx';
 import { panels as researchPapers } from './panels/research-papers/index.tsx';
 import { panels as researchTalent } from './panels/research-talent/index.tsx';
 import { panels as world } from './panels/world/index.tsx';
@@ -19,4 +20,4 @@ import { panels as worldBoard } from './panels/world-board/index.tsx';
 import { panels as worldHeat } from './panels/world-heat/index.tsx';
 
 /** Panel id → component. Panel metadata (hub, order, unlock) lives in content. */
-export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...labData, ...labFrontier, ...labModels, ...labTraining, ...marketContracts, ...marketFinance, ...marketProducts, ...marketRivals, ...researchPapers, ...researchTalent, ...world, ...worldBoard, ...worldHeat };
+export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...labData, ...labFrontier, ...labModels, ...labTraining, ...marketContracts, ...marketFinance, ...marketProducts, ...marketRivals, ...researchFocus, ...researchPapers, ...researchTalent, ...world, ...worldBoard, ...worldHeat };

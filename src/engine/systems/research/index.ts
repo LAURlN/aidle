@@ -28,9 +28,11 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import { splitLive } from '#engine/systems/compute/split.ts';
 import { drawOffer, emptyActive, experimentPayout, initialOffer, type ActiveExperiment } from './experiments.ts';
 import { computeFlows, emptyResearchFlows, experimentInsight, flowsChanged, nodeCost, nodeStatus, READS, safeStat, yearOf, type ResearchFlows } from './formula.ts';
+import { adjustTrackAlloc, normalizeTrackShares, openTracks, trackLevel } from './tracks.ts';
 
 export { experimentGpuFree, experimentPayout, OFFER_SIZE, type ActiveExperiment } from './experiments.ts';
 export type { NodeStatus, ResearchFlows } from './formula.ts';
+export { adjustTrackAlloc, normalizeTrackShares, openTracks, trackCumulativeXp, trackLevel, trackProgress, trackStepXp, type TrackProgress } from './tracks.ts';
 
 export interface ResearchState {
   /** Papers read: node id → in-game day. */
@@ -43,6 +45,10 @@ export interface ResearchState {
   active: ActiveExperiment;
   /** Picked experiments completed this playthrough. */
   completed: number;
+  /** Infinite research track allocation weights (0..1, normalized over open tracks). */
+  trackAlloc: Record<Id, number>;
+  /** Cumulative XP earned per infinite research track (level is derived purely from XP). */
+  trackXp: Record<Id, number>;
   flows: ResearchFlows;
 }
 
@@ -56,6 +62,27 @@ const src = (label: string) => ({ kind: 'system', id: 'research', label }) as co
 const pct = (x: number): string => `${Math.round(x * 100)} %`;
 const fmtGain = (x: number): string => (Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x.toFixed(1));
 
+function creditTracks(ctx: Ctx, hubUnlock: Id, xpTotal: number): void {
+  if (!(xpTotal > 0) || !isUnlocked(ctx.state, hubUnlock)) return;
+  const open = openTracks(ctx.content, ctx.state);
+  if (open.length === 0) return;
+  const shares = normalizeTrackShares(ctx.slice.trackAlloc, open.map((t) => t.id));
+  for (const t of open) {
+    const share = shares[t.id] ?? 0;
+    if (!(share > 0)) continue;
+    const prevXp = ctx.slice.trackXp[t.id] ?? 0;
+    const nextXp = prevXp + xpTotal * share;
+    const prevLvl = trackLevel(prevXp, t);
+    const nextLvl = trackLevel(nextXp, t);
+    ctx.slice.trackXp[t.id] = nextXp;
+    if (nextLvl > prevLvl) {
+      ctx.log(`${t.name} reached level ${nextLvl}.`);
+      ctx.outbox.push({ type: 'toast', text: `${t.name} Lv ${nextLvl}`, key: `track:${t.id}` });
+      ctx.markDirty();
+    }
+  }
+}
+
 export const research = defineSystem({
   id: 'research',
   // After compute (30): reads the research slice's use.
@@ -66,9 +93,11 @@ export const research = defineSystem({
     offered: initialOffer(content),
     active: emptyActive(),
     completed: 0,
+    trackAlloc: {},
+    trackXp: {},
     flows: emptyResearchFlows(),
   }),
-  shapes: { done: { map: 0 }, offered: { list: '' } },
+  shapes: { done: { map: 0 }, offered: { list: '' }, trackAlloc: { map: 0 }, trackXp: { map: 0 } },
 
   tick(ctx) {
     const rules = ctx.content.tuning.research;
@@ -92,7 +121,10 @@ export const research = defineSystem({
           s.active = emptyActive();
           if (def) {
             const payout = experimentPayout(def, safeStat(ctx.stat, READS.expYield, 1));
-            if (payout > 0) addResource(ctx.state, rules.insight, payout);
+            if (payout > 0) {
+              addResource(ctx.state, rules.insight, payout);
+              creditTracks(ctx, rules.hubUnlock, payout);
+            }
             s.completed += 1;
             const gain = fmtGain(payout);
             ctx.log(def.result ? `${def.result} (+${gain} ✦)` : `${def.name} finished (+${gain} ✦).`); // [NEON]
@@ -101,7 +133,10 @@ export const research = defineSystem({
           // Credit spare-compute passive insight for the leftover days of this step so large steps match small ones.
           if (overflow > 0) {
             const passive = experimentInsight(rules, alloc) * (overflow / 365);
-            if (passive > 0) addResource(ctx.state, rules.insight, passive);
+            if (passive > 0) {
+              addResource(ctx.state, rules.insight, passive);
+              creditTracks(ctx, rules.hubUnlock, passive);
+            }
           }
           s.offered = drawOffer(ctx.content, ctx.check, ctx.rng, lastId);
           ctx.markDirty();
@@ -109,6 +144,7 @@ export const research = defineSystem({
       }
     }
     const next = computeFlows(ctx.state, ctx.content, rules, s.access, s.active.id !== '', ctx.stat);
+    if (ctx.dtYears > 0) creditTracks(ctx, rules.hubUnlock, (next.insight + next.experiments) * ctx.dtYears);
     if (flowsChanged(s.flows, next)) ctx.markDirty();
     s.flows = next;
   },
@@ -117,6 +153,8 @@ export const research = defineSystem({
     for (const id of Object.keys(slice.done)) if (!content.byId.research.has(id)) delete slice.done[id];
     slice.offered = slice.offered.filter((id) => content.byId.experiments.has(id));
     if (slice.active.id && !content.byId.experiments.has(slice.active.id)) slice.active = emptyActive();
+    for (const id of Object.keys(slice.trackAlloc)) if (!content.byId.researchTracks.has(id)) delete slice.trackAlloc[id];
+    for (const id of Object.keys(slice.trackXp)) if (!content.byId.researchTracks.has(id)) delete slice.trackXp[id];
   },
 
   modifiers(_state, s, content) {
@@ -129,6 +167,11 @@ export const research = defineSystem({
       if (s.done[node.id] === undefined) continue;
       papers++;
       for (const spec of node.mods ?? []) if (content.byId.stats.has(spec.stat)) out.push(resolveMod({ ...spec, perLevel: false }, src(node.name)));
+    }
+    for (const track of content.researchTracks) {
+      const lvl = trackLevel(s.trackXp[track.id] ?? 0, track);
+      if (lvl <= 0) continue;
+      for (const spec of track.mods) if (content.byId.stats.has(spec.stat)) out.push(resolveMod({ ...spec, perLevel: true }, src(`${track.name} Lv ${lvl}`), lvl));
     }
     add('research.papers', papers, 'Papers read');
     const rules = content.tuning.research;
@@ -208,6 +251,30 @@ export const research = defineSystem({
       if (!ctx.slice.active.id) return fail('No experiment running'); // [NEON]
       ctx.slice.active = emptyActive();
       ctx.slice.flows = computeFlows(ctx.state, ctx.content, rules, ctx.slice.access, false, ctx.stat);
+      ctx.markDirty();
+      return { ok: true };
+    },
+
+    /** Sets researcher % allocation across infinite tracks (single slider or full preset). */
+    setTrackAlloc(ctx: Ctx, p: { track?: Id; share?: number; alloc?: Record<Id, number> }): CommandResult {
+      const rules = ctx.content.tuning.research;
+      if (!rules) return fail('No research rules');
+      if (!isUnlocked(ctx.state, rules.hubUnlock)) return fail('Not unlocked yet');
+      const open = openTracks(ctx.content, ctx.state).map((t) => t.id);
+      if (open.length === 0) return fail('No research tracks open');
+      if (p.alloc !== undefined) {
+        const next: Record<Id, number> = {};
+        for (const [id, v] of Object.entries(p.alloc)) {
+          if (!open.includes(id)) continue;
+          if (Number.isFinite(v) && v >= 0) next[id] = v;
+        }
+        ctx.slice.trackAlloc = normalizeTrackShares(next, open);
+        ctx.markDirty();
+        return { ok: true };
+      }
+      if (!p.track || !open.includes(p.track)) return fail('Unknown or locked research track');
+      if (typeof p.share !== 'number' || !Number.isFinite(p.share)) return fail('Share must be a number');
+      ctx.slice.trackAlloc = adjustTrackAlloc(ctx.slice.trackAlloc, open, p.track, p.share);
       ctx.markDirty();
       return { ok: true };
     },

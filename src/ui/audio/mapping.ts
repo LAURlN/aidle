@@ -29,6 +29,7 @@ export const SOUND_MAP = {
     ['era', 'eraChange'],
     ['run:', 'trainingDone'],
     ['exp:', 'paperBought'],
+    ['track:', 'unlock'],
   ] as readonly (readonly [string, SfxId])[],
 
   commands: {

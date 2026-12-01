@@ -4,6 +4,7 @@ import { content } from '#content/index.ts';
 import { dayAtYear, simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
 import { accessSpeedup, experimentInsight, fieldMaturity, internalFlopPerToken, nodeCost, teamInsight, visibleNodes } from './formula.ts';
+import { adjustTrackAlloc, normalizeTrackShares, trackCumulativeXp, trackLevel, trackProgress } from './tracks.ts';
 
 const cal = content.pacing.calendar;
 const rules = content.tuning.research!;
@@ -281,5 +282,60 @@ describe('picked experiments (§2.8, §3.5)', () => {
     older.state.flags['research.transformer'] = true;
     older.step(1e-6);
     expect(older.state.unlocks['text_area']).toBeDefined();
+  });
+});
+
+describe('infinite research tracks (owner, 2026-12-01)', () => {
+  it('derives level and progress monotonically from XP and keeps allocations normalized to 100 %', () => {
+    const def = { baseCost: 100, costGrowth: 2 };
+    expect(trackLevel(0, def)).toBe(0);
+    expect(trackLevel(99.9, def)).toBe(0);
+    expect(trackLevel(100, def)).toBe(1);
+    expect(trackLevel(299.9, def)).toBe(1);
+    expect(trackLevel(300, def)).toBe(2);
+    expect(trackCumulativeXp(3, def)).toBeCloseTo(700, 9);
+    const p = trackProgress(200, def);
+    expect(p.level).toBe(1);
+    expect(p.current).toBeCloseTo(100, 9);
+    expect(p.needed).toBeCloseTo(200, 9);
+    expect(p.frac).toBeCloseTo(0.5, 9);
+
+    const open = ['vision_craft', 'systems_ops', 'research_craft'];
+    expect(normalizeTrackShares({}, open)).toEqual({ vision_craft: 1 / 3, systems_ops: 1 / 3, research_craft: 1 / 3 });
+    const focused = adjustTrackAlloc({}, open, 'vision_craft', 0.6);
+    expect(focused['vision_craft']).toBeCloseTo(0.6, 9);
+    expect(focused['systems_ops']).toBeCloseTo(0.2, 9);
+    expect(focused['research_craft']).toBeCloseTo(0.2, 9);
+    const allIn = adjustTrackAlloc(focused, open, 'vision_craft', 1);
+    expect(allIn['vision_craft']).toBe(1);
+    expect(allIn['systems_ops']).toBe(0);
+    expect(allIn['research_craft']).toBe(0);
+  });
+
+  it('compounds only focused tracks in-game, refuses locked tracks, and is dt-invariant', () => {
+    const make = (): Game => {
+      const g = lab({ unlock: ['research_hub'] });
+      g.state.staff.roster.research = 1;
+      g.markDirty();
+      settle(g);
+      expect(g.dispatch('research/setTrackAlloc', { track: 'text_craft', share: 0.5 }).ok).toBe(false);
+      expect(g.dispatch('research/setTrackAlloc', { alloc: { vision_craft: 1 } })).toEqual({ ok: true });
+      g.state.research.trackXp = {};
+      return g;
+    };
+    const big = make();
+    big.advance(secs(300));
+    const fine = make();
+    const total = secs(300);
+    for (let t = 0; t < total; t += 0.25) fine.step(Math.min(0.25, total - t));
+
+    expect(big.state.research.trackXp['vision_craft']).toBeGreaterThan(100);
+    expect(big.state.research.trackXp['systems_ops'] ?? 0).toBe(0);
+    expect(big.state.research.trackXp['vision_craft']!).toBeCloseTo(fine.state.research.trackXp['vision_craft']!, 1);
+    const def = content.byId.researchTracks.get('vision_craft')!;
+    const lvl = trackLevel(big.state.research.trackXp['vision_craft']!, def);
+    expect(lvl).toBeGreaterThanOrEqual(1);
+    expect(big.stat('algo.eff.vision')).toBeCloseTo(1.08 ** lvl, 6);
+    expect(big.stat('algo.eff.text')).toBe(1);
   });
 });
