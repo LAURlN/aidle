@@ -50,6 +50,9 @@ export const inspectMode = signal(false);
 export const QTYS: readonly Qty[] = [1, 10, 100, 'max'];
 export const qty = signal<Qty>(1);
 
+/** Last user-chosen horizontal scroll offset of Research › Papers (UI-only, not saved). */
+export const papersScrollLeft = signal<number | null>(null);
+
 /** Selecting a row: the desktop inspector shows it, smaller layouts open the sheet. */
 export function select(sel: NonNullable<Selection>): void {
   selection.value = sel;

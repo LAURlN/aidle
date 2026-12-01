@@ -4,6 +4,7 @@
  */
 import type { Content, ResearchNodeDef } from '#engine/core/content.ts';
 import type { ModSpec } from '#engine/core/types.ts';
+import type { NodeStatus } from '#engine/systems/research/formula.ts';
 import { mult, num, pct } from '#shared/format/index.ts';
 
 const AREA_STAT = /^algo\.eff\.(\w+)$/;
@@ -57,4 +58,45 @@ export function layoutTree(nodes: readonly ResearchNodeDef[]): TreeLayout {
   const edges: [string, string][] = [];
   for (const n of nodes) for (const p of n.prereqs ?? []) if (cells.has(p)) edges.push([p, n.id]);
   return { years, cells, edges, rows };
+}
+
+export interface ScrollFocusInput {
+  nodes: readonly ResearchNodeDef[];
+  layout: TreeLayout;
+  statusOf: (node: ResearchNodeDef) => NodeStatus;
+  affordable: (node: ResearchNodeDef) => boolean;
+}
+
+/**
+ * Column to bring near the left edge when Research › Papers opens:
+ * 1. Earliest column holding an open, affordable paper;
+ * 2. Else earliest column holding any open paper;
+ * 3. Else earliest column holding any unread paper;
+ * 4. Else the last column (or 0 if empty).
+ */
+export function focusColumn(input: ScrollFocusInput): number {
+  let buyable = Infinity;
+  let open = Infinity;
+  let unread = Infinity;
+  for (const n of input.nodes) {
+    const col = input.layout.cells.get(n.id)?.[0];
+    if (col === undefined) continue;
+    const st = input.statusOf(n);
+    if (st === 'done') continue;
+    if (col < unread) unread = col;
+    if (st === 'open') {
+      if (col < open) open = col;
+      if (input.affordable(n) && col < buyable) buyable = col;
+    }
+  }
+  if (Number.isFinite(buyable)) return buyable;
+  if (Number.isFinite(open)) return open;
+  if (Number.isFinite(unread)) return unread;
+  return Math.max(0, input.layout.years.length - 1);
+}
+
+/** Horizontal scroll offset (CSS px) that places `col` near the left edge with context before it. */
+export function scrollLeftForColumn(col: number, colWidth: number, gapX: number, contextPx = 64): number {
+  if (col <= 0) return 0;
+  return Math.max(0, col * (colWidth + gapX) - contextPx);
 }

@@ -1,7 +1,7 @@
 /*
  * Research › Papers. Colours, sizes and spacing come from tokens only.
  * Narrow panes: tiers stack as lists. Wide panes: tiers become columns
- * (196 px wide, 28 px apart; papers 128 px tall, 10 px apart, under a 30 px
+ * (196 px wide, 28 px apart; papers 140 px tall, 10 px apart, under a 30 px
  * year heading) and the edge layer behind them uses the same grid
  * (index.tsx: COL_W, GAP_X, NODE_H, GAP_Y, HEAD_H).
  */
@@ -11,9 +11,9 @@
 }
 
 .tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3) var(--sp-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--sp-3) var(--sp-4);
 }
 
 /* A grid item would otherwise grow to the DAG's width and push the pane wider. */
@@ -105,11 +105,7 @@
   color: var(--heat);
 }
 
-/* Read papers stay listed but compact, so open ones are easy to find. */
-.node[data-status='done'] .info {
-  min-height: 0;
-}
-
+/* Read papers stay muted without collapsing row height under nearby buttons. */
 .node[data-status='done'] .effect {
   color: var(--ink-2);
 }
@@ -151,7 +147,11 @@
 }
 
 .read {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   min-width: 104px;
+  min-height: var(--tap);
   text-align: right;
   font-size: var(--fs-sm);
   font-weight: 650;
@@ -201,7 +201,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     align-items: start;
-    height: 128px;
+    height: 140px;
     padding: var(--sp-2);
     border: 1px solid var(--rule);
     border-radius: var(--r);
@@ -243,12 +243,14 @@
     align-items: center;
     gap: var(--sp-2);
     min-width: 0;
-    min-height: 32px;
+    min-height: var(--tap);
     padding: 0 var(--sp-2);
   }
 
   .read {
+    justify-content: flex-start;
     min-width: 0;
+    min-height: var(--tap);
     text-align: left;
     font-size: var(--fs-xs);
   }

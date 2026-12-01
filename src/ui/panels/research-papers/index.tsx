@@ -9,7 +9,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { ResearchNodeDef } from '#engine/core/content.ts';
 import { nodeCost, nodeStatus, visibleNodes, yearOf, yearsEarly } from '#engine/systems/research/formula.ts';
-import { select } from '#ui/app/ui-state.ts';
+import { papersScrollLeft, select } from '#ui/app/ui-state.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
@@ -17,12 +17,12 @@ import k from '#ui/kit/kit.module.css';
 import { StatTile, ValueTile } from '#ui/kit/StatTile.tsx';
 import type { PanelComponents } from '../types.ts';
 import css from './papers.module.css';
-import { detailStat, effectText, layoutTree, type TreeLayout } from './tree.ts';
+import { detailStat, effectText, focusColumn, layoutTree, scrollLeftForColumn, type TreeLayout } from './tree.ts';
 
 // DAG geometry in CSS px; papers.module.css mirrors these numbers.
 const COL_W = 196;
 const GAP_X = 28;
-const NODE_H = 128;
+const NODE_H = 140;
 const GAP_Y = 10;
 const HEAD_H = 30;
 
@@ -127,19 +127,52 @@ function Tree() {
     return n ? [n] : [];
   });
   const layout = layoutTree(nodes);
-  const scroller = useRef<HTMLDivElement>(null);
-  // Wide panes open on the frontier: the newest columns, where papers are open.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const autoScrollRef = useRef<number | null>(null);
+  // Wide panes open on the earliest actionable column (or restore the player's last scroll),
+  // instantaneously without smooth-scroll animation so reduced effects are respected.
   useEffect(() => {
-    const el = scroller.current;
-    el?.scrollTo({ left: el.scrollWidth });
+    const el = scrollerRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const saved = papersScrollLeft.value;
+    let target: number;
+    if (saved !== null) {
+      target = saved;
+    } else {
+      const gm = game();
+      const rules = gm.content.tuning.research;
+      const year = yearOf(gm.state, gm.content);
+      const have = gm.state.resources[rules?.insight ?? 'insight'] ?? 0;
+      const vis = visibleNodes(gm.content.research, gm.state.research.done);
+      const col = focusColumn({
+        nodes: vis,
+        layout: layoutTree(vis),
+        statusOf: (n) => nodeStatus(n, gm.state.research.done),
+        affordable: (n) => have >= (rules ? nodeCost(n, rules, year) : n.cost),
+      });
+      target = scrollLeftForColumn(col, COL_W, GAP_X);
+    }
+    const clamped = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
+    autoScrollRef.current = clamped;
+    el.scrollTo({ left: clamped, behavior: 'instant' });
   }, []);
+  const onScroll = (): void => {
+    const el = scrollerRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (autoScrollRef.current !== null && Math.abs(el.scrollLeft - autoScrollRef.current) <= 1) {
+      autoScrollRef.current = null;
+      return;
+    }
+    autoScrollRef.current = null;
+    papersScrollLeft.value = el.scrollLeft;
+  };
   return (
     <section class={`${k['card']} ${css['treeCard']}`} aria-label="Papers">
       <div class={k['cardHead']}>
         <h3>Papers</h3>
         <span class={k['muted']}>Read early and each year ahead doubles the cost</span>
       </div>
-      <div class={css['scroll']} ref={scroller}>
+      <div class={css['scroll']} ref={scrollerRef} onScroll={onScroll} data-testid="papers-scroll">
         <div class={css['tree']} style={{ '--cols': String(layout.years.length) }}>
           <Edges layout={layout} ids={ids} />
           {layout.years.map((year) => (
