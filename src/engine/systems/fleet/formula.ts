@@ -79,16 +79,19 @@ export function loadByLease(s: Readonly<FleetState>, content: Content): { lease:
 
 // ── prices ──────────────────────────────────────────────────────────────
 
-/** Generations on sale at a year, oldest first. */
-export const onSale = (content: Content, year: number): HardwareDef[] => content.hardware.filter((h) => h.fromYear <= year);
+/** Whether a generation is on sale now: its historical year arrived OR Lab C reached `unlockC`. */
+export const isHardwareOnSale = (def: HardwareDef, year: number, labC = 0): boolean => def.fromYear <= year || (def.unlockC !== undefined && labC >= def.unlockC);
 
-export function newerOnSale(content: Content, def: HardwareDef, year: number): boolean {
-  return content.hardware.some((h) => h.fromYear > def.fromYear && h.fromYear <= year);
+/** Generations on sale at a year / capability, oldest first. */
+export const onSale = (content: Content, year: number, labC = 0): HardwareDef[] => content.hardware.filter((h) => isHardwareOnSale(h, year, labC));
+
+export function newerOnSale(content: Content, def: HardwareDef, year: number, labC = 0): boolean {
+  return content.hardware.some((h) => h.fromYear > def.fromYear && isHardwareOnSale(h, year, labC));
 }
 
 /** Generations behind the newest one on sale (0 = newest). */
-export function gensBehind(content: Content, def: HardwareDef, year: number): number {
-  const sale = onSale(content, year);
+export function gensBehind(content: Content, def: HardwareDef, year: number, labC = 0): number {
+  const sale = onSale(content, year, labC);
   const i = sale.findIndex((h) => h.id === def.id);
   return i < 0 ? 0 : sale.length - 1 - i;
 }
@@ -144,9 +147,9 @@ export function resaleEach(def: HardwareDef, fleet: FleetDef, ageYears: number, 
   return def.price * fleet.resaleYearly ** Math.max(0, ageYears) * (newer ? fleet.resaleNewer : 1);
 }
 
-export function lotResale(content: Content, fleet: FleetDef, def: HardwareDef, count: number, boughtDay: number, day: number): number {
+export function lotResale(content: Content, fleet: FleetDef, def: HardwareDef, count: number, boughtDay: number, day: number, labC = 0): number {
   const age = (day - boughtDay) / 365;
-  return count * resaleEach(def, fleet, age, newerOnSale(content, def, yearAtDay(day, content.pacing.calendar)));
+  return count * resaleEach(def, fleet, age, newerOnSale(content, def, yearAtDay(day, content.pacing.calendar), labC));
 }
 
 // ── flows ───────────────────────────────────────────────────────────────
@@ -167,12 +170,13 @@ export function computeFlows(state: Readonly<CoreState>, s: Readonly<FleetState>
 
   let maintenance = 0;
   const resale: Record<Id, number> = {};
+  const labC = safeStat(stat, 'lab.c');
   let totalResale = 0;
   for (const l of s.lots) {
     const def = content.byId.hardware.get(l.gen);
     if (!def) continue;
     maintenance += fleet.maintenance * def.price * l.count;
-    const v = lotResale(content, fleet, def, l.count, l.boughtDay, day);
+    const v = lotResale(content, fleet, def, l.count, l.boughtDay, day, labC);
     resale[def.id] = (resale[def.id] ?? 0) + v;
     totalResale += v;
   }

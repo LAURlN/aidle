@@ -123,10 +123,14 @@ describe('licences', () => {
     expect(fresh(big)).toBe(before);
   });
 
-  it('needs the text unlock, the year and any condition; one-offs are bought once', () => {
-    const early = lab(2018.5);
-    expect(early.dispatch('data/license', { source: 'code_repos' })).toEqual({ ok: false, reason: 'Code repositories is not on offer yet' });
-    const g = lab(2021.5);
+  it('needs the text unlock and any condition; one-offs are bought once', () => {
+    const locked = lab(2014);
+    delete locked.state.unlocks['text_area'];
+    expect(locked.dispatch('data/license', { source: 'code_repos' })).toEqual({ ok: false, reason: 'Not unlocked yet' });
+    // Data licences are available as soon as Text unlocks, even in 2014 (no arbitrary year wall).
+    const early = lab(2014);
+    expect(early.dispatch('data/license', { source: 'code_repos' }).ok).toBe(true);
+    const g = lab(2014);
     const cash = g.state.resources['cash']!;
     expect(g.dispatch('data/license', { source: 'book_scans' }).ok).toBe(true);
     expect(cash - g.state.resources['cash']!).toBe(3e8);

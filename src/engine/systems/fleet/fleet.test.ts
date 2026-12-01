@@ -199,9 +199,9 @@ describe('facilities', () => {
     expect(g.dispatch('fleet/release', { tier: 'garage' }).ok).toBe(false);
   });
 
-  it('needs the unlock and the year, and never strands installed cards', () => {
+  it('needs the unlock, allows leasing in any year once unlocked, and never strands installed cards', () => {
     expect(lab({ year: 2013.1, cash: 1e6 }).dispatch('fleet/lease', { tier: 'office' })).toEqual({ ok: false, reason: 'Not unlocked yet' });
-    expect(lab({ cash: 1e6, unlock: ['facilities'] }).dispatch('fleet/lease', { tier: 'office' }).ok).toBe(false);
+    expect(lab({ cash: 1e6, unlock: ['facilities'] }).dispatch('fleet/lease', { tier: 'office' }).ok).toBe(true);
     const g = lab({ year: 2013.1, cash: 1e6, unlock: ['facilities'] });
     g.state.fleet.facilities.push({ tier: 'office', readyDay: 0, ready: true });
     g.state.fleet.lots[0]!.count = 20;
@@ -254,4 +254,11 @@ describe('autopilot', () => {
 
 it('Era 1 speed check for the helpers', () => {
   expect(secPerYear(1, cal)).toBe(1080);
+});
+
+it('pulls newer GPU generations onto the market early when Lab C reaches unlockC', () => {
+  const g = lab({ year: 2012.1, cash: 5e6 });
+  expect(g.dispatch('fleet/buy', { gen: 'gpu_g2', n: 1 }).ok).toBe(false);
+  g.dispatch('debug/mod', { stat: 'lab.c', value: 18.0 });
+  expect(g.dispatch('fleet/buy', { gen: 'gpu_g2', n: 1 }).ok).toBe(true);
 });

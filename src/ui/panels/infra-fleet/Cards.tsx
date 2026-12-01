@@ -4,7 +4,7 @@
  * it explains the fleet's compute; the buttons buy and sell (GDD §3.3).
  */
 import type { HardwareDef } from '#engine/core/content.ts';
-import { gensBehind, HOURS_PER_YEAR, installedKw, leadDays, newerOnSale, resaleEach, yearOf } from '#engine/systems/fleet/formula.ts';
+import { gensBehind, HOURS_PER_YEAR, installedKw, isHardwareOnSale, leadDays, newerOnSale, resaleEach, yearOf } from '#engine/systems/fleet/formula.ts';
 import { quote } from '#engine/systems/fleet/quote.ts';
 import type { Game } from '#engine/game.ts';
 import { curveAt } from '#engine/core/curve.ts';
@@ -33,8 +33,9 @@ function rowView(g: Game, def: HardwareDef): string[] {
   const fl = g.content.tuning.fleet;
   const owned = g.state.fleet.lots.filter((l) => l.gen === def.id).reduce((a, l) => a + l.count, 0);
   const year = yearOf(g.state, g.content);
+  const labC = g.stat('lab.c');
   const upkeep = def.kw * powerPerKwYear(g) + (fl?.maintenance ?? 0) * def.price;
-  const resale = fl ? (owned > 0 ? (g.state.fleet.flows.resale[def.id] ?? 0) / owned : resaleEach(def, fl, 0, newerOnSale(g.content, def, year))) : 0;
+  const resale = fl ? (owned > 0 ? (g.state.fleet.flows.resale[def.id] ?? 0) / owned : resaleEach(def, fl, 0, newerOnSale(g.content, def, year, labC))) : 0;
   const q = fl ? quote(quoteView(g), fl, def.id, qty.value) : { n: 0, price: 0, reason: 'No fleet rules' };
   const lead = Math.round(leadDays(def, g.content, year));
   return [
@@ -88,9 +89,10 @@ function CardRow({ def }: { def: HardwareDef }) {
 /** Generations owned or on sale (the newest three), then '|', then the next one coming (if any). */
 function shownIds(g: Game): string[] {
   const year = yearOf(g.state, g.content);
+  const labC = g.stat('lab.c');
   const owned = new Set(g.state.fleet.lots.map((l) => l.gen));
-  const shown = g.content.hardware.filter((h) => owned.has(h.id) || (h.fromYear <= year && gensBehind(g.content, h, year) <= 2)).map((h) => h.id);
-  const next = g.content.hardware.find((h) => h.fromYear > year);
+  const shown = g.content.hardware.filter((h) => owned.has(h.id) || (isHardwareOnSale(h, year, labC) && gensBehind(g.content, h, year, labC) <= 2)).map((h) => h.id);
+  const next = g.content.hardware.find((h) => !isHardwareOnSale(h, year, labC));
   return [...shown, '|', ...(next ? [next.id] : [])];
 }
 
@@ -116,7 +118,7 @@ export function Cards() {
             <span class={css['info']}>
               <span class={css['name']}>{next.name}</span>
               <span class={css['meta']}>
-                On sale from {Math.floor(next.fromYear)} · {fmt.unit('flopsRate', next.peak)}
+                {next.unlockC !== undefined ? `On sale at Lab C ${fmt.c(next.unlockC)} (or ${Math.floor(next.fromYear)})` : `On sale from ${Math.floor(next.fromYear)}`} · {fmt.unit('flopsRate', next.peak)}
               </span>
             </span>
           </li>

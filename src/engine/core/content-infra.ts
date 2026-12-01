@@ -11,8 +11,10 @@ export interface HardwareDef {
   name: string;
   /** Short label for the rack hall and dense rows ("G1", "V"). */
   short: string;
-  /** Fractional calendar year it goes on sale. */
+  /** Fractional calendar year it goes on sale historically. */
   fromYear: number;
+  /** Optional Lab C threshold that pulls this generation onto the market early. */
+  unlockC?: number;
   /** Peak FLOP/s per card. */
   peak: number;
   /** List price per card. */

@@ -16,11 +16,11 @@ export const dataResources: ResourceDef[] = [
 export const dataSources: DataSourceDef[] = [
   { id: 'public_sets', name: 'Public datasets', short: 'Pub', kind: 'public', fromYear: 2012, quality: 1, description: 'Free image sets. Vision runs need nothing else.' },
   { id: 'web_crawl', name: 'Web crawl', short: 'W', kind: 'crawl', tag: 'web', fromYear: 2012, quality: 0.9, scraped: true, maxPlots: 4, description: 'Cheap and plentiful. The web grows each year; crawled text is gone.' },
-  { id: 'code_repos', name: 'Code repositories', short: 'C', kind: 'licence', tag: 'code', fromYear: 2019, quality: 1.1, yieldPerYear: 2e11, costPerYear: 1.5e7, fit: { coding: 0.1 } },
-  { id: 'forum_licence', name: 'Forum archive', short: 'F', kind: 'licence', tag: 'forum', fromYear: 2019, quality: 1.15, yieldPerYear: 3e11, costPerYear: 2e7 },
-  { id: 'news_licence', name: 'News archive', short: 'N', kind: 'licence', tag: 'news', fromYear: 2020, quality: 1.2, yieldPerYear: 1e11, costPerYear: 3e7 },
-  { id: 'science_licence', name: 'Science journals', short: 'S', kind: 'licence', tag: 'science', fromYear: 2020, quality: 1.2, yieldPerYear: 1e11, costPerYear: 2.5e7 },
-  { id: 'book_scans', name: 'Book scans', short: 'B', kind: 'oneoff', tag: 'books', fromYear: 2021, quality: 1.25, tokens: 5e11, price: 3e8, maxUnits: 1 },
+  { id: 'code_repos', name: 'Code repositories', short: 'C', kind: 'licence', tag: 'code', fromYear: 2012, quality: 1.1, yieldPerYear: 2e11, costPerYear: 1.5e7, fit: { coding: 0.1 } },
+  { id: 'forum_licence', name: 'Forum archive', short: 'F', kind: 'licence', tag: 'forum', fromYear: 2012, quality: 1.15, yieldPerYear: 3e11, costPerYear: 2e7 },
+  { id: 'news_licence', name: 'News archive', short: 'N', kind: 'licence', tag: 'news', fromYear: 2012, quality: 1.2, yieldPerYear: 1e11, costPerYear: 3e7 },
+  { id: 'science_licence', name: 'Science journals', short: 'S', kind: 'licence', tag: 'science', fromYear: 2012, quality: 1.2, yieldPerYear: 1e11, costPerYear: 2.5e7 },
+  { id: 'book_scans', name: 'Book scans', short: 'B', kind: 'oneoff', tag: 'books', fromYear: 2012, quality: 1.25, tokens: 5e11, price: 3e8, maxUnits: 1 },
   { id: 'user_optin', name: 'User opt-in', short: 'U', kind: 'optin', tag: 'users', fromYear: 2012, quality: 1, description: 'A share of what users send. Raises Heat while on.' },
   { id: 'synthetic', name: 'Synthetic data', short: 'Syn', kind: 'synthetic', tag: 'synthetic', fromYear: 2012, quality: 1, maxPlots: 6, when: { flag: 'research.synthetic_data' }, description: 'Made by your own models. Above 30 % of the corpus it lowers quality.' },
 ];

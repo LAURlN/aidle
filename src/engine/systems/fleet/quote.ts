@@ -6,7 +6,7 @@ import type { Content, FleetDef, HardwareDef } from '#engine/core/content.ts';
 import type { CoreState } from '#engine/core/state.ts';
 import type { Id, Qty } from '#engine/core/types.ts';
 import { money } from '#shared/format/index.ts';
-import { capKw, installedKw, orderPrice, pendingKw, quarterOf, READS, safeStat, yearOf } from './formula.ts';
+import { capKw, installedKw, isHardwareOnSale, orderPrice, pendingKw, quarterOf, READS, safeStat, yearOf } from './formula.ts';
 import type { FleetState } from './state.ts';
 
 /** What a quote reads. A system ctx fits; so does the UI's game. */
@@ -67,7 +67,8 @@ export function quote(v: QuoteView, fleet: FleetDef, gen: Id, qty: Qty): Quote {
   const def = v.content.byId.hardware.get(gen);
   if (!def) return { n: 0, price: 0, fit: 0, reason: `Unknown card ${gen}` };
   const fit = cardsThatFit(v, def);
-  if (def.fromYear > yearOf(v.state, v.content)) return { n: 0, price: 0, fit, reason: `${def.name} is not on sale yet` };
+  const labC = safeStat(v.stat, 'lab.c');
+  if (!isHardwareOnSale(def, yearOf(v.state, v.content), labC)) return { n: 0, price: 0, fit, reason: `${def.name} is not on sale yet` };
   const noPower = 'No free power: lease more space';
   if (qty === 'max') {
     const n = maxBuyable(v, fleet, def);

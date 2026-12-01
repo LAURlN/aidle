@@ -8,23 +8,23 @@ import type { ComputeDef, CurveDef, FacilityDef, FleetDef, HardwareDef, PanelDef
 
 export const hardware: HardwareDef[] = [
   { id: 'gpu_g1', name: 'Gaming card I', short: 'G1', fromYear: 2012.0, peak: 1.5e12, price: 500, kw: 0.3, leadDays: 3 },
-  { id: 'gpu_g2', name: 'Gaming card II', short: 'G2', fromYear: 2013.4, peak: 4.5e12, price: 1_000, kw: 0.3, leadDays: 7 },
-  { id: 'gpu_g3', name: 'Gaming card III', short: 'G3', fromYear: 2015.2, peak: 7e12, price: 1_100, kw: 0.3, leadDays: 7 },
-  { id: 'gpu_p', name: 'Datacenter P', short: 'P', fromYear: 2016.4, peak: 2.1e13, price: 6_000, kw: 0.45, leadDays: 30, quota: 256 },
-  { id: 'gpu_v', name: 'Datacenter V', short: 'V', fromYear: 2017.6, peak: 1.25e14, price: 10_000, kw: 0.65, leadDays: 45, quota: 1_024 },
-  { id: 'gpu_a', name: 'Datacenter A', short: 'A', fromYear: 2020.5, peak: 3.12e14, price: 15_000, kw: 0.9, leadDays: 60, quota: 4_096 },
-  { id: 'gpu_h', name: 'Datacenter H', short: 'H', fromYear: 2022.9, peak: 9.9e14, price: 30_000, kw: 1.4, leadDays: 180, leadCurve: 'lead_gpu_h', quota: 4_096 },
-  { id: 'gpu_h2', name: 'Datacenter H+', short: 'H+', fromYear: 2024.2, peak: 1.2e15, price: 32_000, kw: 1.4, leadDays: 90, quota: 16_384 },
-  { id: 'gpu_b', name: 'Datacenter B', short: 'B', fromYear: 2025.0, peak: 2.25e15, price: 45_000, kw: 2.3, leadDays: 120, quota: 16_384 },
+  { id: 'gpu_g2', name: 'Gaming card II', short: 'G2', fromYear: 2013.4, unlockC: 18.0, peak: 4.5e12, price: 1_000, kw: 0.3, leadDays: 7 },
+  { id: 'gpu_g3', name: 'Gaming card III', short: 'G3', fromYear: 2015.2, unlockC: 19.0, peak: 7e12, price: 1_100, kw: 0.3, leadDays: 7 },
+  { id: 'gpu_p', name: 'Datacenter P', short: 'P', fromYear: 2016.4, unlockC: 19.8, peak: 2.1e13, price: 6_000, kw: 0.45, leadDays: 30, quota: 256 },
+  { id: 'gpu_v', name: 'Datacenter V', short: 'V', fromYear: 2017.6, unlockC: 20.8, peak: 1.25e14, price: 10_000, kw: 0.65, leadDays: 45, quota: 1_024 },
+  { id: 'gpu_a', name: 'Datacenter A', short: 'A', fromYear: 2020.5, unlockC: 22.5, peak: 3.12e14, price: 15_000, kw: 0.9, leadDays: 60, quota: 4_096 },
+  { id: 'gpu_h', name: 'Datacenter H', short: 'H', fromYear: 2022.9, unlockC: 24.2, peak: 9.9e14, price: 30_000, kw: 1.4, leadDays: 180, leadCurve: 'lead_gpu_h', quota: 4_096 },
+  { id: 'gpu_h2', name: 'Datacenter H+', short: 'H+', fromYear: 2024.2, unlockC: 25.5, peak: 1.2e15, price: 32_000, kw: 1.4, leadDays: 90, quota: 16_384 },
+  { id: 'gpu_b', name: 'Datacenter B', short: 'B', fromYear: 2025.0, unlockC: 26.2, peak: 2.25e15, price: 45_000, kw: 2.3, leadDays: 120, quota: 16_384 },
 ];
 
 export const facilities: FacilityDef[] = [
   { id: 'garage', name: 'Garage', fromYear: 2012, kwCap: 3, lease: 0, setup: 0, leadDays: 0, pue: 1.0, elecCurve: 'elec_garage', start: true },
-  { id: 'office', name: 'Office', fromYear: 2013, kwCap: 40, lease: 60_000, setup: 20_000, leadDays: 30, pue: 1.3, elecCurve: 'elec_facility' },
-  { id: 'colo_cage', name: 'Colo cage', fromYear: 2015, kwCap: 500, lease: 900_000, setup: 200_000, leadDays: 60, pue: 1.4, elecCurve: 'elec_facility' },
-  { id: 'colo_suite', name: 'Colo suite', fromYear: 2017, kwCap: 5_000, lease: 9e6, setup: 2e6, leadDays: 90, pue: 1.3, elecCurve: 'elec_facility' },
-  { id: 'dc_hall', name: 'Datacenter hall', fromYear: 2020, kwCap: 40_000, lease: 6e7, setup: 2e7, leadDays: 180, pue: 1.2, elecCurve: 'elec_facility' },
-  { id: 'dc_campus', name: 'Datacenter campus', fromYear: 2023, kwCap: 300_000, lease: 4e8, setup: 1.5e8, leadDays: 365, pue: 1.15, elecCurve: 'elec_facility' },
+  { id: 'office', name: 'Office', fromYear: 2012, kwCap: 40, lease: 60_000, setup: 20_000, leadDays: 30, pue: 1.3, elecCurve: 'elec_facility' },
+  { id: 'colo_cage', name: 'Colo cage', fromYear: 2012, kwCap: 500, lease: 900_000, setup: 200_000, leadDays: 60, pue: 1.4, elecCurve: 'elec_facility' },
+  { id: 'colo_suite', name: 'Colo suite', fromYear: 2012, kwCap: 5_000, lease: 9e6, setup: 2e6, leadDays: 90, pue: 1.3, elecCurve: 'elec_facility' },
+  { id: 'dc_hall', name: 'Datacenter hall', fromYear: 2012, kwCap: 40_000, lease: 6e7, setup: 2e7, leadDays: 180, pue: 1.2, elecCurve: 'elec_facility' },
+  { id: 'dc_campus', name: 'Datacenter campus', fromYear: 2012, kwCap: 300_000, lease: 4e8, setup: 1.5e8, leadDays: 365, pue: 1.15, elecCurve: 'elec_facility' },
 ];
 
 export const hardwareCurves: CurveDef[] = [

@@ -77,7 +77,7 @@ export const researchExperiments: ExperimentDef[] = [
     name: 'Skip-connection probe',
     days: 20,
     insight: 38,
-    when: { stat: 'time.year', gte: 2014 },
+    when: { any: [{ stat: 'lab.c', gte: 18.2 }, { stat: 'time.year', gte: 2014 }] },
     summary: 'Add identity shortcuts so gradients survive past twenty layers.',
     result: 'Skip-connection probe kept gradients alive back to layer one.',
   },

@@ -138,12 +138,13 @@ export function runAutopilot(ctx: Ctx, fleet: FleetDef): void {
   if (month === ap.month) return;
   ap.month = month;
   const year = yearOf(ctx.state, ctx.content);
-  const sale = onSale(ctx.content, year);
+  const labC = safeStat(ctx.stat, 'lab.c');
+  const sale = onSale(ctx.content, year, labC);
   const newest = sale.at(-1);
   if (!newest) return;
   if (ap.retireAfterGens > 0) {
     for (const def of sale) {
-      if (gensBehind(ctx.content, def, year) < ap.retireAfterGens) continue;
+      if (gensBehind(ctx.content, def, year, labC) < ap.retireAfterGens) continue;
       const n = ctx.slice.lots.filter((l) => l.gen === def.id).reduce((a, l) => a + l.count, 0);
       if (n > 0) ctx.log(`Autopilot retired ${n} × ${def.name}.`); // [NEON]
       if (n > 0) sellCards(ctx, fleet, def.id, n);
