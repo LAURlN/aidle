@@ -9,6 +9,7 @@ import { fnv1a, rngFrom, seedStream, type Rng } from '#engine/core/rng.ts';
 import type { Id, SizeTier } from '#engine/core/types.ts';
 import { SIZE_TIERS } from '#engine/core/types.ts';
 import { safeLog10 } from '#shared/num.ts';
+import { sizeProfile } from './params.ts';
 import type { ModelEntry } from './state.ts';
 
 /** In-game seconds per in-game day: a run gathers FLOP/s × days × this (GDD §1). */
@@ -40,8 +41,8 @@ export const lossAt = (t: ModelsDef, C: number): number => t.loss.floor + t.loss
 
 type Sizes = ReadonlyMap<string, SizeTierDef>;
 
-/** Base capability straight out of pre-training: runC shifted by the size tier. */
-export const baseCapability = (run: number, size: string, sizes: Sizes): number => run + (sizes.get(size)?.capabilityOffset ?? 0);
+/** Base capability straight out of pre-training: runC shifted by the size tier or custom parameter count. */
+export const baseCapability = (run: number, size: string, sizes: Sizes, paramsB = 0): number => run + sizeProfile(size, paramsB, sizes).capabilityOffset;
 
 /** Benchmark capability: base + Σ gain (what leaderboards see). */
 export function benchCap(m: Pick<ModelEntry, 'base' | 'post'>): number {

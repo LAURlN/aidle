@@ -237,10 +237,8 @@
   font-weight: 650;
   color: var(--ink-2);
 }
-.nameInput {
-  flex: 1 1 12rem;
-  width: auto;
-}
+.nameInput { flex: 1 1 12rem; width: auto; }
+.paramInput { width: 9rem; }
 
 .focus {
   display: grid;

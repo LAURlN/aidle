@@ -50,6 +50,8 @@ export interface ModelEntry {
   name: string;
   area: AreaId;
   size: SizeTier;
+  /** Custom parameter count in billions (0 = use preset `size` tier). */
+  paramsB: number;
   /** Spec focus allocation, focus id → share. Shares are normalised to sum to 1. */
   focus: Record<Id, number>;
   /** Teacher model id for a self-distillation run, else null. */
@@ -122,6 +124,8 @@ export interface Job {
   name: string;
   area: AreaId;
   size: SizeTier;
+  /** Custom parameter count in billions (0 = use preset `size` tier). */
+  paramsB: number;
   focus: Record<Id, number>;
   /** Pre-training length in in-game days (0 for RL and distillation). */
   days: number;
@@ -203,6 +207,8 @@ export interface RunCfg {
   name: string;
   area: AreaId;
   size: SizeTier;
+  /** Custom parameter count in billions (0 = use preset `size` tier). */
+  paramsB: number;
   focus: Record<Id, number>;
   days: number;
   yolo: boolean;
@@ -210,27 +216,20 @@ export interface RunCfg {
 
 // ── market (S6) ─────────────────────────────────────────────────────────────
 
-/** A product on the market (GDD §3.7 Market). */
 export interface Product {
   id: string;
   name: string;
-  /** Model id; '' for a licence, which always uses the best live model in its area. */
   model: string;
   area: AreaId;
-  /** Launch option ids. `personality` is '' for forms without one. */
   form: string;
   price: string;
+  customPrice: number;
   personality: string;
   announce: string;
-  /** In-game day of the launch. */
   day: number;
-  /** Launch review score (1–10, price band included). */
   score: number;
-  /** Launch bonus to product hype at day 0 (halves every `launch.halfLifeDays`). */
   bonus: number;
-  /** The launch report was written. */
   reported: boolean;
-  /** Utility penalty (scandal) and the day it ends. */
   penalty: number;
   penaltyUntil: number;
 }
@@ -366,7 +365,7 @@ export function initModels(): ModelsState {
     reports: [],
     unread: '',
     pendingReview: '',
-    lastCfg: { name: '', area: 'vision', size: 'pro', focus: {}, days: 7, yolo: false },
+    lastCfg: { name: '', area: 'vision', size: 'pro', paramsB: 0, focus: {}, days: 7, yolo: false },
     hasLast: false,
     autopilot: { repeat: false, rlToClosed: 0 },
     autoRetireOutclassed: false,
@@ -388,9 +387,9 @@ export function initModels(): ModelsState {
 export const RIVAL: RivalModel = { id: '', lab: '', name: '', capability: 0, bench: 0, price: 0, day: 0, gen: 0, straw: '' };
 export const RIVAL_HISTORY: RivalHistoryEntry = { lab: '', area: 'vision', day: 0, cap: 0, bench: 0, name: '' };
 export const RL_RUN: RlRun = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, noise: 1, at: 0, day: 0 };
-export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0, headroomMult: 0, noise: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, internalReminded: 0, releasePriceClass: '', releasePrice: 0, retired: false };
-export const JOB: Job = { id: '', kind: 'pretrain', name: '', area: 'vision', size: 'pro', focus: {}, days: 0, yolo: false, model: '', method: '', intensity: '', startDay: -1, endDay: 0, F: 0, offered: 0, target: 0, rate0: 0, algo: 1, quality: 1, need: 0, fresh: 0, reused: 0, penalty: 0, spike: 0, noise: 0, headroomMult: 1, pts: [] };
-export const PRODUCT: Product = { id: '', name: '', model: '', area: 'text', form: '', price: '', personality: '', announce: '', day: 0, score: 0, bonus: 0, reported: false, penalty: 0, penaltyUntil: 0 };
+export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', paramsB: 0, focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0, headroomMult: 0, noise: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, internalReminded: 0, releasePriceClass: '', releasePrice: 0, retired: false };
+export const JOB: Job = { id: '', kind: 'pretrain', name: '', area: 'vision', size: 'pro', paramsB: 0, focus: {}, days: 0, yolo: false, model: '', method: '', intensity: '', startDay: -1, endDay: 0, F: 0, offered: 0, target: 0, rate0: 0, algo: 1, quality: 1, need: 0, fresh: 0, reused: 0, penalty: 0, spike: 0, noise: 0, headroomMult: 1, pts: [] };
+export const PRODUCT: Product = { id: '', name: '', model: '', area: 'text', form: '', price: '', customPrice: 0, personality: '', announce: '', day: 0, score: 0, bonus: 0, reported: false, penalty: 0, penaltyUntil: 0 };
 export const PRODUCT_FLOW: ProductFlow = { id: '', model: '', tokens: 0, served: 0, revenue: 0, flops: 0, price: 0, margin: 1, incident: 0, hype: 0, quality: 0, pick: 0, share: 0 };
 export const SEG_FLOW: SegFlow = { id: '', size: 0, adoption: 0, best: 0, pref: 0, mine: 0, all: 0, rivals: 0 };
 export const REPORT: Report = { id: '', kind: 'run', day: 0, model: '', tag: '', nums: {} };

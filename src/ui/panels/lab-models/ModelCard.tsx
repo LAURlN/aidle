@@ -8,6 +8,7 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { capToAiIndex, modelAiIndex, modelContender } from '#engine/systems/models/bench.ts';
 import { realCap } from '#engine/systems/models/formula.ts';
+import { modelTokenEfficiency, sizeProfile } from '#engine/systems/models/params.ts';
 import { areaRefPrice, effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { modelStandings } from '#engine/systems/models/standing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -28,10 +29,9 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const m = g.state.models.list.find((x) => x.id === id);
   if (!m) return [];
   const area = g.content.byId.areas.get(m.area)?.name ?? m.area;
-  const sizeDef = g.content.byId.sizes.get(m.size);
-  const size = sizeDef?.name ?? m.size;
+  const sp = sizeProfile(m.size, m.paramsB ?? 0, g.content.byId.sizes);
   const teacher = m.teacher ? g.state.models.list.find((x) => x.id === m.teacher)?.name : undefined;
-  const kind = `${area} · ${size}${teacher ? ` · from ${teacher}` : ''}`; // [NEON]
+  const kind = `${area} · ${sp.label}${teacher ? ` · from ${teacher}` : ''}`; // [NEON]
   const methods = g.content.tuning.models?.rlMethods ?? [];
   const ai = modelAiIndex(g.content, g.state.models.bench, m);
   const extra = modelContender(m, methods).extra;
@@ -44,14 +44,18 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const showRl = rlOpen || m.post.length > 0 ? 1 : 0;
   const totalGain = ai - baseAi;
   const refPrice = areaRefPrice(g.content, m.area);
-  const { price, estimated } = effectiveModelPrice(g.content, m, g.state.models, g.stat('serve.eff') || 1);
-  const tier = PRICE_CLASS_LABEL[priceClassOf(price, refPrice)];
-  const priceText = `${tier} · ${estimated ? '~' : ''}${fmt.unit('money', price)}/M`;
-  const serveText = `${fmt.mult(sizeDef?.serveCost ?? 1)} serve`;
+  const serveEff = g.stat('serve.eff') || 1;
+  const labTokEff = g.content.byId.stats.has('token.eff') ? g.stat('token.eff') || 1 : 1;
+  const { price, estimated } = effectiveModelPrice(g.content, m, g.state.models, serveEff);
+  const tokEff = modelTokenEfficiency(m.size, m.paramsB ?? 0, m.focus['speed'] ?? 0, labTokEff, g.content.byId.sizes);
+  const taskPrice = price / tokEff;
+  const tier = PRICE_CLASS_LABEL[priceClassOf(taskPrice, refPrice)];
+  const priceText = `${tier} · ${estimated ? '~' : ''}${fmt.unit('money', price)}/M${tokEff !== 1 ? ` (${fmt.unit('money', taskPrice)}/task)` : ''}`;
+  const serveText = `${fmt.mult(sp.serveCost)} serve${tokEff !== 1 ? ` · ${fmt.mult(tokEff)} tok eff` : ''}`;
   let standingTier = '';
   let standingText = '';
   if (!m.retired) {
-    const st = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1).get(m.id);
+    const st = modelStandings(g.content, g.state, g.state.models, serveEff, labTokEff).get(m.id);
     if (st) {
       standingTier = st.tier;
       const prefix = m.internal ? 'Preview: ' : '';

@@ -12,6 +12,7 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { areaIndexBenches, benchScore, frontierDelta, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, type Contender, type ParetoPoint } from '#engine/systems/models/bench.ts';
 import { benchCap } from '#engine/systems/models/formula.ts';
+import { modelTokenEfficiency, sizeProfile } from '#engine/systems/models/params.ts';
 import { areaRefPrice, bestAtOrUnderClasses, effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { rivalPrice } from '#engine/systems/models/rivals.ts';
 import { frontierAreas, labVisual, type LabShape, type LabTone } from './data.ts';
@@ -40,6 +41,10 @@ export interface FrontierPricePoint {
     fast: number | null;
   };
   price: number;
+  /** Token efficiency multiplier (higher = fewer tokens per task). */
+  tokenEff: number;
+  /** Effective price per task (list price ÷ tokenEff). */
+  taskPrice: number;
   priceClass: PriceClass;
   priceClassLabel: string;
   estimated: boolean;
@@ -115,6 +120,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
   const s = g.state.models;
   const day = g.state.time.day;
   const serveEff = g.stat('serve.eff') || 1;
+  const labTokEff = g.content.byId.stats.has('token.eff') ? g.stat('token.eff') || 1 : 1;
   const methods = g.content.tuning.models?.rlMethods ?? [];
   const labOrder = new Map(g.content.rivals.map((def, idx) => [def.id, idx]));
 
@@ -130,13 +136,15 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
   // Only current LIVE (non-retired) player models compete on the current Artificial Analysis Index.
   for (const m of s.list) {
     if (m.retired || m.area !== area) continue;
-    const sizeDef = g.content.byId.sizes.get(m.size);
+    const sp = sizeProfile(m.size, m.paramsB ?? 0, g.content.byId.sizes);
     const liveProd = s.products.find((p) => p.model === m.id);
     const liveFlow = liveProd ? s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
     const { price, estimated } = effectiveModelPrice(g.content, m, s, serveEff);
-    const pc = priceClassOf(price, refPrice);
-    const serveCost = sizeDef?.serveCost ?? 1;
+    const serveCost = sp.serveCost;
     const speedShare = m.focus['speed'] ?? 0;
+    const tokenEff = modelTokenEfficiency(m.size, m.paramsB ?? 0, speedShare, labTokEff, g.content.byId.sizes);
+    const taskPrice = price > 0 ? round(price / tokenEff, 4) : 0;
+    const pc = priceClassOf(taskPrice > 0 ? taskPrice : price, refPrice);
     const contender = modelContender(m, methods);
     const aiIndex = t && totalBenches.length > 0 ? round(indexScore(t, totalBenches, contender), 1) : round(benchCap(m), 1);
     raw.push({
@@ -145,7 +153,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
       lab: 'you',
       labName: g.state.info.labName,
       name: liveProd && liveFlow ? liveProd.name : m.name,
-      size: sizeDef?.name ?? m.size,
+      size: sp.label,
       serveCost,
       bench: round(benchCap(m), 2),
       aiIndex,
@@ -156,6 +164,8 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
         fast: meanBench(g, fastB, contender),
       },
       price,
+      tokenEff,
+      taskPrice,
       priceClass: pc,
       priceClassLabel: PRICE_CLASS_LABEL[pc],
       estimated,
@@ -164,7 +174,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
       speedShare,
       tps: 100,
       ttft: displayTtft(serveCost, speedShare, serveEff),
-      value: price > 0 ? round(aiIndex / price, 1) : 0,
+      value: taskPrice > 0 ? round(aiIndex / taskPrice, 1) : 0,
       you: true,
       internal: m.internal,
       distilled: m.teacher !== null,
@@ -204,6 +214,8 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
           fast: meanBench(g, fastB, contender),
         },
         price,
+        tokenEff: 1,
+        taskPrice: round(price, 4),
         priceClass: pc,
         priceClassLabel: PRICE_CLASS_LABEL[pc],
         estimated: false,
@@ -246,9 +258,13 @@ export function priceFrontierOf(
   useCap = false,
 ): { front: number[]; delta: number[]; bestByClass: Record<PriceClass, string | null> } {
   const scoreOf = (p: FrontierPricePoint): number => (useCap ? p.bench : p.aiIndex);
-  const pts: ParetoPoint[] = points.map((p) => ({ x: axis === 'price' ? p.price : -p.tps, y: scoreOf(p) }));
+  const pts: ParetoPoint[] = points.map((p) => ({ x: axis === 'price' ? p.taskPrice : -p.tps, y: scoreOf(p) }));
   const front = paretoFront(pts);
   const delta = pts.map((p) => frontierDelta(pts, front, p));
-  const bestByClass = bestAtOrUnderClasses(points, refPrice, scoreOf);
+  const bestByClass = bestAtOrUnderClasses(
+    points.map((p) => ({ id: p.id, price: p.taskPrice, p })),
+    refPrice,
+    (x) => scoreOf(x.p),
+  );
   return { front, delta, bestByClass };
 }

@@ -287,4 +287,18 @@ describe('rival release history', () => {
     expect(upTo(a).length).toBeGreaterThan(8);
     expect(upTo(a)).toEqual(upTo(b));
   });
+
+  it('on brutal difficulty, early text rivals catch up competitively instead of scoring 1–3 AI Index', () => {
+    const g = lab({ year: 2016 });
+    g.state.info.difficulty = 'brutal';
+    // Player launches a strong early Text model (around C = 23.4, AI Index ~70+).
+    register(g, 'text', 23.4);
+    runDays(g, 500);
+    const rivals = g.state.models.rivals.text;
+    expect(rivals.length).toBeGreaterThanOrEqual(2);
+    // All rival text models should be competitive (within ~1.5 C of the player), not stuck at 19.3–20.4.
+    for (const r of rivals) {
+      expect(r.capability).toBeGreaterThan(21.8);
+    }
+  });
 });

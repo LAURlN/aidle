@@ -97,9 +97,13 @@
   gap: var(--sp-2);
 }
 
-.rowActions button {
-  min-height: var(--tap);
-}
+.rowActions button { min-height: var(--tap); }
+.repriceCustom { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.repriceCustom input { width: 5.5rem; min-height: var(--tap); }
+.priceRow { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); }
+.customPrice { display: grid; gap: var(--sp-1); }
+.customPrice span { color: var(--ink-2); font-size: var(--fs-xs); font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
+.customPrice input { width: 7rem; min-height: var(--tap); }
 
 /* ── Launch Table ────────────────────────────────────────────────────── */
 

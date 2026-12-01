@@ -27,7 +27,7 @@ import { AREAS, type AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { benchTick, contenders, indexBenches, indexScore, modelContender } from './bench.ts';
 import { benchCap, worldAt } from './formula.ts';
-import { isRivalInactive, rivalSimCapBonus } from './rival-sim.ts';
+import { DIFFICULTY_CATCHUP, isRivalInactive, rivalSimCapBonus } from './rival-sim.ts';
 import { RIVAL_HISTORY_LIMIT, type ModelEntry, type ModelsState, type RivalHistoryEntry, type RivalModel } from './state.ts';
 
 type Ctx = SystemCtx<ModelsState>;
@@ -113,7 +113,7 @@ const gone = (def: RivalDef, year: number): boolean => def.leaveYear !== undefin
 function enterDay(ctx: Ctx, t: RivalsDef, def: RivalDef, from: number, area: AreaId): number {
   const cal = ctx.content.pacing.calendar;
   let first = Infinity;
-  for (const m of ctx.slice.list) if (m.area === area && m.day < first) first = m.day;
+  for (const m of ctx.slice.list) if (!m.internal && m.area === area && m.day < first) first = m.day;
   const founded = Math.min(...def.areas.map((a) => a.from));
   return Math.max(0, Math.min(dayAtYear(from, cal), Math.max(dayAtYear(founded, cal), first + t.followDays)));
 }
@@ -125,7 +125,9 @@ function release(ctx: Ctx, t: RivalsDef, def: RivalDef, area: AreaId, day: numbe
   const you = playerBest(s, area);
   const yb = you ? benchCap(you) : 0;
   const leading = you !== undefined && yb - Math.max(w, rivalBest(list)) > t.leadMargin;
-  const chase = t.catchUp * def.aggr * Math.max(0, yb - w - t.leadMargin);
+  const diffCatch = DIFFICULTY_CATCHUP[ctx.state.info.difficulty ?? 'standard'] ?? DIFFICULTY_CATCHUP.standard;
+  const effCatch = Math.min(1.02, diffCatch * (0.65 + 0.45 * def.aggr));
+  const chase = effCatch * Math.max(0, yb - w - t.leadMargin);
   const lab = s.rivalLabs[def.id];
   const yoloMult = lab?.playstyle === 'frontier' ? 1.15 : 1;
   const luck = def.sigma * yoloMult * normal(() => ctx.rng.next());

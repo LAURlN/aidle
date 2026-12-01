@@ -12,6 +12,7 @@ import type { Game } from '#engine/game.ts';
 import { capToAiIndex, modelAiIndex, rivalFocus } from '#engine/systems/models/bench.ts';
 import { baseCapability, worldAt } from '#engine/systems/models/formula.ts';
 import type { RivalModel } from '#engine/systems/models/index.ts';
+import { sizeProfile } from '#engine/systems/models/params.ts';
 import { jobC } from '#engine/systems/models/training.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 
@@ -155,7 +156,7 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
     year: r2(yearAtDay(m.day, cal)),
     date: fmt.month(m.day, g.content),
     aiIndex: r1(modelAiIndex(g.content, bench, m)),
-    size: g.content.byId.sizes.get(m.size)?.name ?? m.size,
+    size: sizeProfile(m.size, m.paramsB ?? 0, g.content.byId.sizes).label,
     distilled: m.teacher !== null,
   }));
 
@@ -166,7 +167,7 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
     job && Number.isFinite(aheadC)
       ? {
           year: r2(yearAtDay(job.endDay, cal)),
-          aiIndex: r1(capToAiIndex(g.content, bench, job.area, baseCapability(aheadC, job.size, g.content.byId.sizes), job.focus)),
+          aiIndex: r1(capToAiIndex(g.content, bench, job.area, baseCapability(aheadC, job.size, g.content.byId.sizes, job.paramsB), job.focus)),
           name: job.name,
         }
       : null;

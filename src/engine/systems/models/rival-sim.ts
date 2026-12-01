@@ -122,10 +122,18 @@ const DIFFICULTY_BUFF_CHANCE: Readonly<Record<Difficulty, [number, number]>> = {
 };
 
 const DIFFICULTY_CAP_BIAS: Readonly<Record<Difficulty, number>> = {
-  chill: -0.15,
+  chill: -0.18,
   standard: 0,
-  hard: 0.15,
-  brutal: 0.32,
+  hard: 0.22,
+  brutal: 0.42,
+};
+
+/** How strongly rivals chase a player who runs ahead of historical W(t), scaled by difficulty. */
+export const DIFFICULTY_CATCHUP: Readonly<Record<Difficulty, number>> = {
+  chill: 0.55,
+  standard: 0.78,
+  hard: 0.9,
+  brutal: 0.98,
 };
 
 /** Deterministically creates a competitor lab's initial simulated state from seed + difficulty. */

@@ -37,7 +37,7 @@ function chartView(g: Game): (string | number)[] {
   const keep = job.yolo ? 1 : 1 - t.ablationShare;
   const forecast = g.state.flags[t.gates.forecastFlag] ? 1 : 0;
   const lastC = job.pts.at(-1);
-  const liveAi = lastC !== undefined ? Math.round(capToAiIndex(g.content, g.state.models.bench, job.area, baseCapability(lastC, job.size, g.content.byId.sizes), job.focus) * 10) / 10 : -1;
+  const liveAi = lastC !== undefined ? Math.round(capToAiIndex(g.content, g.state.models.bench, job.area, baseCapability(lastC, job.size, g.content.byId.sizes, job.paramsB), job.focus) * 10) / 10 : -1;
   // Round so the view only changes when the picture does.
   return [job.name, job.area, Math.round(p * 1000) / 1000, left, forecast, keep, job.algo, job.quality, job.penalty + job.spike, job.rate0, job.days, Math.ceil(sec), labC, liveAi, ...job.pts];
 }

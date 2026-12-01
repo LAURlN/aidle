@@ -7,8 +7,9 @@
  *   release a lucky Nano/Mini as Standard/Flagship for huge margins!
  */
 import { useState } from 'preact/hooks';
-import { areaRefPrice, effectiveModelPrice, PRICE_CLASSES, PRICE_CLASS_LABEL, priceClassOf, priceForClass, wonClassesLabel, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { MAX_MODEL_NAME } from '#engine/systems/models/index.ts';
+import { sizeProfile } from '#engine/systems/models/params.ts';
+import { areaRefPrice, effectiveModelPrice, PRICE_CLASSES, PRICE_CLASS_LABEL, priceClassOf, priceForClass, wonClassesLabel, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, useView } from '#ui/bridge/session.ts';
@@ -29,9 +30,11 @@ interface ReleasePreview {
   onPareto: boolean;
   wonLabel: string;
   pricePerM: number;
+  taskPrice: number;
+  tokenEff: number;
 }
 
-function releasePreview(id: string, tier: PriceClass | null): ReleasePreview | null {
+function releasePreview(id: string, tier: PriceClass | null, customPrice: number): ReleasePreview | null {
   const g = game();
   const m = g.state.models.list.find((x) => x.id === id);
   if (!m || m.retired) return null;
@@ -39,10 +42,16 @@ function releasePreview(id: string, tier: PriceClass | null): ReleasePreview | n
   const refPrice = areaRefPrice(g.content, m.area);
   const eff = effectiveModelPrice(g.content, m, g.state.models, serveEff);
   const defaultClass = (m.releasePriceClass || priceClassOf(eff.price, refPrice)) as PriceClass;
-  const picked = tier ?? defaultClass;
-  const pricePerM = priceForClass(g.content, m.area, picked);
+  const useCustom = Number.isFinite(customPrice) && customPrice >= 0.01 && customPrice <= 10_000;
+  const picked = useCustom ? priceClassOf(customPrice, refPrice) : (tier ?? defaultClass);
+  const pricePerM = useCustom ? Math.round(customPrice * 10000) / 10000 : priceForClass(g.content, m.area, picked);
   const pd = frontierPriceData(g, m.area);
-  const adjusted = pd.points.map((p) => (p.modelId === m.id ? { ...p, price: pricePerM, priceClass: picked, priceClassLabel: PRICE_CLASS_LABEL[picked] } : p));
+  const adjusted = pd.points.map((p) => {
+    if (p.modelId !== m.id) return p;
+    const tp = Math.round((pricePerM / p.tokenEff) * 10000) / 10000;
+    const pc = priceClassOf(tp, pd.refPrice);
+    return { ...p, price: pricePerM, taskPrice: tp, priceClass: pc, priceClassLabel: PRICE_CLASS_LABEL[pc] };
+  });
   const mine = adjusted.find((p) => p.modelId === m.id);
   const priced = adjusted.filter((p) => p.price > 0);
   const { front, bestByClass } = priceFrontierOf(priced, 'price', pd.refPrice);
@@ -53,7 +62,7 @@ function releasePreview(id: string, tier: PriceClass | null): ReleasePreview | n
     internal: m.internal,
     area: m.area,
     currentName: m.name,
-    sizeName: g.content.byId.sizes.get(m.size)?.name ?? m.size,
+    sizeName: sizeProfile(m.size, m.paramsB ?? 0, g.content.byId.sizes).label,
     defaultClass,
     hasLiveProduct: g.state.models.products.some((p) => p.model === m.id),
     aiIndex: mine?.aiIndex ?? 0,
@@ -62,13 +71,18 @@ function releasePreview(id: string, tier: PriceClass | null): ReleasePreview | n
     onPareto: myIdx >= 0 && front.includes(myIdx),
     wonLabel: mine ? wonClassesLabel(mine.id, bestByClass) : '',
     pricePerM,
+    taskPrice: mine?.taskPrice ?? pricePerM,
+    tokenEff: mine?.tokenEff ?? 1,
   };
 }
 
 export function ReleaseBox({ id }: { id: string }) {
   const [pickClass, setPickClass] = useState<PriceClass | null>(null);
+  const [customInput, setCustomInput] = useState('');
   const [draftName, setDraftName] = useState('');
-  const json = useView(() => JSON.stringify(releasePreview(id, pickClass)), [id, pickClass]).value;
+  const parsedCustom = customInput.trim() !== '' ? Number(customInput) : 0;
+  const validCustom = Number.isFinite(parsedCustom) && parsedCustom >= 0.01 && parsedCustom <= 10_000 ? parsedCustom : 0;
+  const json = useView(() => JSON.stringify(releasePreview(id, pickClass, validCustom)), [id, pickClass, validCustom]).value;
   const v = JSON.parse(json) as ReleasePreview | null;
   if (!v) return null;
   const activeClass = pickClass ?? v.defaultClass;
@@ -77,7 +91,8 @@ export function ReleaseBox({ id }: { id: string }) {
   const submit = (e: Event): void => {
     e.preventDefault();
     const trimmed = draftName.trim();
-    if (command('models/release', { id, ...(trimmed ? { name: trimmed } : {}), priceClass: activeClass }).ok) {
+    const payload = validCustom > 0 ? { customPrice: validCustom } : { priceClass: activeClass };
+    if (command('models/release', { id, ...(trimmed ? { name: trimmed } : {}), ...payload }).ok) {
       setDraftName('');
     }
   };
@@ -92,8 +107,8 @@ export function ReleaseBox({ id }: { id: string }) {
       </div>
       <p class={k['muted']}>
         {v.internal
-          ? `Still internal (not on public leaderboards). Pick any name and price class — sell a ${v.sizeName} cheaper to crush Pareto, or price a lucky run higher.`
-          : `Publicly released (${v.sizeName}). Change its listed price class or pull it back to internal.`}
+          ? `Still internal (not on public leaderboards). Pick any name, price class, or custom $/M price.`
+          : `Publicly released (${v.sizeName}). Update its listed price or pull it back to internal.`}
       </p>
       {v.internal && (
         <label class={css['renameField']}>
@@ -111,19 +126,43 @@ export function ReleaseBox({ id }: { id: string }) {
         </label>
       )}
       <div class={css['releaseClasses']}>
-        <span>Price class</span>
+        <span>Price presets</span>
         <fieldset class={k['seg']} aria-label="Release price class" data-testid="release-class">
           {PRICE_CLASSES.map((pc) => (
-            <button key={pc} type="button" aria-pressed={pc === activeClass} onClick={() => setPickClass(pc)}>
+            <button
+              key={pc}
+              type="button"
+              aria-pressed={validCustom === 0 && pc === activeClass}
+              onClick={() => {
+                setCustomInput('');
+                setPickClass(pc);
+              }}
+            >
               {PRICE_CLASS_LABEL[pc]} ({fmt.unit('money', priceForClass(g0.content, v.area, pc))})
             </button>
           ))}
         </fieldset>
       </div>
+      <label class={css['renameField']}>
+        <span>Custom price ($/M tokens)</span>
+        <input
+          class={k['input']}
+          type="number"
+          min="0.01"
+          max="10000"
+          step="any"
+          value={customInput}
+          placeholder={`Preset: ${fmt.unit('money', priceForClass(g0.content, v.area, activeClass))}/M (min $0.01)`}
+          onInput={(e) => setCustomInput(e.currentTarget.value)}
+          data-testid="release-custom-price"
+        />
+      </label>
       <dl class={css['releaseStats']}>
         <div>
-          <dt>Listed price</dt>
-          <dd class={k['num']}>{fmt.unit('money', v.pricePerM)}/M</dd>
+          <dt>Listed / task price</dt>
+          <dd class={k['num']}>
+            {fmt.unit('money', v.pricePerM)}/M{v.tokenEff !== 1 ? ` · ${fmt.unit('money', v.taskPrice)}/task` : ''}
+          </dd>
         </div>
         <div>
           <dt>AI Index</dt>
@@ -138,7 +177,7 @@ export function ReleaseBox({ id }: { id: string }) {
       </dl>
       <div class={css['releaseActions']}>
         <button type="submit" class={`${k['btn']} ${k['primary']}`} data-testid="release-model">
-          {v.internal ? 'Release model' : 'Update price class'}
+          {v.internal ? 'Release model' : 'Update price'}
         </button>
         {!v.internal && !v.hasLiveProduct && (
           <button type="button" class={`${k['btn']} ${k['small']}`} onClick={() => command('models/unrelease', { id })} data-testid="unrelease-model">

@@ -184,6 +184,15 @@ export const researchTracks: ResearchTrackDef[] = [
     summary: 'Cut serving cost per token for cheaper, faster models on the Pareto frontier (−8 % per level).',
   },
   {
+    id: 'token_craft',
+    name: 'Token efficiency',
+    unlock: 'research_hub',
+    baseCost: 220,
+    costGrowth: 1.65,
+    mods: [mul('token.eff', 1.1)],
+    summary: 'Train more concise models that solve tasks in fewer tokens (+10 % token efficiency per level, cutting effective price per task and serving compute).',
+  },
+  {
     id: 'rl_craft',
     name: 'Post-training & RL',
     unlock: 'rlhf',
@@ -245,6 +254,7 @@ export const researchStats: StatDef[] = [
   mult('rl.hackMult', 'Reward hacking ×', 'Scales how much RL gain is reward hacking.'),
   mult('incident.mult', 'Incident risk ×', 'Scales the chance of a safety incident.'),
   mult('serve.eff', 'Serving cost ×', 'Compute per token served. Lower is cheaper.'),
+  mult('token.eff', 'Token efficiency ×', 'Tasks solved per token. Higher cuts effective price per task and serving compute.'),
   { id: 'security', name: 'Security', base: 0, unit: 'pct', min: 0, max: 1, description: 'Cuts the chance that model weights leak.' },
   { id: 'research.access', name: 'Engineer access', base: 0, unit: 'pct', min: 0, max: 1, description: 'Share of engineers using the best internal model.' },
   { id: 'serve.internal', name: 'Internal model use', base: 0, unit: 'flopsRate', min: 0, description: 'Serving compute staff use through engineer access.' },

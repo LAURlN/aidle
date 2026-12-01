@@ -5,6 +5,7 @@
  */
 import type { Content } from '#engine/core/content.ts';
 import type { AreaId } from '#engine/core/types.ts';
+import { sizeProfile } from './params.ts';
 import type { ModelEntry, ModelsState } from './state.ts';
 
 export type PriceClass = 'economy' | 'budget' | 'standard' | 'flagship';
@@ -37,7 +38,7 @@ export function priceForClass(content: Content, area: string, tier: PriceClass):
  */
 export function effectiveModelPrice(
   content: Content,
-  m: Pick<ModelEntry, 'id' | 'area' | 'size' | 'focus' | 'releasePrice'>,
+  m: Pick<ModelEntry, 'id' | 'area' | 'size' | 'focus' | 'releasePrice'> & { paramsB?: number },
   s: Pick<ModelsState, 'products' | 'flows'>,
   serveEff = 1,
 ): { price: number; estimated: boolean } {
@@ -45,7 +46,7 @@ export function effectiveModelPrice(
   const liveFlow = liveProd ? s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
   if (liveFlow) return { price: liveFlow.price, estimated: false };
   if (m.releasePrice > 0) return { price: m.releasePrice, estimated: false };
-  return { price: estimatedModelPrice(content, m.area, m.size, m.focus, serveEff), estimated: true };
+  return { price: estimatedModelPrice(content, m.area, m.size, m.focus, serveEff, m.paramsB ?? 0), estimated: true };
 }
 
 /** Upper price ceiling (× area refPrice) for each cumulative budget tier. */
@@ -115,9 +116,10 @@ export function estimatedModelPrice(
   size: string,
   focus: Readonly<Record<string, number>>,
   serveEff = 1,
+  paramsB = 0,
 ): number {
   const ref = areaRefPrice(content, area);
-  const serveCost = content.byId.sizes.get(size)?.serveCost ?? 1;
+  const serveCost = sizeProfile(size, paramsB, content.byId.sizes).serveCost;
   const speedShare = Math.min(1, Math.max(0, focus['speed'] ?? 0));
   const speedFactor = 1 - 0.5 * speedShare;
   const eff = Math.max(0.05, Number.isFinite(serveEff) ? serveEff : 1);

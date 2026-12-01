@@ -22,7 +22,8 @@ import type { Modifier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { yearAtDay } from '#engine/core/calendar.ts';
 import { benchCap, launchScore } from './formula.ts';
-import { emptyMarket, formOpen, marketFlows, type MarketEnv, type MarketFlows, type ProductFlow } from './market.ts';
+import { emptyMarket, formOpen, formPref, marketFlows, type MarketEnv, type MarketFlows, type ProductFlow } from './market.ts';
+import { priceClassOf } from './pricing.ts';
 import { pushReport } from './reports.ts';
 import { RIVAL_REQ } from './rivals.ts';
 import { PRODUCT, type ModelsState, type Product } from './state.ts';
@@ -33,6 +34,7 @@ type View = Pick<Ctx, 'state' | 'content' | 'stat' | 'check' | 'slice'>;
 export const MARKET_READS = {
   serve: 'split.alloc.serve',
   serveEff: 'serve.eff',
+  tokenEff: 'token.eff',
   hardware: 'cost.hardware',
   facilities: 'cost.facilities',
   flops: 'compute.flops',
@@ -49,6 +51,8 @@ export interface LaunchDraft {
   /** Model id (ignored for a licence). */
   model?: string;
   price?: string;
+  /** Optional custom price per M tokens (0 / omitted = use `price` band). */
+  customPrice?: number;
   personality?: string;
   announce?: string;
   name?: string;
@@ -89,6 +93,7 @@ export function marketEnv(v: View, t: MarketDef): MarketEnv {
     internal: Math.max(0, v.slice.flows.internal ?? 0),
     staff: Math.max(0, read(v, t.polish.staffStat, 0)),
     serveEff: Math.max(1e-9, read(v, MARKET_READS.serveEff, 1)),
+    tokenEff: Math.max(0.5, read(v, MARKET_READS.tokenEff, 1)),
     costPerFlops: flops > 0 ? upkeep / flops : 0,
     safety: read(v, MARKET_READS.safety, 0),
     incidentMult: Math.max(0, read(v, MARKET_READS.incidentMult, 1)),
@@ -124,7 +129,14 @@ export function draftProduct(v: View, t: MarketDef, d: LaunchDraft): Product | s
   const area = formArea(c, form);
   if (!area) return 'That form sells nowhere'; // [NEON]
   const day = v.state.time.day;
-  const price = form.licence ? undefined : opt(c, d.price ?? 'standard', 'price');
+  const hasCustom = !form.licence && d.customPrice !== undefined && Number.isFinite(d.customPrice) && d.customPrice > 0;
+  if (!form.licence && d.customPrice !== undefined && d.customPrice !== 0 && !(d.customPrice >= 0.01 && d.customPrice <= 10_000)) {
+    return 'Custom price must be between $0.01 and $10,000 per M tokens';
+  }
+  const customPrice = hasCustom ? Math.round(d.customPrice! * 10000) / 10000 : 0;
+  const pc = hasCustom ? priceClassOf(customPrice, formPref(c, form)) : undefined;
+  const priceBandId = pc ? (pc === 'flagship' ? 'premium' : pc) : (d.price ?? 'standard');
+  const price = form.licence ? undefined : opt(c, priceBandId, 'price');
   const announce = form.licence ? undefined : opt(c, d.announce ?? 'quiet', 'announce');
   const personality = form.personality ? firstOf(c, 'personality', d.personality ?? 'balanced') : undefined;
   if (!form.licence && (!price || !announce)) return 'Pick a price and an announcement'; // [NEON]
@@ -149,9 +161,10 @@ export function draftProduct(v: View, t: MarketDef, d: LaunchDraft): Product | s
   if (name.length > 40) return 'Names are 1–40 characters'; // [NEON]
   const m = s.list.find((x) => x.id === model);
   const bar = s.flows.bar[area] ?? 0;
-  const score = m ? Math.min(10, Math.max(1, launchScore(benchCap(m), bar) + (price?.score ?? 0))) : 0;
+  const priceScore = hasCustom ? Math.max(-1, Math.min(1, -0.5 * Math.log10(Math.max(0.01, customPrice) / Math.max(0.01, formPref(c, form))))) : (price?.score ?? 0);
+  const score = m ? Math.min(10, Math.max(1, launchScore(benchCap(m), bar) + priceScore)) : 0;
   const bonus = m ? t.launch.perScore * (score - t.launch.pivot) * (announce?.bonus ?? 1) : 0;
-  return { ...PRODUCT, id: '', name, model, area: area as Product['area'], form: form.id, price: price?.id ?? '', personality: personality?.id ?? '', announce: announce?.id ?? '', day, score, bonus };
+  return { ...PRODUCT, id: '', name, model, area: area as Product['area'], form: form.id, price: price?.id ?? '', customPrice, personality: personality?.id ?? '', announce: announce?.id ?? '', day, score, bonus };
 }
 
 export interface LaunchPreview {
@@ -224,11 +237,23 @@ function launch(ctx: Ctx, d: LaunchDraft): CommandResult {
   return ok;
 }
 
-function reprice(ctx: Ctx, p: { id: string; price: string }): CommandResult {
+function reprice(ctx: Ctx, p: { id: string; price?: string; customPrice?: number }): CommandResult {
   const prod = ctx.slice.products.find((x) => x.id === p.id);
   if (!prod || prod.price === '') return fail('Unknown product'); // [NEON]
-  if (!opt(ctx.content, p.price, 'price')) return fail('Unknown price band'); // [NEON]
+  if (p.customPrice !== undefined && p.customPrice > 0) {
+    if (!(Number.isFinite(p.customPrice) && p.customPrice >= 0.01 && p.customPrice <= 10_000)) {
+      return fail('Custom price must be between $0.01 and $10,000 per M tokens');
+    }
+    const form = opt(ctx.content, prod.form, 'form');
+    prod.customPrice = Math.round(p.customPrice * 10000) / 10000;
+    const pc = form ? priceClassOf(prod.customPrice, formPref(ctx.content, form)) : undefined;
+    prod.price = pc ? (pc === 'flagship' ? 'premium' : pc) : prod.price;
+    ctx.markDirty();
+    return ok;
+  }
+  if (!p.price || !opt(ctx.content, p.price, 'price')) return fail('Unknown price band'); // [NEON]
   prod.price = p.price;
+  prod.customPrice = 0;
   ctx.markDirty();
   return ok;
 }

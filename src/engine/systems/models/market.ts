@@ -24,6 +24,7 @@ import type { AreaId, Cond } from '#engine/core/types.ts';
 import { modelContender, rivalContender, rivalFocus, tokensPerSec, type Contender } from './bench.ts';
 import { benchCap, realCap, SEC_PER_DAY } from './formula.ts';
 import { computeSegmentDynamics, type DynamicSeller } from './market-dynamics.ts';
+import { modelTokenEfficiency, sizeProfile } from './params.ts';
 import { isRivalInactive } from './rival-sim.ts';
 import { playerBest, rivalBest, worldStandard } from './rivals.ts';
 import { emptyMarket, type MarketFlows, type ModelEntry, type ModelsState, type Product, type ProductFlow, type RivalModel, type SegFlow } from './state.ts';
@@ -56,6 +57,8 @@ export interface MarketEnv {
   internal: number;
   staff: number;
   serveEff: number;
+  /** Lab token efficiency multiplier (`token.eff`, default 1): higher = fewer tokens/task → lower effective price/task & serving FLOPs. */
+  tokenEff?: number;
   /** Hardware and facility cost per achieved FLOP/s per year. */
   costPerFlops: number;
   safety: number;
@@ -154,11 +157,13 @@ export function formPref(content: Content, form: LaunchOptionDef): number {
   return (first ? content.byId.segments.get(first)?.pref : undefined) ?? 1;
 }
 
-/** A product's price per million tokens. */
-export function productPrice(content: Content, p: Pick<Product, 'form' | 'price'>): number {
+/** A product's price per million tokens (custom price when > 0, else preset price band × form refPrice). */
+export function productPrice(content: Content, p: Pick<Product, 'form' | 'price'> & { customPrice?: number }): number {
   const form = opt(content, p.form);
   if (!form) return 0;
-  return form.licence ? formPref(content, form) : (opt(content, p.price)?.mult ?? 1) * formPref(content, form);
+  if (form.licence) return formPref(content, form);
+  if (p.customPrice && p.customPrice > 0) return p.customPrice;
+  return (opt(content, p.price)?.mult ?? 1) * formPref(content, form);
 }
 
 /** Product hype: lab hype + the launch bonus, halving every `halfLifeDays`. */
@@ -228,9 +233,16 @@ export function marketFlows(env: MarketEnv, products: readonly Product[]): Marke
   const forms = products.map((p) => opt(content, p.form));
   const live = products.filter((_, i) => models[i] && forms[i] && !forms[i]?.licence).length;
   const polish = live > 0 ? -t.polish.penalty * (1 - Math.min(1, env.staff / (t.polish.perProduct * live))) : 0;
+  const labTokenEff = Math.max(0.5, env.tokenEff ?? 1);
+  const tokEffs = products.map((_, i) => {
+    const m = models[i];
+    return m && !forms[i]?.licence ? modelTokenEfficiency(m.size, m.paramsB ?? 0, m.focus['speed'] ?? 0, labTokenEff, sizes) : 1;
+  });
   const perToken = products.map((_, i) => {
     const m = models[i];
-    return m && !forms[i]?.licence ? flopPerToken(m.base.runC, sizes.get(m.size)?.serveCost ?? 1, m.focus['speed'] ?? 0, env.serveEff) : 0;
+    if (!m || forms[i]?.licence) return 0;
+    const sc = sizeProfile(m.size, m.paramsB ?? 0, sizes).serveCost;
+    return flopPerToken(m.base.runC, sc, m.focus['speed'] ?? 0, env.serveEff) / (tokEffs[i] ?? 1);
   });
   const prices = products.map((p) => productPrice(content, p));
   const hypes = products.map((p) => productHype(env, p));
@@ -252,15 +264,18 @@ export function marketFlows(env: MarketEnv, products: readonly Product[]): Marke
       const pers = form.personality ? opt(content, p.personality) : undefined;
       const extra = (pers?.segFit?.[s.id] ?? 0) + (pers?.utility ?? 0) + (p.penaltyUntil > env.day ? p.penalty : 0) + (form.licence ? 0 : polish);
       const q = realCap(m);
-      const speed = tokensPerSec(speedRef, m.base.runC, sizes.get(m.size)?.serveCost ?? 1, m.focus['speed'] ?? 0, env.serveEff);
+      const sc = sizeProfile(m.size, m.paramsB ?? 0, sizes).serveCost;
+      const speed = tokensPerSec(speedRef, m.base.runC, sc, m.focus['speed'] ?? 0, env.serveEff);
+      const listPrice = prices[i] ?? 0;
+      const taskPrice = listPrice / (tokEffs[i] ?? 1);
       sellers.push({
         p: i,
         lab: '',
         q,
-        price: prices[i] ?? 0,
+        price: listPrice,
         speed,
         contender: modelContender(m, methods),
-        u: baseUtility(env, s, q, prices[i] ?? 0, pref, hypes[i] ?? 0) + fitOf(env, s, form, m.focus, extra),
+        u: baseUtility(env, s, q, taskPrice, pref, hypes[i] ?? 0) + fitOf(env, s, form, m.focus, extra),
       });
     });
     const rivals = rivalSellers(env, s, pref);

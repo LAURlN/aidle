@@ -4,6 +4,7 @@
  * product opens its model; the buttons reprice or take it off the market.
  * [NEON] all copy here is placeholder.
  */
+import { useState } from 'preact/hooks';
 import { select } from '#ui/app/ui-state.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -69,14 +70,22 @@ function Segments({ segments }: { segments: SegmentRowView[] }) {
 
 function Row({ r }: { r: ProductRowView }) {
   const prices = game().content.launchOptions.filter((o) => o.kind === 'price');
+  const [customInput, setCustomInput] = useState(r.customPrice > 0 ? String(r.customPrice) : '');
   const short = r.fill < 0.995;
+  const applyCustom = (e: Event): void => {
+    e.preventDefault();
+    const num = Number(customInput);
+    if (Number.isFinite(num) && num >= 0.01 && num <= 10_000) {
+      command('models/reprice', { id: r.id, customPrice: num });
+    }
+  };
   return (
     <li class={css['row']} data-testid={`product-${r.id}`}>
       <button type="button" class={css['rowMain']} onClick={() => select({ kind: 'model', id: r.modelId })} aria-label={`${r.name}: open its model`}>
         <span class={css['who']}>
           <b>{r.name}</b>
           <small>
-            {r.formName} · review {r.score.toFixed(1)} · {fmt.pct(r.share)} of its market
+            {r.formName} · {fmt.unit('money', r.pricePerM)}/M · review {r.score.toFixed(1)} · {fmt.pct(r.share)} of its market
           </small>
         </span>
         <span class={css['nums']}>
@@ -95,11 +104,36 @@ function Row({ r }: { r: ProductRowView }) {
         <fieldset class={k['seg']}>
           <legend class="sr-only">{`${r.name}: price`}</legend>
           {prices.map((o) => (
-            <button key={o.id} type="button" aria-pressed={o.id === r.price} onClick={() => command('models/reprice', { id: r.id, price: o.id })}>
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={r.customPrice <= 0 && o.id === r.price}
+              onClick={() => {
+                setCustomInput('');
+                command('models/reprice', { id: r.id, price: o.id });
+              }}
+            >
               {o.name}
             </button>
           ))}
         </fieldset>
+        <form class={css['repriceCustom']} onSubmit={applyCustom}>
+          <input
+            class={k['input']}
+            type="number"
+            min="0.01"
+            max="10000"
+            step="any"
+            value={customInput}
+            placeholder="$/M"
+            aria-label={`${r.name}: custom price per M tokens`}
+            onInput={(e) => setCustomInput(e.currentTarget.value)}
+            data-testid={`reprice-custom-${r.id}`}
+          />
+          <button type="submit" class={`${k['btn']} ${k['small']}`}>
+            Set $/M
+          </button>
+        </form>
         <button type="button" class={`${k['btn']} ${k['small']}`} onClick={() => command('models/unlaunch', { id: r.id })}>
           Take off market
         </button>

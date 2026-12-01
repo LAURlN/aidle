@@ -16,7 +16,8 @@ import type { CommandResult, SystemCtx } from '#engine/core/system.ts';
 import type { AreaId } from '#engine/core/types.ts';
 import { benchScore, indexBenches, indexScore, modelContender, rivalContender, tokensPerSec, type Contender } from './bench.ts';
 import { benchCap } from './formula.ts';
-import { areaRefPrice, bestAtOrUnderClasses, effectiveModelPrice, PRICE_CLASSES, PRICE_CLASS_LABEL, priceForClass, type PriceClass } from './pricing.ts';
+import { modelTokenEfficiency, sizeProfile } from './params.ts';
+import { areaRefPrice, bestAtOrUnderClasses, effectiveModelPrice, PRICE_CLASSES, PRICE_CLASS_LABEL, priceClassOf, priceForClass, type PriceClass } from './pricing.ts';
 import { rivalPrice } from './rivals.ts';
 import type { ModelEntry, ModelsState } from './state.ts';
 
@@ -84,6 +85,7 @@ export function modelStandings(
   state: Readonly<CoreState>,
   s: Readonly<ModelsState>,
   serveEff = 1,
+  tokenEff = 1,
 ): Map<string, ModelStanding> {
   const out = new Map<string, ModelStanding>();
   const rt = content.tuning.rivals;
@@ -99,9 +101,10 @@ export function modelStandings(
     const trackBenches = AXES.map((ax) => ({ ...ax, benches: activeForAxes(content, s, a.id, ax.axes) })).filter((x) => x.benches.length > 0);
 
     const playerItems: ScoredItem[] = mine.map((m) => {
-      const sizeDef = content.byId.sizes.get(m.size);
-      const serveCost = sizeDef?.serveCost ?? 1;
+      const serveCost = sizeProfile(m.size, m.paramsB ?? 0, content.byId.sizes).serveCost;
       const { price } = effectiveModelPrice(content, m, s, serveEff);
+      const tokEff = modelTokenEfficiency(m.size, m.paramsB ?? 0, m.focus['speed'] ?? 0, tokenEff, content.byId.sizes);
+      const taskPrice = price / tokEff;
       const contender = modelContender(m, methods);
       const aiIndex = rt && totalBenches.length > 0 ? indexScore(rt, totalBenches, contender) : benchCap(m);
       const tracks: Record<string, number> = {};
@@ -112,7 +115,7 @@ export function modelStandings(
         you: true,
         aiIndex,
         bench: benchCap(m),
-        price,
+        price: taskPrice,
         serveCost,
         speed: tokensPerSec(1, m.base.runC, serveCost, m.focus['speed'] ?? 0, serveEff),
         tracks,
@@ -228,7 +231,8 @@ export function modelStandings(
 /** Retires all live models strictly outclassed by another live model in your lab (skipping live products/queued jobs). */
 export function retireOutclassedModels(ctx: SystemCtx<ModelsState>, area?: AreaId): ModelEntry[] {
   const serveEff = ctx.content.byId.stats.has('serve.eff') ? ctx.stat('serve.eff') || 1 : 1;
-  const standings = modelStandings(ctx.content, ctx.state, ctx.slice, serveEff);
+  const tokenEff = ctx.content.byId.stats.has('token.eff') ? ctx.stat('token.eff') || 1 : 1;
+  const standings = modelStandings(ctx.content, ctx.state, ctx.slice, serveEff, tokenEff);
   const retired: ModelEntry[] = [];
   for (const m of ctx.slice.list) {
     if (m.retired || (area && m.area !== area)) continue;
@@ -281,8 +285,8 @@ export const standingCommands = {
     return { ok: true };
   },
 
-  /** Release an internal model (or update a released model's public name & price class). */
-  release(ctx: SystemCtx<ModelsState>, p: { id: string; name?: string; priceClass?: PriceClass }): CommandResult {
+  /** Release an internal model (or update a released model's public name, price class, or custom $/M price). */
+  release(ctx: SystemCtx<ModelsState>, p: { id: string; name?: string; priceClass?: PriceClass; customPrice?: number }): CommandResult {
     const m = ctx.slice.list.find((x) => x.id === p.id);
     if (!m || m.retired) return { ok: false, reason: 'Unknown model' };
     if (p.name !== undefined) {
@@ -290,7 +294,13 @@ export const standingCommands = {
       if (next.length === 0 || next.length > 40) return { ok: false, reason: 'Names are 1–40 characters' };
       m.name = next;
     }
-    if (p.priceClass !== undefined) {
+    if (p.customPrice !== undefined && p.customPrice > 0) {
+      if (!(Number.isFinite(p.customPrice) && p.customPrice >= 0.01 && p.customPrice <= 10_000)) {
+        return { ok: false, reason: 'Custom price must be between $0.01 and $10,000 per M tokens' };
+      }
+      m.releasePrice = Math.round(p.customPrice * 10000) / 10000;
+      m.releasePriceClass = priceClassOf(m.releasePrice, areaRefPrice(ctx.content, m.area));
+    } else if (p.priceClass !== undefined) {
       if (!PRICE_CLASSES.includes(p.priceClass)) return { ok: false, reason: 'Unknown price class' };
       m.releasePriceClass = p.priceClass;
       m.releasePrice = priceForClass(ctx.content, m.area, p.priceClass);
@@ -300,7 +310,7 @@ export const standingCommands = {
     m.internalReminded = 0;
     if (ctx.slice.pendingReview === p.id) ctx.slice.pendingReview = '';
     if (wasInternal) {
-      const tier = m.releasePriceClass ? ` in ${PRICE_CLASS_LABEL[m.releasePriceClass as PriceClass]} class` : '';
+      const tier = m.releasePrice > 0 ? ` at $${m.releasePrice}/M` : m.releasePriceClass ? ` in ${PRICE_CLASS_LABEL[m.releasePriceClass as PriceClass]} class` : '';
       ctx.log(`Released ${m.name}${tier}.`);
     }
     ctx.markDirty();

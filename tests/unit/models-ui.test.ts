@@ -89,7 +89,7 @@ describe('hidden ceilings & pre-RL UI', () => {
     const g = freshLab(['research_hub']);
     g.state.research.trackXp['vision_craft'] = 200;
     const focus = researchFocusView(g);
-    expect(focus.tracks.map((t) => t.id)).toEqual(['vision_craft', 'systems_ops', 'research_craft']);
+    expect(focus.tracks.map((t) => t.id)).toEqual(['vision_craft', 'systems_ops', 'research_craft', 'token_craft']);
     expect(focus.locked.map((t) => t.id)).toContain('text_craft');
     expect(focus.tracks[0]!.level).toBe(1);
     expect(focus.tracks[0]!.bonus).toContain('Vision algorithms');
@@ -166,6 +166,7 @@ describe('hidden ceilings & pre-RL UI', () => {
       area: 'text',
       form: 'api',
       price: 'standard',
+      customPrice: 0,
       personality: '',
       announce: 'quiet',
       day: 0,
@@ -206,7 +207,7 @@ describe('hidden ceilings & pre-RL UI', () => {
 
   it('forecasts the exact same Artificial Intelligence Index that appears on model cards, reports, and Frontier', () => {
     const g = freshLab(['text_area', 'sizes_focus']);
-    const cfg = { area: 'vision', size: 'pro', focus: { speed: 2, reasoning: 2, creative: 1 }, days: 7, yolo: false };
+    const cfg = { area: 'vision', size: 'pro', paramsB: 0, focus: { speed: 2, reasoning: 2, creative: 1 }, days: 7, yolo: false };
     const [forecastText] = pretrainPreview(g, cfg);
     const likelyMatch = forecastText?.match(/likely\s+([0-9.]+)/);
     expect(likelyMatch).not.toBeNull();
@@ -259,5 +260,66 @@ describe('hidden ceilings & pre-RL UI', () => {
     expect(g.dispatch('models/release', { id: m.id, priceClass: 'budget' })).toEqual({ ok: true });
     expect(m.internal).toBe(false);
     expect(portfolioView(g).unreleased).toHaveLength(0);
+  });
+
+  it('supports continuous custom parameter counts (tiny models are awful, huge models scale up time & serve cost, capped at 2T)', () => {
+    const g = freshLab(['text_area', 'models_tab', 'run_lengths']);
+    // Tiny 10M model (0.01B): fast training, tiny serve cost, terrible AI Index.
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 14, paramsB: 0.01 }).ok).toBe(true);
+    const tinyJob = g.state.models.queue.at(-1)!;
+    expect(tinyJob.paramsB).toBeCloseTo(0.01, 4);
+    expect(tinyJob.days).toBeLessThan(14);
+    tinyJob.noise = 0;
+    g.advance(days(tinyJob.days) + 1);
+    const tiny = g.state.models.list.at(-1)!;
+    expect(tiny.paramsB).toBeCloseTo(0.01, 4);
+
+    // Huge 5000B request gets clamped to MAX_PARAMS_B (2000B = 2T) and scales up training time.
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 14, paramsB: 5000 }).ok).toBe(true);
+    const hugeJob = g.state.models.queue.at(-1)!;
+    expect(hugeJob.paramsB).toBe(2000);
+    expect(hugeJob.days).toBeGreaterThan(14);
+    hugeJob.noise = 0;
+    g.advance(days(hugeJob.days) + 1);
+    const huge = g.state.models.list.at(-1)!;
+
+    const pts = frontierPriceData(g, 'vision').points;
+    const tinyPt = pts.find((p) => p.modelId === tiny.id)!;
+    const hugePt = pts.find((p) => p.modelId === huge.id)!;
+    expect(tinyPt.size).toBe('10M');
+    expect(hugePt.size).toBe('2T');
+    expect(tinyPt.aiIndex).toBeLessThan(10);
+    expect(hugePt.aiIndex).toBeGreaterThan(tinyPt.aiIndex + 25);
+    expect(hugePt.serveCost).toBeGreaterThan(tinyPt.serveCost * 10);
+    expect(tinyPt.tps).toBeGreaterThan(hugePt.tps);
+  });
+
+  it('supports free custom $/M pricing on release, launch, and reprice, plus token efficiency lowering task price', () => {
+    const g = freshLab(['text_area', 'sizes_focus', 'launch_table', 'research_hub']);
+    g.dispatch('models/register', { name: 'Alpha', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 23.5 });
+    const m = g.state.models.list.at(-1)!;
+    // Release at $0.05/M (below Economy preset)
+    expect(g.dispatch('models/release', { id: m.id, customPrice: 0.05 })).toEqual({ ok: true });
+    expect(m.releasePrice).toBeCloseTo(0.05, 4);
+    expect(m.internal).toBe(false);
+
+    // Launch product with free custom $/M price ($0.02/M), then reprice to $150/M (premium band).
+    expect(g.dispatch('models/launch', { form: 'api', model: m.id, customPrice: 0.02, announce: 'quiet' })).toEqual({ ok: true });
+    const prod = g.state.models.products.at(-1)!;
+    expect(prod.customPrice).toBeCloseTo(0.02, 4);
+    expect(g.dispatch('models/reprice', { id: prod.id, customPrice: 150 })).toEqual({ ok: true });
+    expect(prod.customPrice).toBeCloseTo(150, 4);
+    expect(prod.price).toBe('premium');
+
+    // Token efficiency reduces effective task price on Frontier.
+    g.advance(1);
+    const before = frontierPriceData(g, 'text').points.find((p) => p.modelId === m.id)!;
+    expect(before.price).toBeCloseTo(150, 2);
+    g.state.research.trackXp['token_craft'] = 5000;
+    expect(g.dispatch('research/setTrackAlloc', { track: 'token_craft', share: 1 })).toEqual({ ok: true });
+    g.advance(1);
+    const after = frontierPriceData(g, 'text').points.find((p) => p.modelId === m.id)!;
+    expect(after.tokenEff).toBeGreaterThan(before.tokenEff);
+    expect(after.taskPrice).toBeLessThan(before.taskPrice);
   });
 });

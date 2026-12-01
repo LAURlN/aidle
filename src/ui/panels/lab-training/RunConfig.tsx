@@ -13,6 +13,7 @@ import type { Game } from '#engine/game.ts';
 import { capToAiIndex } from '#engine/systems/models/bench.ts';
 import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, normaliseFocus, pretrainBand, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
 import { defaultModelName, MAX_MODEL_NAME, nextModelNumber, openAreas, openLengths, type QueueRun } from '#engine/systems/models/index.ts';
+import { clampParamsB, formatParamsB, MAX_PARAMS_B, MIN_PARAMS_B, modelTokenEfficiency, PRESET_PARAMS_B, sizeProfile } from '#engine/systems/models/params.ts';
 import { areaRefPrice, estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
 import { command } from '#ui/bridge/command.ts';
@@ -29,6 +30,7 @@ type RunKind = 'pretrain' | 'rl' | 'distill';
 interface Cfg {
   area: string;
   size: string;
+  paramsB: number;
   focus: Record<string, number>;
   days: number;
   yolo: boolean;
@@ -36,18 +38,19 @@ interface Cfg {
 
 const rangeAi = (lo: number, mid: number, hi: number): string => `${lo.toFixed(1)}–${hi.toFixed(1)}, likely ${mid.toFixed(1)}`;
 
-/** [forecast AI Index range, data text, data short (0/1), ETA, bar text, compute text, est. price text, serve cost text]. */
+/** [forecast AI Index range, data text, data short (0/1), ETA, bar text, compute text, est. price text, serve/tok eff text]. */
 export function pretrainPreview(g: Game, cfg: Cfg): string[] {
   const t = g.content.tuning.models;
   if (!t) return [];
   const area = g.content.byId.areas.get(cfg.area);
   const tc = trainCompute({ stat: (s) => g.stat(s), state: g.state, content: g.content }, t);
   const rate = ratePerJob(tc, 1);
-  const F = rate * cfg.days * SEC_PER_DAY;
+  const sp = sizeProfile(cfg.size, cfg.paramsB, g.content.byId.sizes);
+  const effDays = Math.max(1, Math.round(cfg.days * sp.timeMult));
+  const F = rate * effDays * SEC_PER_DAY;
   const algo = g.stat(`algo.eff.${cfg.area}`) || 1;
   const quality = area?.data ? g.stat('data.quality') || 1 : 1;
-  const size = g.content.byId.sizes.get(cfg.size);
-  const need = area?.data ? dataNeed(t, F, size?.dataMult ?? 1) : 0;
+  const need = area?.data ? dataNeed(t, F, sp.dataMult) : 0;
   const fresh = g.state.resources[t.freshData] ?? 0;
   const reused = g.state.resources[t.reusedData] ?? 0;
   const have = dataHave(t, fresh, reused);
@@ -55,11 +58,11 @@ export function pretrainPreview(g: Game, cfg: Cfg): string[] {
   const band = pretrainBand(t, cfg.yolo);
   // The job starts after whatever is queued ahead of it.
   const wait = g.state.models.queue.reduce((d, j) => d + Math.max(0, j.startDay >= 0 ? j.endDay - g.state.time.day : j.days), 0);
-  const endDay = g.state.time.day + wait + cfg.days;
-  const sec = simSecForDays(wait + cfg.days, g.state.time.era, g.content.pacing.calendar) / g.state.clock.speed;
+  const endDay = g.state.time.day + wait + effDays;
+  const sec = simSecForDays(wait + effDays, g.state.time.era, g.content.pacing.calendar) / g.state.clock.speed;
   const w = g.content.byId.worldStandard.get(cfg.area);
   const bar = w ? worldAt(w.points, yearAtDay(endDay, g.content.pacing.calendar)) : 0;
-  const cap = baseCapability(c, cfg.size, g.content.byId.sizes);
+  const cap = baseCapability(c, cfg.size, g.content.byId.sizes, cfg.paramsB);
   const focusOpen = isUnlocked(g.state, t.gates.focus ?? t.gates.sizesFocus);
   const normFocus = focusOpen ? (normaliseFocus(cfg.focus) ?? undefined) : undefined;
   const areaId = cfg.area as AreaId;
@@ -68,18 +71,20 @@ export function pretrainPreview(g: Game, cfg: Cfg): string[] {
   const hiIdx = capToAiIndex(g.content, g.state.models.bench, areaId, cap + band.high, normFocus);
   const barIdx = bar > 0 ? capToAiIndex(g.content, g.state.models.bench, areaId, bar) : 0;
   const refPrice = areaRefPrice(g.content, cfg.area);
-  const estPrice = estimatedModelPrice(g.content, cfg.area, cfg.size, cfg.focus, g.stat('serve.eff') || 1);
-  const tier = PRICE_CLASS_LABEL[priceClassOf(estPrice, refPrice)];
-  const serveCost = size?.serveCost ?? 1;
+  const estPrice = estimatedModelPrice(g.content, cfg.area, cfg.size, cfg.focus, g.stat('serve.eff') || 1, cfg.paramsB);
+  const tokEff = modelTokenEfficiency(cfg.size, cfg.paramsB, normFocus?.['speed'] ?? 0, g.stat('token.eff') || 1, g.content.byId.sizes);
+  const taskPrice = estPrice / tokEff;
+  const tier = PRICE_CLASS_LABEL[priceClassOf(taskPrice, refPrice)];
+  const etaText = effDays !== cfg.days ? `${fmt.duration(Math.ceil(sec))} (${effDays} d)` : fmt.duration(Math.ceil(sec));
   return [
     F > 0 ? rangeAi(loIdx, midIdx, hiIdx) : '—',
     area?.data ? `${fmt.unit('tokens', have)} of ${fmt.unit('tokens', need)}` : 'public sets',
     need > have ? '1' : '',
-    fmt.duration(Math.ceil(sec)),
+    etaText,
     bar > 0 ? `${fmt.ai(barIdx)} (${fmt.aiDelta(midIdx - barIdx)})` : '—',
     fmt.unit('flopsRate', rate),
-    `~${fmt.unit('money', estPrice)}/M · ${tier}`,
-    `${fmt.mult(serveCost)} FLOP/tok`,
+    `~${fmt.unit('money', taskPrice)}/task · ${tier}`,
+    `${fmt.mult(sp.serveCost)} serve · ${fmt.mult(tokEff)} tok eff`,
   ];
 }
 
@@ -121,7 +126,8 @@ export function RunConfig() {
   const lengths = rest.slice(bar + 1).map(Number);
 
   const [kind, setKind] = useState<RunKind>('pretrain');
-  const [cfg, setCfg] = useState<Cfg>(() => ({ area: 'vision', size: 'pro', focus: defaultFocusForArea('vision', g0.content), days: 7, yolo: false }));
+  const [cfg, setCfg] = useState<Cfg>(() => ({ area: 'vision', size: 'pro', paramsB: 0, focus: defaultFocusForArea('vision', g0.content), days: 7, yolo: false }));
+  const [paramsInput, setParamsInput] = useState('');
   const [name, setName] = useState('');
 
   const availableKinds: { id: RunKind; name: string }[] = [{ id: 'pretrain', name: 'Pre-train' }];
@@ -131,7 +137,7 @@ export function RunConfig() {
 
   const area = areas.includes(cfg.area) ? cfg.area : (areas[0] ?? 'vision');
   const days = lengths.includes(cfg.days) ? cfg.days : (lengths[0] ?? 7);
-  const live: Cfg = { ...cfg, area, days, size: free ? cfg.size : 'pro' };
+  const live: Cfg = { ...cfg, area, days, size: free ? cfg.size : 'pro', paramsB: free ? cfg.paramsB : 0 };
   const [aiForecast, data, short, eta, barText, rate, estPriceText, serveCostText] = useView((g) => pretrainPreview(g, live), [JSON.stringify(live)], shallowEq).value;
   const fallback = useView((g) => defaultModelName(g.content.byId.areas.get(area)?.name ?? area, nextModelNumber(g.state.models, area)), [area]).value;
   if (!t) return null;
@@ -147,6 +153,7 @@ export function RunConfig() {
       yolo: live.yolo,
       ...(name.trim() ? { name: name.trim() } : {}),
       ...(free ? { size: live.size as SizeTier } : {}),
+      ...(free && live.paramsB > 0 ? { paramsB: live.paramsB } : {}),
       ...(focusOpen ? { focus: live.focus } : {}),
     };
     if (command('models/queueRun', p).ok) setName('');
@@ -204,13 +211,42 @@ export function RunConfig() {
               )}
             </div>
             {free && (
-              <Seg
-                label="Size"
-                options={g0.content.sizes.map((s) => ({ id: s.id as string, name: `${s.name} (${fmt.mult(s.serveCost)})` }))}
-                value={live.size}
-                onPick={(s) => set({ size: s })}
-                testId="run-size"
-              />
+              <>
+                <Seg
+                  label="Size"
+                  options={g0.content.sizes.map((s) => ({ id: s.id as string, name: `${s.name} ${formatParamsB(PRESET_PARAMS_B[s.id] ?? 70)}` }))}
+                  value={live.paramsB > 0 ? '' : live.size}
+                  onPick={(s) => {
+                    setParamsInput('');
+                    set({ size: s, paramsB: 0 });
+                  }}
+                  testId="run-size"
+                />
+                <label class={css['field']}>
+                  <span class={css['fieldLabel']}>Params (B)</span>
+                  <input
+                    class={`${k['input']} ${css['paramInput']}`}
+                    type="number"
+                    min={MIN_PARAMS_B}
+                    max={MAX_PARAMS_B}
+                    step="any"
+                    value={paramsInput}
+                    placeholder={`Preset (${formatParamsB(PRESET_PARAMS_B[live.size as SizeTier] ?? 70)})`}
+                    onInput={(e) => {
+                      const raw = e.currentTarget.value;
+                      setParamsInput(raw);
+                      const num = Number(raw);
+                      set({ paramsB: raw.trim() !== '' && num > 0 ? clampParamsB(num) : 0 });
+                    }}
+                    data-testid="run-params"
+                  />
+                  <span class={k['muted']}>
+                    {live.paramsB > 0
+                      ? `${formatParamsB(live.paramsB)} · ${fmt.mult(sizeProfile(live.size, live.paramsB, g0.content.byId.sizes).timeMult)} time (max 2T)`
+                      : 'Optional custom count (0.001B = 1M up to 2000B = 2T)'}
+                  </span>
+                </label>
+              </>
             )}
             <Seg label="Length" options={lengths.map((d) => ({ id: d, name: `${d} d` }))} value={days} onPick={(d) => set({ days: d })} />
             {focusOpen && <FocusPicker area={area} content={g0.content} focus={live.focus} onChange={(nextFocus) => set({ focus: nextFocus })} />}
@@ -241,11 +277,11 @@ export function RunConfig() {
                 <dd class={k['num']}>{rate}</dd>
               </div>
               <div>
-                <dt>Est. price</dt>
+                <dt>Est. task price</dt>
                 <dd class={k['num']}>{estPriceText}</dd>
               </div>
               <div>
-                <dt>Serve cost</dt>
+                <dt>Serve / Tok eff</dt>
                 <dd class={k['num']}>{serveCostText}</dd>
               </div>
               <div>

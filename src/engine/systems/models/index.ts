@@ -9,6 +9,7 @@ import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/s
 import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, sampleDistillNoise, sampleHeadroomMult, samplePretrainNoise, sampleRlMult, SEC_PER_DAY, smallerThan } from './formula.ts';
+import { clampParamsB, nearestSizeTier, sizeProfile } from './params.ts';
 import { marketChanged, marketMods, marketTick, productCommands } from './products.ts';
 import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, repairModels, running, trainCompute, trainDemand } from './training.ts';
 import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick, seedRivalHistory } from './rivals.ts';
@@ -22,7 +23,7 @@ export type { BaseRun, Job, ModelEntry, ModelsState, Product, Report, RivalHisto
 type Ctx = SystemCtx<ModelsState>;
 
 export type QueueRun =
-  | { kind: 'pretrain'; area: AreaId; days: number; size?: SizeTier; focus?: Record<Id, number>; yolo?: boolean; name?: string }
+  | { kind: 'pretrain'; area: AreaId; days: number; size?: SizeTier; paramsB?: number; focus?: Record<Id, number>; yolo?: boolean; name?: string }
   | { kind: 'rl'; model: string; method: RlMethod; intensity: Id }
   | { kind: 'distill'; teacher: string; size: SizeTier; name?: string }
   | { kind: 'synth'; teacher: string; tokens: number };
@@ -94,7 +95,8 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     if (!openLengths(ctx, t).includes(p.days)) return 'That run length is not available';
     const sizesOpen = isUnlocked(ctx.state, t.gates.sizesFocus);
     const focusOpen = isUnlocked(ctx.state, t.gates.focus ?? t.gates.sizesFocus);
-    const size = sizesOpen ? (p.size ?? 'pro') : 'pro';
+    const customParams = sizesOpen ? clampParamsB(p.paramsB) : 0;
+    const size = customParams > 0 ? nearestSizeTier(customParams) : sizesOpen ? (p.size ?? 'pro') : 'pro';
     if (!oneOf(SIZE_TIERS, size) || !ctx.content.byId.sizes.has(size)) return `Unknown size ${size}`;
     if (p.focus && Object.keys(p.focus).some((f) => !ctx.content.byId.focus.has(f))) return 'Unknown focus axis';
     const focus = focusOpen && p.focus ? normaliseFocus(p.focus) : evenFocus(ctx.content);
@@ -103,7 +105,8 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     if ((p.name?.trim().length ?? 0) > MAX_MODEL_NAME) return `Names are 1–${MAX_MODEL_NAME} characters`;
     const name = p.name?.trim() || defaultModelName(area.name, n);
     const yolo = p.yolo === true;
-    return newJob(ctx, { kind: 'pretrain', name, area: p.area, size, focus, days: p.days, yolo, noise: samplePretrainNoise(ctx.rng, t, yolo), headroomMult: sampleHeadroomMult(ctx.rng, t) });
+    const effDays = customParams > 0 ? Math.max(1, Math.round(p.days * sizeProfile(size, customParams, ctx.content.byId.sizes).timeMult)) : p.days;
+    return newJob(ctx, { kind: 'pretrain', name, area: p.area, size, paramsB: customParams, focus, days: effDays, yolo, noise: samplePretrainNoise(ctx.rng, t, yolo), headroomMult: sampleHeadroomMult(ctx.rng, t) });
   }
   if (p.kind === 'rl') {
     const method = t.rlMethods.find((x) => x.id === p.method);
@@ -129,8 +132,8 @@ function queueRun(ctx: Ctx, p: QueueRun): CommandResult {
   const job = buildJob(ctx, t, p);
   if (typeof job === 'string') return fail(job);
   ctx.slice.queue.push(job);
-  if (job.kind === 'pretrain') {
-    ctx.slice.lastCfg = { name: '', area: job.area, size: job.size, focus: { ...job.focus }, days: job.days, yolo: job.yolo };
+  if (job.kind === 'pretrain' && p.kind === 'pretrain') {
+    ctx.slice.lastCfg = { name: '', area: job.area, size: job.size, paramsB: job.paramsB, focus: { ...job.focus }, days: p.days, yolo: job.yolo };
     ctx.slice.hasLast = true;
   }
   ctx.markDirty();

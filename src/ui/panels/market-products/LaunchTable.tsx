@@ -50,7 +50,12 @@ function Preview({ p }: { p: PreviewView }) {
       </div>
       <div>
         <dt>Price</dt>
-        <dd>{empty ? '—' : `${fmt.unit('money', p.price)} per M tokens`}</dd>
+        <dd>
+          {empty ? '—' : `${fmt.unit('money', p.price)} / M`}
+          <small>
+            {empty ? '\u00A0' : p.tokenEff !== 1 ? `${fmt.unit('money', p.taskPrice)}/task · ${fmt.mult(p.tokenEff)} tok eff` : 'per M tokens'}
+          </small>
+        </dd>
       </div>
       <div>
         <dt>Revenue</dt>
@@ -89,14 +94,17 @@ export function LaunchTable({ full }: { full: boolean }) {
   const [form, setForm] = useState('api');
   const [model, setModel] = useState('');
   const [price, setPrice] = useState('standard');
+  const [customPriceInput, setCustomPriceInput] = useState('');
   const [personality, setPersonality] = useState('balanced');
   const [announce, setAnnounce] = useState('quiet');
+  const parsedCustom = customPriceInput.trim() !== '' ? Number(customPriceInput) : 0;
+  const customPrice = Number.isFinite(parsedCustom) && parsedCustom >= 0.01 && parsedCustom <= 10_000 ? parsedCustom : 0;
   const table = JSON.parse(useView((g) => JSON.stringify(tableView(g, form)), [form]).value) as TableView;
   const fd = table.forms.find((f) => f.id === form);
   const pickable = table.models.filter((m) => !m.why);
   const chosen = pickable.some((m) => m.id === model) ? model : (pickable.at(-1)?.id ?? '');
-  const draft = { form, model: chosen, price, personality: fd?.personality ? personality : undefined, announce };
-  const p = JSON.parse(useView((g) => JSON.stringify(previewView(g, draft)), [form, chosen, price, personality, announce]).value) as PreviewView;
+  const draft = { form, model: chosen, price, ...(customPrice > 0 ? { customPrice } : {}), personality: fd?.personality ? personality : undefined, announce };
+  const p = JSON.parse(useView((g) => JSON.stringify(previewView(g, draft)), [form, chosen, price, customPrice, personality, announce]).value) as PreviewView;
   const launch = (): void => {
     command('models/launch', draft);
   };
@@ -120,7 +128,32 @@ export function LaunchTable({ full }: { full: boolean }) {
             ))}
           </select>
         </label>
-        <Choice legend="Price" items={opts('price')} value={price} set={setPrice} testid="launch-price" />
+        <div class={css['priceRow']}>
+          <Choice
+            legend="Price"
+            items={opts('price')}
+            value={customPrice > 0 ? '' : price}
+            set={(id) => {
+              setCustomPriceInput('');
+              setPrice(id);
+            }}
+            testid="launch-price"
+          />
+          <label class={css['customPrice']}>
+            <span>Custom $/M</span>
+            <input
+              class={k['input']}
+              type="number"
+              min="0.01"
+              max="10000"
+              step="any"
+              value={customPriceInput}
+              placeholder="Any $/M"
+              onInput={(e) => setCustomPriceInput(e.currentTarget.value)}
+              data-testid="launch-custom-price"
+            />
+          </label>
+        </div>
         {fd?.personality && <Choice legend="Personality" items={opts('personality')} value={personality} set={setPersonality} testid="launch-personality" />}
         <Choice legend="Announcement" items={opts('announce')} value={announce} set={setAnnounce} testid="launch-announce" />
       </div>

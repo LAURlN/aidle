@@ -165,7 +165,8 @@ export function AAIndex({
                   <th scope="col">AI Index</th>
                   {hasCoding && <th scope="col">Coding</th>}
                   {hasCreative && <th scope="col">Creative</th>}
-                  <th scope="col">Price / M</th>
+                  <th scope="col">Task $</th>
+                  <th scope="col">Tok eff</th>
                   <th scope="col">Speed</th>
                   <th scope="col">TTFT</th>
                 </tr>
@@ -214,7 +215,8 @@ export function AAIndex({
                       </td>
                       {hasCoding && <td class={k['num']}>{p.sub.coding !== null ? p.sub.coding.toFixed(1) : '—'}</td>}
                       {hasCreative && <td class={k['num']}>{p.sub.creative !== null ? p.sub.creative.toFixed(1) : '—'}</td>}
-                      <td class={k['num']}>{p.price > 0 ? `${p.estimated ? '~' : ''}${fmt.unit('money', p.price)}` : 'open'}</td>
+                      <td class={k['num']}>{p.price > 0 ? `${p.estimated ? '~' : ''}${fmt.unit('money', p.taskPrice)}` : 'open'}</td>
+                      <td class={k['num']}>{fmt.mult(p.tokenEff)}</td>
                       <td class={k['num']}>{p.tps} tok/s</td>
                       <td class={k['num']}>{p.ttft.toFixed(2)} s</td>
                     </tr>

@@ -8,6 +8,7 @@ import type { LaunchOptionDef } from '#engine/core/content.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { formOpen, segmentOpen } from '#engine/systems/models/market.ts';
+import { modelTokenEfficiency } from '#engine/systems/models/params.ts';
 import { launchPreview, productCap, type LaunchDraft } from '#engine/systems/models/products.ts';
 
 const sig = (x: number): number => (Number.isFinite(x) && x !== 0 ? Number(x.toPrecision(3)) : 0);
@@ -18,6 +19,8 @@ export interface ProductRowView {
   modelId: string;
   formName: string;
   price: string;
+  customPrice: number;
+  pricePerM: number;
   /** Served share of demand, 0–1. */
   fill: number;
   tokens: number;
@@ -66,6 +69,8 @@ export function productsView(g: Game): ProductsView {
         modelId: p.model,
         formName: formOf(g, p.form)?.name ?? p.form,
         price: p.price,
+        customPrice: p.customPrice,
+        pricePerM: sig(f?.price ?? p.customPrice),
         fill: f && f.tokens > 0 ? Math.round((f.served / f.tokens) * 1000) / 1000 : 1,
         tokens: sig(f?.tokens ?? 0),
         revenue: sig(f?.revenue ?? 0),
@@ -146,6 +151,8 @@ export interface PreviewView {
   incident: number;
   pick: number;
   price: number;
+  tokenEff: number;
+  taskPrice: number;
   cost: number;
   hype: number;
   heat: number;
@@ -156,8 +163,11 @@ export interface PreviewView {
 export function previewView(g: Game, d: LaunchDraft): PreviewView {
   const v = { state: g.state, content: g.content, stat: (id: string) => g.stat(id), check: (c: Parameters<Game['check']>[0]) => g.check(c), slice: g.state.models };
   const p = launchPreview(v, d);
-  if (typeof p === 'string') return { error: p, score: 0, tokens: 0, fill: 0, flops: 0, revenue: 0, margin: 0, incident: 0, pick: 0, price: 0, cost: 0, hype: 0, heat: 0, board: 0 };
+  if (typeof p === 'string') return { error: p, score: 0, tokens: 0, fill: 0, flops: 0, revenue: 0, margin: 0, incident: 0, pick: 0, price: 0, tokenEff: 1, taskPrice: 0, cost: 0, hype: 0, heat: 0, board: 0 };
   const f = p.flow;
+  const m = g.state.models.list.find((x) => x.id === p.product.model);
+  const labTokEff = g.content.byId.stats.has('token.eff') ? g.stat('token.eff') || 1 : 1;
+  const tokenEff = m ? modelTokenEfficiency(m.size, m.paramsB ?? 0, m.focus['speed'] ?? 0, labTokEff, g.content.byId.sizes) : 1;
   return {
     error: '',
     score: Math.round(p.product.score * 10) / 10,
@@ -169,6 +179,8 @@ export function previewView(g: Game, d: LaunchDraft): PreviewView {
     incident: sig(f.incident),
     pick: Math.round(f.pick * 1000) / 1000,
     price: sig(f.price),
+    tokenEff,
+    taskPrice: sig(f.price / tokenEff),
     cost: sig(p.cost),
     hype: Math.round(p.hype * 10) / 10,
     heat: p.heat,

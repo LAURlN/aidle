@@ -40,11 +40,17 @@ function PointTip({ p, onFront, wonLabel, gap }: { p: FrontierPricePoint; onFron
         </div>
         {p.price > 0 && (
           <div>
-            <dt>{p.estimated ? 'Est. price' : 'Price'}</dt>
+            <dt>{p.estimated ? 'Est. list price' : 'List price'}</dt>
             <dd class={k['num']}>
               {p.estimated ? '~' : ''}
               {fmt.unit('money', p.price)}/M
             </dd>
+          </div>
+        )}
+        {p.price > 0 && p.tokenEff !== 1 && (
+          <div>
+            <dt>Task price ({fmt.mult(p.tokenEff)} tok eff)</dt>
+            <dd class={k['num']}>{fmt.unit('money', p.taskPrice)}/task</dd>
           </div>
         )}
         <div>
@@ -96,12 +102,12 @@ export function PriceChart({
   const fullFrontier = priceFrontierOf(axis === 'price' ? priced : visibleLabs, axis, data.refPrice);
   const shown =
     axis === 'price'
-      ? priced.filter((p) => priceClass === 'all' || withinPriceClass(p.price, data.refPrice, priceClass))
+      ? priced.filter((p) => priceClass === 'all' || withinPriceClass(p.taskPrice, data.refPrice, priceClass))
       : visibleLabs;
   const { front, delta } = priceFrontierOf(shown, axis, data.refPrice);
   const onFront = new Set(front);
 
-  const xv = (p: FrontierPricePoint): number => Math.log10(Math.max(1e-4, axis === 'price' ? p.price : p.tps));
+  const xv = (p: FrontierPricePoint): number => Math.log10(Math.max(1e-4, axis === 'price' ? p.taskPrice : p.tps));
   const xs = shown.map(xv);
   const xlo = xs.length > 0 ? Math.floor(Math.min(...xs) - 0.15) : axis === 'price' ? -1 : 1;
   const xhi = xs.length > 0 ? Math.ceil(Math.max(...xs) + 0.15) : axis === 'price' ? 1 : 3;
@@ -228,7 +234,7 @@ export function PriceChart({
           <thead>
             <tr>
               <th scope="col">Model</th>
-              <th scope="col">{axis === 'price' ? 'Per M tokens' : 'Speed'}</th>
+              <th scope="col">{axis === 'price' ? 'Task price' : 'Speed'}</th>
               <th scope="col">TTFT</th>
               <th scope="col">AI Index</th>
               <th scope="col">Frontier</th>
@@ -272,7 +278,11 @@ export function PriceChart({
                       </>
                     )}
                   </th>
-                  <td class={k['num']}>{axis === 'price' ? `${p.estimated ? '~' : ''}${fmt.unit('money', p.price)}` : `${p.tps} tok/s`}</td>
+                  <td class={k['num']}>
+                    {axis === 'price'
+                      ? `${p.estimated ? '~' : ''}${fmt.unit('money', p.taskPrice)}${p.tokenEff !== 1 ? ` (${fmt.mult(p.tokenEff)})` : ''}`
+                      : `${p.tps} tok/s`}
+                  </td>
                   <td class={k['num']}>{p.ttft.toFixed(2)} s</td>
                   <td class={k['num']}>{p.aiIndex.toFixed(1)}</td>
                   <td class={k['num']}>{onFront.has(idx) ? 'on it' : fmt.signed(Math.round(delta[idx] ?? 0))}</td>

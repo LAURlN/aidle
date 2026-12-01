@@ -43,7 +43,8 @@ export interface PortfolioView {
 export function portfolioView(g: Game): PortfolioView {
   const list = g.state.models.list;
   const day = g.state.time.day;
-  const standings = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1);
+  const tokEff = g.content.byId.stats.has('token.eff') ? g.stat('token.eff') || 1 : 1;
+  const standings = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1, tokEff);
   const byArea = new Map<string, string[]>();
   const outclassedByArea = new Map<string, number>();
   const unreleased: UnreleasedItem[] = [];

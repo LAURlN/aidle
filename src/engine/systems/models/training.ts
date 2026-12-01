@@ -14,6 +14,7 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import { clampFinite } from '#shared/num.ts';
 import { modelAiIndex } from './bench.ts';
 import { ablationKeep, baseCapability, benchCap, closedShare, dataHave, dataNeed, dataPenalty, defaultHeadroomMult, distillBase, rlOutcome, runC, SEC_PER_DAY } from './formula.ts';
+import { sizeProfile } from './params.ts';
 import { distillReport, pushReport, rlReport, runReport } from './reports.ts';
 import { barOf, leaderboard, YOU } from './rivals.ts';
 import type { Job, ModelEntry, ModelsState } from './state.ts';
@@ -100,7 +101,7 @@ function startPretrain(ctx: Ctx, t: ModelsDef, j: Job, rate: number): void {
   j.algo = Math.max(0, read(ctx, READS.algo(j.area), 1));
   j.quality = area?.data ? Math.max(0, read(ctx, READS.quality, 1)) : 1;
   j.target = rate * j.days * SEC_PER_DAY;
-  j.need = area?.data ? dataNeed(t, j.target, ctx.content.byId.sizes.get(j.size)?.dataMult ?? 1) : 0;
+  j.need = area?.data ? dataNeed(t, j.target, sizeProfile(j.size, j.paramsB, ctx.content.byId.sizes).dataMult) : 0;
   const res = ctx.state.resources;
   const fresh = Math.max(0, res[t.freshData] ?? 0);
   const reused = Math.max(0, res[t.reusedData] ?? 0);
@@ -181,13 +182,14 @@ export function consumeRequests(ctx: Ctx): void {
 /** The bar for an area at a day: max(world standard, best rival) (rivals.ts). 0 without world-standard content or rivals. */
 export const barAt = (ctx: Pick<Ctx, 'content' | 'slice'>, area: AreaId, day: number): number => barOf(ctx.content, ctx.slice, area, day);
 
-type NewModel = Pick<ModelEntry, 'name' | 'area' | 'size' | 'focus' | 'teacher' | 'base' | 'day'> & { internal?: boolean };
+type NewModel = Pick<ModelEntry, 'name' | 'area' | 'size' | 'focus' | 'teacher' | 'base' | 'day'> & { internal?: boolean; paramsB?: number };
 
 export function addModel(ctx: Pick<Ctx, 'slice' | 'state'>, m: NewModel): ModelEntry {
   const s = ctx.slice;
   s.seq += 1;
   const entry: ModelEntry = {
     ...m,
+    paramsB: m.paramsB ?? 0,
     id: `m${s.seq}`,
     post: [],
     createdAt: ctx.state.time.simSec,
@@ -210,15 +212,16 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
   let pauseImportant = false;
   if (j.kind === 'pretrain') {
     const c = jobC(t, j, j.F) + j.noise;
-    const cap = baseCapability(c, j.size, sizes);
+    const sp = sizeProfile(j.size, j.paramsB, sizes);
+    const cap = baseCapability(c, j.size, sizes, j.paramsB);
     const mult = j.headroomMult > 0 ? j.headroomMult : defaultHeadroomMult(`m${s.seq + 1}`, t);
     const H = baseH * mult;
-    const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H, headroomMult: mult, noise: j.noise }, day, internal: true });
+    const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, paramsB: j.paramsB, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H, headroomMult: mult, noise: j.noise }, day, internal: true });
     s.pendingReview = m.id;
     pauseImportant = true;
     const bar = barAt(ctx, j.area, day);
     const rank = 1 + leaderboard(s, j.area).filter((r) => r.lab !== YOU && r.bench > cap).length;
-    pushReport(s, runReport(t, j, m, bar, rank, sizes.get(j.size)?.capabilityOffset ?? 0, day));
+    pushReport(s, runReport(t, j, m, bar, rank, sp.capabilityOffset, day));
     const ai = modelAiIndex(ctx.content, s.bench, m);
     ctx.log(`${m.name} finished training (unreleased): AI Index ${ai.toFixed(1)}. Release, keep internal, or retire.`); // [NEON]
   } else if (j.kind === 'rl') {
