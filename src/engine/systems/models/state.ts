@@ -83,6 +83,16 @@ export interface RivalModel {
   straw: string;
 }
 
+/** Compact record of one rival release for the Frontier chart (capped at RIVAL_HISTORY_LIMIT). */
+export interface RivalHistoryEntry {
+  lab: string;
+  area: AreaId;
+  day: number;
+  cap: number;
+  bench: number;
+  name: string;
+}
+
 /** `synth`: a teacher model writes synthetic tokens for the data system (GDD §5.8). */
 export type JobKind = 'pretrain' | 'rl' | 'distill' | 'synth';
 
@@ -271,6 +281,8 @@ export interface MarketFlows {
 export interface ModelsState {
   list: ModelEntry[];
   rivals: Record<AreaId, RivalModel[]>;
+  /** All rival releases, oldest first, capped at RIVAL_HISTORY_LIMIT. */
+  rivalHistory: RivalHistoryEntry[];
   /** Model id counter (m1, m2, …). */
   seq: number;
   /** Job and report id counter (j1, r2, …). */
@@ -304,6 +316,8 @@ export interface ModelsState {
 }
 
 export const REPORT_LIMIT = 20;
+/** Max rival release history entries kept in save state (oldest trimmed first). */
+export const RIVAL_HISTORY_LIMIT = 400;
 
 export const emptyMarket = (): MarketFlows => ({ products: [], segs: [], licensing: 0, market: 0, users: 0, incident: 0, share: 0, flops: 0, fill: 1, heatShare: 0, launchDelta: 0, launchDay: -1 });
 
@@ -315,6 +329,7 @@ export function initModels(): ModelsState {
   return {
     list: [],
     rivals,
+    rivalHistory: [],
     seq: 0,
     idSeq: 0,
     queue: [],
@@ -339,49 +354,10 @@ export function initModels(): ModelsState {
 // ── hydration templates ─────────────────────────────────────────────────────
 
 export const RIVAL: RivalModel = { id: '', lab: '', name: '', capability: 0, bench: 0, price: 0, day: 0, gen: 0, straw: '' };
+export const RIVAL_HISTORY: RivalHistoryEntry = { lab: '', area: 'vision', day: 0, cap: 0, bench: 0, name: '' };
 export const RL_RUN: RlRun = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, at: 0, day: 0 };
-export const MODEL: ModelEntry = {
-  id: '',
-  name: '',
-  area: 'text',
-  size: 'mini',
-  focus: {},
-  teacher: null,
-  base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0 },
-  post: [],
-  createdAt: 0,
-  day: 0,
-  traits: { risk: 1, syco: 0 },
-  internal: false,
-  retired: false,
-};
-export const JOB: Job = {
-  id: '',
-  kind: 'pretrain',
-  name: '',
-  area: 'vision',
-  size: 'pro',
-  focus: {},
-  days: 0,
-  yolo: false,
-  model: '',
-  method: '',
-  intensity: '',
-  startDay: -1,
-  endDay: 0,
-  F: 0,
-  offered: 0,
-  target: 0,
-  rate0: 0,
-  algo: 1,
-  quality: 1,
-  need: 0,
-  fresh: 0,
-  reused: 0,
-  penalty: 0,
-  spike: 0,
-  pts: [],
-};
+export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, retired: false };
+export const JOB: Job = { id: '', kind: 'pretrain', name: '', area: 'vision', size: 'pro', focus: {}, days: 0, yolo: false, model: '', method: '', intensity: '', startDay: -1, endDay: 0, F: 0, offered: 0, target: 0, rate0: 0, algo: 1, quality: 1, need: 0, fresh: 0, reused: 0, penalty: 0, spike: 0, pts: [] };
 export const PRODUCT: Product = { id: '', name: '', model: '', area: 'text', form: '', price: '', personality: '', announce: '', day: 0, score: 0, bonus: 0, reported: false, penalty: 0, penaltyUntil: 0 };
 export const PRODUCT_FLOW: ProductFlow = { id: '', model: '', tokens: 0, served: 0, revenue: 0, flops: 0, price: 0, margin: 1, incident: 0, hype: 0, quality: 0, pick: 0, share: 0 };
 export const SEG_FLOW: SegFlow = { id: '', size: 0, adoption: 0, best: 0, pref: 0, mine: 0, all: 0, rivals: 0 };

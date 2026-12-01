@@ -33,10 +33,10 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, SEC_PER_DAY, smallerThan } from './formula.ts';
 import { marketChanged, marketMods, marketTick, productCommands } from './products.ts';
 import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, running, trainCompute, trainDemand } from './training.ts';
-import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick } from './rivals.ts';
-import { emptyFlows, initModels, JOB, MODEL, PRODUCT, PRODUCT_FLOW, REPORT, RIVAL, RL_RUN, SEG_FLOW, type Job, type ModelsFlows, type ModelsState } from './state.ts';
+import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick, seedRivalHistory } from './rivals.ts';
+import { emptyFlows, initModels, JOB, MODEL, PRODUCT, PRODUCT_FLOW, REPORT, RIVAL, RIVAL_HISTORY, RL_RUN, SEG_FLOW, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
-export type { BaseRun, Job, ModelEntry, ModelsState, Product, Report, RivalModel, RlRun } from './state.ts';
+export type { BaseRun, Job, ModelEntry, ModelsState, Product, Report, RivalHistoryEntry, RivalModel, RlRun } from './state.ts';
 
 /** Commands annotate ctx explicitly: TS cannot infer it while also inferring the payload. */
 type Ctx = SystemCtx<ModelsState>;
@@ -245,6 +245,7 @@ export const models = defineSystem({
     'list.*.focus': { map: 0 },
     'list.*.post': { list: RL_RUN },
     ...Object.fromEntries(AREAS.map((a) => [`rivals.${a}`, { list: RIVAL }])),
+    rivalHistory: { list: RIVAL_HISTORY },
     queue: { list: JOB },
     'queue.*.focus': { map: 0 },
     'queue.*.pts': { list: 0 },
@@ -262,6 +263,10 @@ export const models = defineSystem({
     firstLaunch: { map: 0 },
     'flows.market.products': { list: PRODUCT_FLOW },
     'flows.market.segs': { list: SEG_FLOW },
+  },
+
+  repair(slice) {
+    seedRivalHistory(slice);
   },
 
   tick(ctx) {

@@ -4,9 +4,10 @@ import { content } from '#content/index.ts';
 import { dayAtYear, simSecForDays, yearAtDay } from '#engine/core/calendar.ts';
 import type { Content, RivalsDef } from '#engine/core/content.ts';
 import { Game } from '#engine/game.ts';
+import { loadEnvelopeText, seal } from '#engine/save/envelope.ts';
 import { worldAt } from './formula.ts';
 import { barOf, leaderboard, YOU } from './rivals.ts';
-import type { RivalModel } from './state.ts';
+import { RIVAL_HISTORY_LIMIT, type RivalModel } from './state.ts';
 
 const cal = content.pacing.calendar;
 const rt = content.tuning.rivals!;
@@ -222,5 +223,68 @@ describe('field-state era (owner answer #1)', () => {
     expect(g.dispatch('models/retire', { id: g.state.models.list[0]!.id }).ok).toBe(true);
     runDays(g, 30);
     expect(g.stat('field.era')).toBe(3);
+  });
+});
+
+describe('rival release history', () => {
+  it('appends every release even after active rivals are pruned to keep', () => {
+    const g = lab();
+    runDays(g, 365 * 6);
+    const hist = g.state.models.rivalHistory;
+    expect(hist.length).toBeGreaterThan(all(g).length);
+    // Chronological order, and active models are represented in the history.
+    for (let i = 1; i < hist.length; i++) expect(hist[i]!.day).toBeGreaterThanOrEqual(hist[i - 1]!.day);
+    for (const r of all(g)) {
+      expect(hist.some((h) => h.lab === r.lab && h.name === r.name && h.day === r.day && h.cap === r.capability && h.bench === r.bench)).toBe(true);
+    }
+    // Uni Lab left in 2016, but its earlier releases remain in the history.
+    expect(g.state.models.rivals.vision.some((r) => r.lab === 'uni_team')).toBe(false);
+    expect(hist.some((h) => h.lab === 'uni_team')).toBe(true);
+  });
+
+  it('caps history length at RIVAL_HISTORY_LIMIT, keeping the latest releases', () => {
+    const fast = content.rivals.map((r) => ({ ...r, cadence: 10 }));
+    const c: Content = { ...withRivals({}), rivals: fast, byId: { ...content.byId, rivals: new Map(fast.map((r) => [r.id, r])) } };
+    const g = lab({ c });
+    runDays(g, 365 * 6);
+    const hist = g.state.models.rivalHistory;
+    expect(hist).toHaveLength(RIVAL_HISTORY_LIMIT);
+    // Latest active releases are still at the tail of history.
+    const latest = all(g).reduce((a, b) => (b.day > a.day ? b : a));
+    expect(hist.at(-1)?.day).toBe(latest.day);
+  });
+
+  it('round-trips through saves and seeds empty history once from existing rivals', () => {
+    const g = lab();
+    runDays(g, 365 * 4);
+    expect(g.state.models.rivalHistory.length).toBeGreaterThan(5);
+    const env = seal(g.root(), { build: 'test', nowMs: 1000 });
+    const res = loadEnvelopeText(JSON.stringify(env), content);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.root.game.models.rivalHistory).toEqual(g.state.models.rivalHistory);
+    expect(res.report.defaulted).toEqual([]);
+
+    // Simulate a pre-history save where `rivalHistory` was absent.
+    const legacy = JSON.parse(JSON.stringify(g.root())) as { meta: unknown; game: { models: Record<string, unknown> } };
+    delete legacy.game.models['rivalHistory'];
+    const seededRes = loadEnvelopeText(JSON.stringify(seal(legacy as unknown as ReturnType<Game['root']>, { build: 'test', nowMs: 1000 })), content);
+    expect(seededRes.ok).toBe(true);
+    if (!seededRes.ok) return;
+    const seeded = seededRes.root.game.models.rivalHistory;
+    expect(seeded.length).toBe(all(g).length);
+    for (let i = 1; i < seeded.length; i++) expect(seeded[i]!.day).toBeGreaterThanOrEqual(seeded[i - 1]!.day);
+  });
+
+  it('is dt-invariant: history release counts and entries match across step sizes', () => {
+    const c = withRivals({});
+    const a = lab({ c });
+    const b = lab({ c });
+    runDays(a, 1400, 0.5);
+    runDays(b, 1400, 40);
+    const end = Math.min(a.state.time.day, b.state.time.day) - 1;
+    const upTo = (g: Game) => g.state.models.rivalHistory.filter((h) => h.day < end).map((h) => [h.lab, h.area, h.name, h.day.toFixed(6), h.bench.toFixed(9)].join(' '));
+    expect(upTo(a).length).toBeGreaterThan(8);
+    expect(upTo(a)).toEqual(upTo(b));
   });
 });

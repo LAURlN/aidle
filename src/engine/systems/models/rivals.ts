@@ -23,11 +23,11 @@
 import { dayAtYear, yearAtDay } from '#engine/core/calendar.ts';
 import type { Content, RivalDef, RivalsDef } from '#engine/core/content.ts';
 import type { SystemCtx } from '#engine/core/system.ts';
-import type { AreaId } from '#engine/core/types.ts';
+import { AREAS, type AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { benchTick, contenders, indexBenches, indexScore, modelContender } from './bench.ts';
 import { benchCap, worldAt } from './formula.ts';
-import type { ModelEntry, ModelsState, RivalModel } from './state.ts';
+import { RIVAL_HISTORY_LIMIT, type ModelEntry, type ModelsState, type RivalHistoryEntry, type RivalModel } from './state.ts';
 
 type Ctx = SystemCtx<ModelsState>;
 
@@ -141,6 +141,10 @@ function release(ctx: Ctx, t: RivalsDef, def: RivalDef, area: AreaId, day: numbe
   ctx.slice.idSeq += 1;
   const r: RivalModel = { id: `x${s.idSeq}`, lab: def.id, name: `${def.name} ${areaName} ${gen}`, capability: cap, bench: cap + (def.benchBias ?? 0), price: (t.refPrice[area] ?? 0) * def.priceMult, day, gen, straw }; // [NEON] model names
   list.push(r);
+  s.rivalHistory.push({ lab: r.lab, area, day: r.day, cap: r.capability, bench: r.bench, name: r.name });
+  if (s.rivalHistory.length > RIVAL_HISTORY_LIMIT) {
+    s.rivalHistory.splice(0, s.rivalHistory.length - RIVAL_HISTORY_LIMIT);
+  }
   if (mine.length + 1 > t.keep) {
     const oldest = mine.reduce((o, x) => (x.gen < o.gen ? x : o));
     list.splice(list.indexOf(oldest), 1);
@@ -291,4 +295,19 @@ export function rivalPub(content: Content, t: RivalsDef, s: Readonly<ModelsState
   out['lab.ii'] = live.reduce((b, m) => Math.max(b, indexScore(t, benches, modelContender(m, methods))), 0);
   out['bench.version'] = s.bench.version;
   return out;
+}
+
+/** Seeds `rivalHistory` once from active `rivals` lists when loading an older save with empty history. */
+export function seedRivalHistory(s: ModelsState): void {
+  if (s.rivalHistory.length > 0) return;
+  const seeded: RivalHistoryEntry[] = [];
+  for (const area of AREAS) {
+    for (const r of s.rivals[area] ?? []) {
+      seeded.push({ lab: r.lab, area, day: r.day, cap: r.capability, bench: r.bench, name: r.name });
+    }
+  }
+  if (seeded.length === 0) return;
+  seeded.sort((a, b) => a.day - b.day);
+  if (seeded.length > RIVAL_HISTORY_LIMIT) seeded.splice(0, seeded.length - RIVAL_HISTORY_LIMIT);
+  s.rivalHistory = seeded;
 }
