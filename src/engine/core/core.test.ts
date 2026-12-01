@@ -63,10 +63,19 @@ describe('cost', () => {
           const s = { res: 'r', base, growth };
           const n = maxAffordable(s, owned, budget);
           expect(costOfN(s, owned, n)).toBeLessThanOrEqual(budget);
-          expect(costOfN(s, owned, n + 1)).toBeGreaterThan(budget);
+          // Maximal, unless capped at 2^53 where n + 1 === n.
+          expect(n === Number.MAX_SAFE_INTEGER || costOfN(s, owned, n + 1) > budget).toBe(true);
         },
       ),
     );
+  });
+
+  it('maxAffordable finishes when the answer passes 2^53', () => {
+    // Flat or near-flat growth with a huge budget once looped forever, because n + 1 === n.
+    expect(maxAffordable({ res: 'r', base: 0.01, growth: 1 }, 7, 1e15)).toBe(Number.MAX_SAFE_INTEGER);
+    const near = { res: 'r', base: 0.01, growth: 1.0000000000000002 };
+    const n = maxAffordable(near, 198, 999999999999998.9);
+    expect(costOfN(near, 198, n)).toBeLessThanOrEqual(999999999999998.9);
   });
 
   it('caps multi-line buys by the scarcest resource and by max level', () => {

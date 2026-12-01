@@ -19,10 +19,42 @@ export function maxAffordable(spec: CostSpec, owned: number, budget: number): nu
   const g = spec.growth ?? 1;
   let n = g === 1 ? Math.floor(budget / spec.base) : Math.floor(Math.log((budget * (g - 1)) / (spec.base * g ** owned) + 1) / Math.log(g));
   if (!Number.isFinite(n) || n < 0) n = 0;
-  // The log can land one off either way through float error; settle exactly.
-  while (n > 0 && costOfN(spec, owned, n) > budget) n--;
-  while (costOfN(spec, owned, n + 1) <= budget) n++;
-  return n;
+  // The log can land off either way through float error; settle exactly with
+  // a galloping then binary search. Stepping by one never ends past 2^53,
+  // where n + 1 === n, so the answer is capped at MAX_SAFE_INTEGER.
+  const MAX = Number.MAX_SAFE_INTEGER;
+  const fits = (k: number): boolean => costOfN(spec, owned, k) <= budget;
+  n = Math.min(n, MAX);
+  let lo: number; // fits(lo)
+  let hi: number; // !fits(hi)
+  if (fits(n)) {
+    lo = n;
+    for (let step = 1; ; step *= 2) {
+      if (lo === MAX) return MAX;
+      const k = Math.min(MAX, n + step);
+      if (!fits(k)) {
+        hi = k;
+        break;
+      }
+      lo = k;
+    }
+  } else {
+    hi = n;
+    lo = 0;
+    for (let step = 1; n - step > 0; step *= 2) {
+      if (fits(n - step)) {
+        lo = n - step;
+        break;
+      }
+      hi = n - step;
+    }
+  }
+  while (hi - lo > 1) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
 export interface Price {
