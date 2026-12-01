@@ -6,7 +6,7 @@ Inputs: two blind concept pitches ([opus](pitches/opus.md), [neon](pitches/neon.
 
 Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. verified safety, Wafer Binning, Circuit Probe, a broader ending set, and the evolving facility view. Grafted on from the research: five fixed hubs, a rising benchmark bar, scrutiny meters, earned automation, and a generous offline rule (since dropped: AIdle is played actively, see §2d).
 
-**Genre (owner, 2026-12-01):** a deep, slow-paced management sim, much closer to a far more complex Game Dev Tycoon than to an idle game. There is no offline progress, and time only passes while you play. A run is a long career, not a 90-minute loop. Incremental-genre ideas stay where they help: numbers that grow, automation you earn, and eras that retire busywork.
+**Genre (owner, 2026-12-01):** a deep, slow-paced management sim, much closer to a far more complex Game Dev Tycoon than to an idle game. There is no offline progress, and time only passes while you play. One playthrough is long (many hours), not a 90-minute loop. Incremental-genre ideas stay where they help: numbers that grow, automation you earn, and eras that retire busywork.
 
 ---
 
@@ -66,8 +66,8 @@ Unlike most incremental games, AIdle is not "everything makes money". You run a 
 
 - **No offline progress.** The game clock runs only while the game is open and visible. Hiding the tab or closing the app pauses it. Losses can only happen while you're there to react.
 - **Time controls**, as in Game Dev Tycoon: pause, 1×, 2× and 3×. The game **auto-pauses** when something needs a decision. The player sets how much auto-pause they want: everything, important only, or never.
-- **Calendar scale (starting point for tuning).** About one in-game year per ~45–60 minutes at 1×, so 2012 to the endgame is roughly **15–20 hours** for a full career. A big pre-training run takes in-game months (several real minutes); an RL run takes weeks.
-- **A run is a career.** One playthrough covers all five eras. Saving and quitting is possible at any time. Meta-progression happens between careers (see §4), not every 90 minutes.
+- **Calendar scale (starting point for tuning).** About one in-game year per ~45–60 minutes at 1×, so 2012 to the endgame is roughly **15–20 hours** for a full playthrough. A big pre-training run takes in-game months (several real minutes); an RL run takes weeks.
+- **One playthrough covers all five eras.** Save and quit at any time. No resets inside a playthrough (see §4).
 
 ## 2e. Teaching without hand-holding (owner, 2026-12-01)
 
@@ -86,19 +86,21 @@ AIdle has many systems. Players must understand them, but without a tutorial tha
 |---|---|---|---|
 | **1 Garage** | 2012–16 | Run Experiment (tap), GPUs, first Papers, 20 s training runs with a live loss curve | — |
 | **2 Attention** | 2017–20 | Data, the Split, scaling-law forecast line, research tree, rival leaderboard, **Corpus Garden** | manual experiments and GPU buying |
-| **3 Chat Window** | 2021–25 | **Launch Table** (products), funding rounds with Hype Debt, Heat and incidents, distillation, the Board, Compute Exchange. (Spin-Out possible from here.) | run scheduling, data buying |
+| **3 Chat Window** | 2021–25 | **Launch Table** (products), funding rounds with Hype Debt, Heat and incidents, distillation, the Board, Compute Exchange. | run scheduling, data buying |
 | **4 Gigawatts** | 2026–29 | **The Stack** (buy vs. build: energy, fabs, chips, datacenters), **The Hill** (policy), Model Card evals, Autopilot, World hub, Wafer Binning | product launches (policy-driven) |
 | **5 Takeoff** | 2030– | RSI loop, Oversight, Interpretability Audit / Circuit Probe, endings | most of the lab |
 
-## 4. Run structure and meta-progression (revised 2026-12-01: career runs, PROPOSAL pending owner confirmation)
+## 4. Emergent turning points, no scripted beats (owner, 2026-12-01)
 
-With long active careers, the short prestige loops become **events inside the career**, and meta-progression happens between careers.
+**Nothing big is scripted to a time or guaranteed to happen.** Turning points come out of systems state and player choices. A given playthrough may never see some of them.
 
-1. **Spin-Out becomes a mid-career event, not a reset.** You lose a board fight (or choose to walk out) and leave with part of the team. You keep playing in the same world with a new, smaller lab. **Your old lab stays as a rival** with your old Charter as its personality, and you can later re-acquire it. It's a dramatic comeback arc, and a soft failure state (bankruptcy, a forced exit) lands here instead of game over.
-2. **Paradigm Shift becomes a mid-career turning point.** Scaling hits the Wall (Era 4). Choose 1 of 3 Paradigms, each a permanent rule rewrite for the rest of the career.
-3. **New Timeline (between careers).** After any ending, start a new career with a **Charter** (Safety-First, Ship-It, Open Science, Mission), challenge modifiers, a different starting lab or era, and a persistent Lab Notebook and endings codex. Small legacy perks, no power creep.
+- **Leaving or losing your lab.** The Board has a confidence value driven by your results, runway, Heat and broken promises. If it collapses you *can* be ousted. You can also *choose* to walk out (e.g. over a safety dispute). Either way you may start a new, smaller lab with whoever follows you, and your old lab keeps running as a rival. Many players will never see this.
+- **Hitting limits.** Scaling slows down for systemic reasons: clean data runs out, power is capped, costs explode. New approaches (test-time compute, mixture of experts, synthetic data, new chip architectures, ...) are ordinary research options with trade-offs. The player picks which ones to pursue and when, or ignores them.
+- **Bankruptcy and acquisition** are possible outcomes of running out of cash with no way out (no raise, no buyer for GPUs). They're not a game over by default: an acquirer's offer or a fresh start with a smaller lab are options.
+- **Eras** are labels on the calendar and the state of the world (what rivals and the field have achieved). They aren't gates that fire scripted content.
+- **Events** are conditional and probabilistic: they need the right state to be eligible and then roll. No event is guaranteed on a schedule, except the calendar itself and real historical background news.
 
-Quality-of-life gains and Notebook knowledge carry over between careers.
+**One playthrough** runs from 2012 until an ending (or until the player stops). After an ending you can start a new game with optional modifiers (starting lab, charter, challenge rules). The Lab Notebook and the list of endings you've found carry over. No power carries over.
 
 ## 5. Signature systems
 
@@ -172,7 +174,7 @@ Every model is a **base** (from a pre-training run) plus a **post-training stack
 |---|---|---|
 | **Corpus Garden** | 2 | grid of data sources that grow and cross-pollinate into rare corpora. Synthetic next to synthetic breeds the spreading **Model Collapse** weed. |
 | **Compute Exchange** | 3 | GPU-hour futures that react to your own announcements, export controls and rival launches |
-| **The Board** | 3 | three seats, eight archetypes, each an upside with a cost. Board confidence below zero forces a Spin-Out. |
+| **The Board** | 3 | three seats, eight archetypes, each an upside with a cost. Low board confidence can get you ousted (§4). |
 | **Wafer Binning** | 4 | spatial cut puzzle on your own ASIC wafers (build path only). Better bins give FLOP/W. |
 | **Circuit Probe** | 5 | trace activations on a small network and ablate the camouflaged deceptive circuit. This is the audit. |
 | *Prompt Book* | later | spells like "Let's think step by step". A candidate for a content update. |
@@ -188,7 +190,7 @@ The first lab to reach **C 30** decides the ending, unless a treaty stops everyo
 - **Second Place:** a rival gets there first. The outcome depends on its Charter and how much alignment research the world shared.
 - **The Pause:** you passed a compute treaty before anyone crossed. *The number stops going up. This is the good ending. Probably.*
 
-In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now a feature in Sheets") become a reduced Spin-Out, never a wipe.
+In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now a feature in Sheets") lead to the options in §4, never a wipe.
 
 ## 9. UI architecture
 
@@ -224,7 +226,7 @@ Eras 1–3 with:
 - Running costs: salaried staff roster, GPU upkeep and depreciation, net rate and runway in the HUD, negative cash with funding rounds and debt, the zero-cash crisis, per-slice utilization with idle compute, Serve demand. Engineer access to your own models (internal-only and judge models in M2).
 - Pre-training vs. post-training: base + RL stack, the squeeze-or-start-fresh decision, RLHF and RL with verifiable rewards, reward hacking (agentic and world-model RL come in M2).
 - Rivals with per-area leaderboards, the Intelligence Index and the Pareto chart.
-- Launch Table, Heat and basic incidents, the Spin-Out event.
+- Launch Table, Heat and basic incidents, board confidence.
 - Time controls (pause, 1–3×, auto-pause), reports after every run and launch, world-driven introductions, a first version of the Lab Notebook.
 - Desktop and mobile; save, load and export (no offline progress); deployed to GitHub Pages.
 
