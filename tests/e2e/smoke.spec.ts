@@ -42,14 +42,19 @@ test('pause stops the clock; resuming continues from the same point', async ({ p
   await expect.poll(() => hudAmount(page, 'insight')).toBeGreaterThan(a);
 });
 
-test('a decision appears in the tray, auto-pauses, and resolves', async ({ page }, info) => {
+test('a decision opens as a forced pop-up, pauses the game, and auto-resumes on choice', async ({ page }) => {
   await openFixture(page, 'decision');
   await expect(page.getByTestId('pause')).toHaveAttribute('aria-pressed', 'true');
-  if (isPhone(info)) await page.getByTestId('tray-peek').click();
+  const modal = page.getByTestId('decision-modal');
+  await expect(modal).toBeVisible();
   const card = page.getByTestId('decision-card');
   await expect(card).toContainText('Glyph wants to buy you');
+  // Escape cannot dismiss a forced decision pop-up.
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeVisible();
   await card.getByRole('button', { name: /^Decline/ }).click();
   await expect(card).toHaveCount(0);
+  await expect(page.getByTestId('pause')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('every unlocked hub and panel opens without errors', async ({ page }) => {

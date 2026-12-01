@@ -50,6 +50,7 @@ export interface ReviewView {
 }
 
 export function reviewView(g: Game, tier: PriceClass | null): ReviewView | null {
+  if (g.state.events.tray.length > 0) return null;
   const id = g.state.models.pendingReview;
   if (!id) return null;
   const m = g.state.models.list.find((x) => x.id === id);

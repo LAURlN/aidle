@@ -9,7 +9,6 @@ import { useEffect, useRef } from 'preact/hooks';
 import { HUBS } from '#engine/core/types.ts';
 import { prefs } from '#platform/prefs.ts';
 import { saveStatus, takeOver } from '#platform/persistence.ts';
-import { DecisionTray } from '#ui/kit/DecisionTray.tsx';
 import k from '#ui/kit/kit.module.css';
 import { LogList } from '#ui/kit/LogList.tsx';
 import { Sheet } from '#ui/kit/Sheet.tsx';
@@ -18,6 +17,7 @@ import { Toasts } from '#ui/kit/Toasts.tsx';
 import { TooltipHost } from '#ui/kit/Tip.tsx';
 import css from './App.module.css';
 import { BootProblem, type BootNotice } from './BootProblem.tsx';
+import { DecisionModal } from './DecisionModal.tsx';
 import { Ending } from './Ending.tsx';
 import { Hud, HudResource, hudResources } from './Hud.tsx';
 import { HubView } from './HubView.tsx';
@@ -27,7 +27,7 @@ import { NewLabModal } from './NewLabModal.tsx';
 import { Notebook } from './Notebook.tsx';
 import { Rail, TabBar } from './Nav.tsx';
 import { Settings } from './Settings.tsx';
-import { Side, TrayPeek } from './Side.tsx';
+import { Side } from './Side.tsx';
 import { hub, inspectorIsColumn, layout, needsSetup, sheet } from './ui-state.ts';
 
 const DevPanel = lazy(() => import('#ui/dev/DevPanel.tsx').then((m) => ({ default: m.DevPanel })));
@@ -87,7 +87,6 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
         </div>
       )}
       {l === 'mobile' && <TabBar />}
-      {!column && <TrayPeek />}
       {debug && (
         <button type="button" class={css['devButton']} onClick={() => (sheet.value = 'dev')}>
           Dev
@@ -99,9 +98,6 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
       </Sheet>
       <Sheet open={s === 'log'} title="Log" onClose={close}>
         <LogList />
-      </Sheet>
-      <Sheet open={s === 'tray'} title="Decisions" onClose={close}>
-        <DecisionTray heading={false} />
       </Sheet>
       <Sheet open={s === 'resources'} title="Resources" onClose={close}>
         <div class={css['allRes']}>
@@ -120,6 +116,7 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
       )}
       {notice && <BootProblem notice={notice} />}
       <NewLabModal />
+      <DecisionModal />
       <ModelReadyModal />
       <Notebook />
       <Ending />

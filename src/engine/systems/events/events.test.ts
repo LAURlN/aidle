@@ -69,18 +69,29 @@ describe('decision governor', () => {
     expect(g.dispatch('events/choose', { cardId: card.cardId, choiceId: 'pay' }).ok).toBe(false);
   });
 
-  it('auto-pauses per the player setting: all, important only, or never', () => {
-    const pausesFor = (level: 'all' | 'important' | 'never', important: boolean): boolean => {
-      const g = gameWith([eager('a', { important })]);
+  it('pauses on every decision event and auto-resumes once all open choices are answered (preserving manual pause)', () => {
+    for (const [level, important] of [
+      ['all', false],
+      ['important', false],
+      ['important', true],
+      ['never', false],
+    ] as const) {
+      const g = gameWith([eager('a', { important, title: 'Big Choice' })]);
       g.dispatch('clock/setAutoPause', { level });
       run(g, 0.1);
       expect(g.state.events.tray).toHaveLength(1);
-      return g.state.clock.paused;
-    };
-    expect(pausesFor('all', false)).toBe(true);
-    expect(pausesFor('important', false)).toBe(false);
-    expect(pausesFor('important', true)).toBe(true);
-    expect(pausesFor('never', true)).toBe(false);
+      expect(g.state.clock).toMatchObject({ paused: true, pauseReason: 'Big Choice' });
+      expect(g.dispatch('events/choose', { cardId: g.state.events.tray[0]!.cardId, choiceId: 'skip' }).ok).toBe(true);
+      expect(g.state.clock).toMatchObject({ paused: false, pauseReason: null });
+    }
+
+    // Manual pause (pauseReason: null) is preserved after answering a decision.
+    const manual = gameWith([eager('a', { title: 'While Paused' })]);
+    manual.dispatch('clock/setPaused', { paused: true });
+    expect(manual.dispatch('events/fire', { id: 'a' }).ok).toBe(true);
+    expect(manual.state.clock).toEqual({ speed: 1, paused: true, pauseReason: null });
+    expect(manual.dispatch('events/choose', { cardId: manual.state.events.tray[0]!.cardId, choiceId: 'skip' }).ok).toBe(true);
+    expect(manual.state.clock).toEqual({ speed: 1, paused: true, pauseReason: null });
   });
 
   it('names the decision that paused the game, and resuming clears it', () => {

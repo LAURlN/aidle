@@ -31,7 +31,13 @@ export function openCard(ctx: Ctx, def: EventDef): OpenCard {
   s.tray.push(card);
   s.lastOpenedAt = card.openedAt;
   ctx.outbox.push({ type: 'decision', cardId: card.cardId });
-  ctx.requestPause(def.title, def.important ?? false);
+  // Every decision event pauses the game until the player makes a choice (preserving manual pause if already paused).
+  const clock = ctx.state.clock;
+  if (!clock.paused) {
+    clock.paused = true;
+    clock.pauseReason = def.title;
+    ctx.outbox.push({ type: 'paused', reason: def.title });
+  }
   return card;
 }
 

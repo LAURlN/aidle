@@ -30,5 +30,15 @@ export function resolveCard(ctx: Ctx, card: OpenCard, choiceId: string, auto = f
   s.history[def.id] = { count: (past?.count ?? 0) + 1, last: ctx.state.time.simSec, choice: choice.id };
   ctx.state.flags[`event.${def.id}.choice`] = choice.id;
   ctx.log(`${def.title}: ${auto ? `${choice.label} (default, timed out)` : choice.label}${choice.result ? `. ${choice.result}` : ''}`);
+  if (!auto) {
+    const clock = ctx.state.clock;
+    if (s.tray.length > 0) {
+      const nextDef = ctx.content.byId.events.get(s.tray[0]!.event);
+      if (clock.paused && clock.pauseReason !== null && nextDef) clock.pauseReason = nextDef.title;
+    } else if (clock.paused && clock.pauseReason !== null) {
+      clock.paused = false;
+      clock.pauseReason = null;
+    }
+  }
   return { ok: true };
 }

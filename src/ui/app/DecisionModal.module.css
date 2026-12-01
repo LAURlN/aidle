@@ -1,0 +1,123 @@
+/* Forced Decision pop-up modal: centred top-layer dialog that cannot be dismissed without choosing. Tokens only. */
+
+.dialog {
+  width: min(520px, calc(100vw - 2 * var(--sp-4)));
+  max-height: min(86dvh, 720px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 12px 40px var(--shade-3);
+  overflow-y: auto;
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.card {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.kicker {
+  padding: 2px var(--sp-2);
+  border-radius: var(--r);
+  border: 1px solid var(--raceway);
+  background: var(--raceway);
+  color: var(--on-raceway);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.kicker[data-urgent] {
+  border-color: var(--heat);
+  background: var(--heat);
+  color: var(--on-ink);
+}
+
+.pills {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.pill {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--hall);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.choices {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.choice {
+  display: grid;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--run);
+  background: var(--run-tint);
+}
+
+.choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.choice b {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.choice span {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.foot {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
