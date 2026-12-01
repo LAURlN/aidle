@@ -1,22 +1,31 @@
 /**
- * Price and smarts (GDD §2.7, direction §5b): rival text models by price per
- * million tokens (log) against the Intelligence Index, with the frontier as a
- * step line. A toggle swaps price for serving speed. Your best index is a
- * dashed line; a rival that distils your model shows a straw to it. Every
- * point is also a row in the table under the chart. [NEON] copy is placeholder.
+ * Price and smarts (GDD §2.7, direction §5b): Pareto frontier for every open
+ * model area (Vision, Text, Image). Plots rival models and your products by
+ * price (log) or serving speed against benchmark score, with the frontier step
+ * line and full breakdown table below. [NEON] copy is placeholder.
  */
 import { useState } from 'preact/hooks';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
-import { frontierOf, type Axis, type DotView } from './data.ts';
+import { frontierOf, type Axis, type DotView, type ParetoAreaView } from './data.ts';
 import css from './rivals.module.css';
 
 const W = 400;
 const H = 220;
 const pct = (v: number, of: number): string => `${(v / of) * 100}%`;
 
-export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; version: number }) {
+export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: number }) {
+  const [pickArea, setPickArea] = useState<string | null>(null);
   const [axis, setAxis] = useState<Axis>('price');
+  const active =
+    areas.find((a) => a.area === pickArea) ??
+    areas.find((a) => a.isIndex && a.dots.some((d) => d.price > 0)) ??
+    areas.find((a) => a.dots.length > 0) ??
+    areas[0];
+  if (!active) return null;
+
+  const dots = axis === 'price' ? active.dots.filter((d) => d.price > 0) : active.dots;
+  const ii = active.youBest;
   const { front, delta } = frontierOf(dots, axis);
   const xv = (d: DotView): number => Math.log10(axis === 'price' ? d.price : d.speed);
   const xs = dots.map(xv);
@@ -41,25 +50,38 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
   const yTicks = Array.from({ length: (yhi - ylo) / 10 + 1 }, (_, i) => ylo + i * 10);
   const xLabel = (e: number): string => (axis === 'price' ? fmt.unit('money', 10 ** e) : fmt.mult(10 ** e));
   const mine = dots.filter((d) => d.you).length;
-  const summary = `Text models: ${dots.length - mine} rival, ${mine} yours, ${front.length} on the frontier. Index v${version}.`;
+  const summary = `${active.name} models: ${dots.length - mine} rival, ${mine} yours, ${front.length} on the frontier.${active.isIndex ? ` Index v${version}.` : ''}`;
   return (
     <section class={k['card']} aria-label="Price and smarts">
       <div class={css['paretoHead']}>
         <div>
           <h3>Price and smarts</h3>
-          <p class={k['muted']}>Text models. Index v{version}: the newest benchmarks.</p>
+          <p class={k['muted']}>
+            {active.name} models.{active.isIndex ? ` Index v${version}: the newest benchmarks.` : ` Scored on ${active.name.toLowerCase()} benchmarks.`}
+          </p>
         </div>
-        <fieldset class={k['seg']} aria-label="Horizontal axis">
-          <button type="button" aria-pressed={axis === 'price'} onClick={() => setAxis('price')}>
-            Price
-          </button>
-          <button type="button" aria-pressed={axis === 'speed'} onClick={() => setAxis('speed')}>
-            Speed
-          </button>
-        </fieldset>
+        <div class={css['paretoControls']}>
+          {areas.length > 1 && (
+            <fieldset class={k['seg']} aria-label="Pareto model type" data-testid="pareto-area">
+              {areas.map((a) => (
+                <button key={a.area} type="button" aria-pressed={a.area === active.area} onClick={() => setPickArea(a.area)}>
+                  {a.name}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          <fieldset class={k['seg']} aria-label="Horizontal axis">
+            <button type="button" aria-pressed={axis === 'price'} onClick={() => setAxis('price')}>
+              Price
+            </button>
+            <button type="button" aria-pressed={axis === 'speed'} onClick={() => setAxis('speed')}>
+              Speed
+            </button>
+          </fieldset>
+        </div>
       </div>
       {dots.length === 0 ? (
-        <p class={k['empty']}>Nobody sells a text model yet.</p>
+        <p class={k['empty']}>No {axis === 'price' ? 'priced ' : ''}{active.name.toLowerCase()} models yet.</p>
       ) : (
         <figure class={css['chart']}>
           <div class={css['plot']}>
@@ -109,7 +131,7 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
             )}
             {ii > 0 && (
               <span>
-                <i class={css['keyYou']} aria-hidden="true" /> your best index
+                <i class={css['keyYou']} aria-hidden="true" /> your best score
               </span>
             )}
             {dots.some((d) => d.straw) && (
@@ -126,7 +148,7 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
             <tr>
               <th scope="col">Model</th>
               <th scope="col">{axis === 'price' ? 'Per M tokens' : 'Speed'}</th>
-              <th scope="col">Index</th>
+              <th scope="col">Score</th>
               <th scope="col">To frontier</th>
             </tr>
           </thead>
@@ -136,7 +158,7 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
                 <th scope="row">
                   <b>{d.name}</b>
                   <small>
-                    {d.you ? `you · ${fmt.pct(d.share)} share` : d.labName}
+                    {d.you ? `you${d.size ? ` · ${d.size}` : ''} · ${fmt.pct(d.share)} share` : d.labName}
                     {d.straw && ` · distils ${d.straw}`}
                   </small>
                 </th>

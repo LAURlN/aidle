@@ -9,7 +9,7 @@ import type { MarketDef } from './content-market.ts';
 import type { ResearchDef, StaffDef } from './content-people.ts';
 import type { RivalsDef } from './content-rivals.ts';
 import type { WorldDef } from './content-world.ts';
-import type { Id, RlMethod } from './types.ts';
+import type { AreaId, Id, RlMethod } from './types.ts';
 
 export type * from './content-data.ts';
 export type * from './content-infra.ts';
@@ -178,8 +178,8 @@ export interface ModelsDef {
   loss: { floor: number; scale: number; slope: number; pivot: number };
   /** Live loss samples kept per pre-training run (checkpoint pips). */
   checkpoints: number;
-  /** Sample bubbles on the Training hero, by the C the run has reached. [NEON] */
-  samples: { minC: number; prompt: string; text: string }[];
+  /** Sample bubbles on the Training hero, by area and the C the run has reached. [NEON] */
+  samples: { area?: AreaId; minC: number; prompt: string; text: string }[];
   /** Unlocks and flags that gate parts of training. Unknown ids simply stay locked. */
   gates: {
     /** Training runs open (the run config appears). */

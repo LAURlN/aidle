@@ -256,7 +256,7 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   await page.getByTestId('hub-market').click();
   await page.getByTestId('tab-market_rivals').click();
   await expect(page.getByRole('list', { name: 'Vision leaderboard' })).toBeVisible();
-  await page.getByRole('button', { name: /^Text/ }).click();
+  await page.getByRole('region', { name: 'Leaderboards' }).getByRole('button', { name: /^Text/ }).click();
   const you = page.getByTestId('rank-text-you');
   await expect(you).toContainText('Chatterbox 2');
   await page.getByTestId('rank-text-ajar').click();
@@ -264,6 +264,9 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   if (isPhone(info)) await page.keyboard.press('Escape');
   const chart = page.getByRole('region', { name: 'Price and smarts' });
   await expect(chart.getByRole('columnheader', { name: 'Per M tokens' })).toBeVisible();
+  await chart.getByTestId('pareto-area').getByRole('button', { name: 'Vision' }).click();
+  await expect(chart).toContainText('Vision models.');
+  await chart.getByTestId('pareto-area').getByRole('button', { name: 'Text' }).click();
   await chart.getByRole('button', { name: 'Speed' }).click();
   await expect(chart.getByRole('columnheader', { name: 'Speed' })).toBeVisible();
   expect(errors).toEqual([]);
@@ -278,7 +281,7 @@ test('Frontier: shows rival releases, toggles a lab in the legend, and lists rel
   await expect(pondToggle).toBeVisible();
   await expect(pondToggle).toHaveAttribute('aria-pressed', 'true');
   const pondMarkers = page.getByTestId('rival-marker-pondmind');
-  expect(await pondMarkers.count()).toBeGreaterThan(1);
+  expect(await pondMarkers.count()).toBeGreaterThan(0);
   await page.getByRole('button', { name: /PondMind Text 1/ }).click();
   await expect(page.getByRole('tooltip')).toContainText('PondMind Text 1');
   await page.keyboard.press('Escape');
@@ -288,6 +291,8 @@ test('Frontier: shows rival releases, toggles a lab in the legend, and lists rel
   await pondToggle.click();
   await expect(pondToggle).toHaveAttribute('aria-pressed', 'true');
   expect(await pondMarkers.count()).toBeGreaterThan(0);
+  await page.getByTestId('frontier-area').getByRole('button', { name: 'Vision' }).click();
+  expect(await pondMarkers.count()).toBeGreaterThan(1);
   await expect(page.getByTestId('frontier-releases')).toContainText('PondMind');
   expect(errors).toEqual([]);
 });

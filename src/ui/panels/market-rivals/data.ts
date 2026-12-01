@@ -2,6 +2,7 @@
  * Market › Rivals view data: pure functions of the game, flattened to plain
  * JSON so `useView` can compare them as strings. [NEON] copy is placeholder.
  */
+import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { arenaScore, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, frontierDelta, type ParetoPoint } from '#engine/systems/models/bench.ts';
@@ -31,6 +32,8 @@ export interface DotView {
   id: string;
   name: string;
   labName: string;
+  /** Size class name for player products (Nano, Mini, Pro, Ultra), omitted or empty for rivals. */
+  size?: string;
   price: number;
   /** Relative serving speed (fastest model = 1). */
   speed: number;
@@ -42,14 +45,26 @@ export interface DotView {
   share: number;
 }
 
+export interface ParetoAreaView {
+  area: string;
+  name: string;
+  dots: DotView[];
+  /** Your best live model's benchmark score in this area (0 if none). */
+  youBest: number;
+  /** True when this area is the main Intelligence Index area. */
+  isIndex: boolean;
+}
+
 export interface RivalsView {
   boards: BoardView[];
   ii: number;
   version: number;
   lead: number;
   pressure: number;
-  /** null until the `pareto` unlock. */
+  /** null until the `pareto` unlock (priced dots in the index area). */
   pareto: DotView[] | null;
+  /** null until the `pareto` unlock (one Pareto view per open model area). */
+  paretoAreas: ParetoAreaView[] | null;
 }
 
 const round = (x: number, d = 2): number => Math.round(x * 10 ** d) / 10 ** d;
@@ -77,15 +92,17 @@ export function boardsOf(g: Game): BoardView[] {
   return out;
 }
 
-/** Rival models in the index area that have a price, scored on today's index, then your priced products there. */
-export function paretoOf(g: Game): DotView[] {
+/** Rival models in `area` plus your live products there, scored on the area's newest benchmarks. */
+export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
   const t = g.content.tuning.rivals;
   if (!t) return [];
+  const target = area ?? t.indexArea;
   const s = g.state.models;
-  const benches = indexBenches(g.content, s.bench, t.indexArea, t.indexSize);
+  const active = indexBenches(g.content, s.bench, target, t.indexSize);
+  const benches = active.length > 0 ? active : g.content.benchmarks.filter((b) => b.area === target).slice(0, t.indexSize);
   const day = g.state.time.day;
-  const raw = (s.rivals[t.indexArea] ?? [])
-    .filter((r) => r.price > 0)
+  const raw: DotView[] = (s.rivals[target] ?? [])
+    .filter((r) => !pricedOnly || r.price > 0)
     .map((r) => {
       const def = g.content.byId.rivals.get(r.lab);
       const straw = r.straw === '' ? '' : (s.list.find((m) => m.id === r.straw)?.name ?? r.straw);
@@ -93,7 +110,7 @@ export function paretoOf(g: Game): DotView[] {
         id: r.id,
         name: r.name,
         labName: def?.name ?? r.lab,
-        price: rivalPrice(t, r, day),
+        price: r.price > 0 ? rivalPrice(t, r, day) : 0,
         speed: tokensPerSec(1, r.capability, 1, def?.focus?.['speed'] ?? 0.2),
         ii: indexScore(t, benches, rivalContender(r, def, g.content)),
         straw,
@@ -105,22 +122,61 @@ export function paretoOf(g: Game): DotView[] {
   for (const p of s.products) {
     const m = s.list.find((x) => x.id === p.model && !x.retired);
     const f = s.flows.market.products.find((x) => x.id === p.id);
-    if (!m || m.area !== t.indexArea || !f || !(f.price > 0)) continue;
-    const speed = tokensPerSec(1, m.base.runC, g.content.byId.sizes.get(m.size)?.serveCost ?? 1, m.focus['speed'] ?? 0);
-    raw.push({ id: p.id, name: p.name, labName: g.state.info.labName, price: f.price, speed, ii: indexScore(t, benches, modelContender(m, methods)), straw: '', you: true, share: Math.round(f.share * 1000) / 1000 });
+    if (!m || m.area !== target || !f || (pricedOnly && !(f.price > 0))) continue;
+    const sizeDef = g.content.byId.sizes.get(m.size);
+    const speed = tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0);
+    raw.push({
+      id: p.id,
+      name: p.name,
+      labName: g.state.info.labName,
+      size: sizeDef?.name ?? m.size,
+      price: f.price,
+      speed,
+      ii: indexScore(t, benches, modelContender(m, methods)),
+      straw: '',
+      you: true,
+      share: Math.round(f.share * 1000) / 1000,
+    });
   }
   const fastest = Math.max(...raw.map((d) => d.speed), 1e-300);
   return raw.map((d) => ({ ...d, price: round(d.price, 4), speed: round(d.speed / fastest, 4), ii: round(d.ii, 1) }));
 }
 
+/** One Pareto dataset per open model area (Vision, Text, Image). */
+export function paretoAreasOf(g: Game): ParetoAreaView[] {
+  const t = g.content.tuning.rivals;
+  if (!t) return [];
+  const s = g.state.models;
+  const methods = g.content.tuning.models?.rlMethods ?? [];
+  const out: ParetoAreaView[] = [];
+  for (const a of g.content.areas) {
+    if (!isUnlocked(g.state, a.unlock)) continue;
+    const active = indexBenches(g.content, s.bench, a.id, t.indexSize);
+    const benches = active.length > 0 ? active : g.content.benchmarks.filter((b) => b.area === a.id).slice(0, t.indexSize);
+    const bestModel = s.list
+      .filter((m) => !m.retired && m.area === a.id)
+      .reduce<number>((best, m) => Math.max(best, indexScore(t, benches, modelContender(m, methods))), 0);
+    out.push({
+      area: a.id,
+      name: a.name,
+      dots: paretoOf(g, a.id, false),
+      youBest: round(bestModel, 1),
+      isIndex: a.id === t.indexArea,
+    });
+  }
+  return out;
+}
+
 export function rivalsView(g: Game): RivalsView {
+  const paretoOpen = isUnlocked(g.state, 'pareto');
   return {
     boards: boardsOf(g),
     ii: round(g.stat('lab.ii'), 1),
     version: g.stat('bench.version'),
     lead: g.stat('lab.leadAreas'),
     pressure: round(g.stat('talent.pressure'), 3),
-    pareto: isUnlocked(g.state, 'pareto') ? paretoOf(g) : null,
+    pareto: paretoOpen ? paretoOf(g) : null,
+    paretoAreas: paretoOpen ? paretoAreasOf(g) : null,
   };
 }
 

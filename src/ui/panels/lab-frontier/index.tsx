@@ -14,7 +14,7 @@ import { StatBreakdown } from '#ui/kit/StatBreakdown.tsx';
 import { Tip } from '#ui/kit/Tip.tsx';
 import type { PanelComponents } from '../types.ts';
 import { Chart } from './Chart.tsx';
-import { frontierData, type FrontierData, type LabTone } from './data.ts';
+import { frontierAreas, frontierData, type FrontierData, type LabTone } from './data.ts';
 import { LabGlyph, type GlyphKind } from './LabGlyph.tsx';
 import css from './frontier.module.css';
 
@@ -111,7 +111,15 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
 }
 
 function Frontier() {
-  const json = useView((g) => JSON.stringify(frontierData(g)), []).value;
+  const [pick, setPick] = useState<string | null>(null);
+  const defaultArea = useView((g) => {
+    const areas = frontierAreas(g);
+    const latest = g.state.models.list.at(-1)?.area;
+    if (latest && areas.some((a) => a.id === latest)) return latest;
+    return areas[0]?.id ?? 'vision';
+  }, []).value;
+  const activeArea = pick ?? defaultArea;
+  const json = useView((g) => JSON.stringify(frontierData(g, activeArea)), [activeArea]).value;
   const d = JSON.parse(json) as FrontierData;
   const [hiddenList, setHiddenList] = useState<string[]>([]);
   const hidden = new Set(hiddenList);
@@ -124,19 +132,30 @@ function Frontier() {
       <header class={css['head']}>
         <div>
           <h2>Frontier</h2>
-          <p class={k['muted']}>Benchmark capability over time across your lab and rivals.</p>
+          <p class={k['muted']}>{d.areaName} benchmark capability over time across your lab and rivals.</p>
         </div>
-        <p class={css['labC']} data-testid="stat-lab.c">
-          <span>Lab C</span>
-          <Tip label="Why: Lab C" content={() => <StatBreakdown stat="lab.c" />}>
-            <b class={k['num']}>{d.labC > 0 ? fmt.c(d.labC) : '—'}</b>
-          </Tip>
-        </p>
+        <div class={css['headRight']}>
+          {d.areas.length > 1 && (
+            <fieldset class={k['seg']} aria-label="Model type" data-testid="frontier-area">
+              {d.areas.map((a) => (
+                <button key={a.id} type="button" aria-pressed={a.id === d.area} onClick={() => setPick(a.id)}>
+                  {a.name}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          <p class={css['labC']} data-testid="stat-lab.c">
+            <span>Lab C</span>
+            <Tip label="Why: Lab C" content={() => <StatBreakdown stat="lab.c" />}>
+              <b class={k['num']}>{d.labC > 0 ? fmt.c(d.labC) : '—'}</b>
+            </Tip>
+          </p>
+        </div>
       </header>
       <div class={css['body']}>
         <Chart d={d} hidden={hidden} onToggle={toggleLab} />
         <aside class={css['board']} aria-label="Best shipped">
-          <h3>Best shipped</h3>
+          <h3>Best shipped · {d.areaName}</h3>
           {d.board.length === 0 ? (
             <p class={k['muted']}>Nothing shipped yet.</p>
           ) : (

@@ -16,14 +16,15 @@ const W = 320;
 const H = 130;
 
 /**
- * [name, progress, days left, forecast on, keep, algo, quality, penalty, rate0, days, real sec left, lab C, ...live C per checkpoint].
+ * [name, area, progress, days left, forecast on, keep, algo, quality, penalty, rate0, days, real sec left, lab C, ...live C per checkpoint].
  * Empty name means nothing is pre-training.
  */
 function chartView(g: Game): (string | number)[] {
   const t = g.content.tuning.models;
   const labC = g.stat('lab.c');
   const job = g.state.models.queue.find((j) => j.kind === 'pretrain' && j.startDay >= 0);
-  if (!t || !job) return ['', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, labC];
+  const idleArea = g.state.models.list.at(-1)?.area ?? 'vision';
+  if (!t || !job) return ['', idleArea, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, labC];
   const day = g.state.time.day;
   const left = Math.max(0, job.endDay - day);
   const p = job.days > 0 ? Math.min(1, (day - job.startDay) / job.days) : 0;
@@ -31,19 +32,36 @@ function chartView(g: Game): (string | number)[] {
   const keep = job.yolo ? 1 : 1 - t.ablationShare;
   const forecast = g.state.flags[t.gates.forecastFlag] ? 1 : 0;
   // Round so the view only changes when the picture does.
-  return [job.name, Math.round(p * 1000) / 1000, left, forecast, keep, job.algo, job.quality, job.penalty + job.spike, job.rate0, job.days, Math.ceil(sec), labC, ...job.pts];
+  return [job.name, job.area, Math.round(p * 1000) / 1000, left, forecast, keep, job.algo, job.quality, job.penalty + job.spike, job.rate0, job.days, Math.ceil(sec), labC, ...job.pts];
 }
 
-/** The sample for a C: the highest tier at or below it. */
-function sampleFor(g: Game, c: number): { prompt: string; text: string } | undefined {
-  const list = g.content.tuning.models?.samples ?? [];
+/** The sample for an area and C: the highest tier in that area at or below C. */
+function sampleFor(g: Game, area: string, c: number): { prompt: string; text: string } | undefined {
+  const all = g.content.tuning.models?.samples ?? [];
+  const inArea = all.filter((s) => s.area === undefined || s.area === area);
+  const list = inArea.length > 0 ? inArea : all;
   return list.filter((s) => s.minC <= c).at(-1) ?? list[0];
 }
 
 export function LossChart({ game: g }: { game: Game }) {
   const v = useView(chartView, [], shallowEq).value;
   const t = g.content.tuning.models;
-  const [name, p, , forecastOn, keep, algo, quality, penalty, rate0, days, secLeft, labC, ...pts] = v as [string, number, number, number, number, number, number, number, number, number, number, number, ...number[]];
+  const [name, area, p, , forecastOn, keep, algo, quality, penalty, rate0, days, secLeft, labC, ...pts] = v as [
+    string,
+    string,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    ...number[],
+  ];
   if (!t) return null;
   const n = t.checkpoints;
   const live = pts.map((c, i) => ({ x: (i + 1) / n, c }));
@@ -59,7 +77,7 @@ export function LossChart({ game: g }: { game: Game }) {
   const path = (list: { x: number; c: number }[]): string => list.map((q, i) => `${i === 0 ? 'M' : 'L'}${x(q.x).toFixed(1)},${y(lossAt(t, q.c)).toFixed(1)}`).join(' ');
   const last = live.at(-1);
   const gap = last && forecastOn ? (lossAt(t, last.c) - lossAt(t, forecastC(last.x))) / lossAt(t, forecastC(last.x)) : 0;
-  const sample = sampleFor(g, nowC);
+  const sample = sampleFor(g, area, nowC);
   const summary = name ? `${name}: ${fmt.pct(p)} done, loss ${lossAt(t, nowC).toFixed(2)}.` : 'No pre-training run is going.';
 
   return (

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
+import { portfolioView } from '#ui/panels/lab-models/index.tsx';
 import { cardView } from '#ui/panels/lab-models/ModelCard.tsx';
 import { reportProps } from '#ui/panels/lab-models/reports.tsx';
 import { rlFuzzyPreview } from '#ui/panels/lab-training/PostTrainForm.tsx';
@@ -61,5 +62,18 @@ describe('hidden ceilings & pre-RL UI', () => {
     const rlRep = reportProps(g, g.state.models.reports.at(-1)!);
     const rlText = JSON.stringify(rlRep);
     expect(rlText).not.toMatch(/ceiling|headroom closed/i);
+  });
+
+  it('groups Lab › Models into separate sections by model area', () => {
+    const g = freshLab(['text_area', 'image_area']);
+    g.dispatch('models/register', { name: 'Vision 1', area: 'vision', size: 'pro', focus: { speed: 1 }, runC: 18 });
+    g.dispatch('models/register', { name: 'Text 1', area: 'text', size: 'mini', focus: { reasoning: 1 }, runC: 21 });
+    const view = portfolioView(g);
+    expect(view.buckets.map((b) => [b.area, b.ids.length])).toEqual([
+      ['vision', 1],
+      ['text', 1],
+      ['image', 0],
+    ]);
+    expect(view.latestArea).toBe('text');
   });
 });

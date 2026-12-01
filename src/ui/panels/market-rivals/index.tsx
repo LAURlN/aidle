@@ -88,7 +88,7 @@ function Rivals() {
         </div>
       </section>
       <Boards boards={d.boards} />
-      {d.pareto && <Pareto dots={d.pareto} ii={d.ii} version={d.version} />}
+      {d.paretoAreas && <Pareto areas={d.paretoAreas} version={d.version} />}
     </div>
   );
 }

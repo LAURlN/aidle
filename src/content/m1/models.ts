@@ -59,14 +59,23 @@ export const modelsTuning: ModelsDef = {
   loss: { floor: 1.69, scale: 8, slope: 0.12, pivot: 15 },
   checkpoints: 40,
   samples: [
-    { minC: 0, prompt: 'Is this a cat?', text: 'noise noise cat? noise' },
-    { minC: 16.5, prompt: 'Is this a cat?', text: 'cat (54 %), toaster (31 %)' },
-    { minC: 17.5, prompt: 'Is this a cat?', text: 'cat (88 %). It is a cat.' },
-    { minC: 19, prompt: 'What is in the photo?', text: 'two cats, one sofa, a bad decision' },
-    { minC: 20.5, prompt: 'Finish the sentence: the GPU is', text: 'the GPU is the GPU is the GPU is hot' },
-    { minC: 22, prompt: 'Write a haiku about our GPUs.', text: 'fans hum in the night / a hundred suns doing sums / the loss it go down' },
-    { minC: 24, prompt: 'Explain our burn rate.', text: 'You spend more than you earn, but with confidence.' },
-    { minC: 25.5, prompt: 'Who made you?', text: 'A small lab with a big electricity bill.' },
+    // Vision
+    { area: 'vision', minC: 0, prompt: 'Classify photo #4021', text: 'noise (41 %), dog? (18 %)' },
+    { area: 'vision', minC: 16.5, prompt: 'Classify photo #4021', text: 'cat (54 %), toaster (31 %)' },
+    { area: 'vision', minC: 17.5, prompt: 'Classify photo #4021', text: 'cat (88 %). Tabby on a radiator.' },
+    { area: 'vision', minC: 19, prompt: 'Segment street scene', text: 'two cats, one sofa, a bad parking job' },
+    { area: 'vision', minC: 21, prompt: 'Inspect PCB batch #9', text: 'solder bridge on pin 14 (99.4 % confidence)' },
+    // Text
+    { area: 'text', minC: 0, prompt: 'Finish: the GPU is', text: 'the GPU is the GPU is the GPU is hot' },
+    { area: 'text', minC: 20.5, prompt: 'Finish: the GPU is', text: 'the GPU is pulling 300 watts in a broom closet.' },
+    { area: 'text', minC: 22, prompt: 'Write a haiku about our GPUs.', text: 'fans hum in the night / a hundred suns doing sums / the loss it go down' },
+    { area: 'text', minC: 24, prompt: 'Explain our burn rate.', text: 'You spend more than you earn, but with confidence.' },
+    { area: 'text', minC: 25.5, prompt: 'Who made you?', text: 'A small lab with a big electricity bill.' },
+    // Image
+    { area: 'image', minC: 0, prompt: 'Render: astronaut on a horse', text: 'muddy swirl, three vague helmets, no horse' },
+    { area: 'image', minC: 22, prompt: 'Render: astronaut on a horse', text: 'crisp visor, six fingers on the reins' },
+    { area: 'image', minC: 23.5, prompt: 'Render: astronaut on a horse', text: 'studio lighting, dusty hooves, five fingers each' },
+    { area: 'image', minC: 25, prompt: 'Render: server room at dawn', text: 'photorealistic racks, readable badge text, warm glare' },
   ],
   gates: {
     runs: 'train_runs',

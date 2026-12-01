@@ -36,6 +36,13 @@
   font-size: var(--fs-sm);
 }
 
+.paretoControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
 /* ── leaderboard: rows are absolutely placed and slide on transform ───── */
 
 .boardBody {

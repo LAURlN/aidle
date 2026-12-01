@@ -96,4 +96,28 @@ describe('Lab › Frontier view', () => {
     expect(best).toBe(20);
     expect(path).toBe('M0.0,200.0 H100.0 V150.0 H300.0 V100.0 H400.0');
   });
+
+  it('filters runs, rivals, world standard and best-shipped board cleanly by area', () => {
+    const g = Game.create(content, { seed: 11, nowMs: 0 });
+    g.meta.settings.autoPause = 'never';
+    g.state.time.day = dayAtYear(2020, cal);
+    for (const id of ['train_runs', 'models_tab', 'text_area']) g.state.unlocks[id] = 0;
+    g.markDirty();
+    runDays(g, 365);
+    g.dispatch('models/register', { name: 'Vision 1', area: 'vision', size: 'pro', focus: { speed: 1 }, runC: 19 });
+    g.dispatch('models/register', { name: 'Text 1', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 22 });
+
+    const vis = frontierData(g, 'vision');
+    const txt = frontierData(g, 'text');
+    expect(vis.area).toBe('vision');
+    expect(vis.runs.every((r) => r.area === 'vision')).toBe(true);
+    expect(vis.rivals.every((r) => r.area === 'vision')).toBe(true);
+    expect(vis.world.map((w) => w.area)).toEqual(['vision']);
+
+    expect(txt.area).toBe('text');
+    expect(txt.runs.every((r) => r.area === 'text')).toBe(true);
+    expect(txt.rivals.every((r) => r.area === 'text')).toBe(true);
+    expect(txt.world.map((w) => w.area)).toEqual(['text']);
+    expect(txt.areas.map((a) => a.id)).toEqual(['vision', 'text']);
+  });
 });

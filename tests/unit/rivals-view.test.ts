@@ -37,15 +37,22 @@ describe('Market › Rivals view', () => {
     expect(JSON.parse(JSON.stringify(v))).toEqual(v);
   });
 
-  it('prices rival text models once the chart unlocks', () => {
-    const g = field(2019, ['text_area', 'pareto']);
-    const dots = rivalsView(g).pareto ?? [];
+  it('builds Pareto views for every open model area (vision, text, image) once unlocked', () => {
+    const g = field(2022, ['text_area', 'image_area', 'pareto']);
+    const view = rivalsView(g);
+    const dots = view.pareto ?? [];
     expect(dots.length).toBeGreaterThan(0);
     for (const d of dots) {
       expect(d.price).toBeGreaterThan(0);
       expect(d.ii).toBeGreaterThanOrEqual(0);
       expect(d.speed).toBeGreaterThan(0);
       expect(d.speed).toBeLessThanOrEqual(1);
+    }
+    const areas = view.paretoAreas ?? [];
+    expect(areas.map((a) => a.area)).toEqual(['vision', 'text', 'image']);
+    for (const a of areas) {
+      expect(a.dots.length).toBeGreaterThan(0);
+      expect(a.dots.some((d) => d.price > 0)).toBe(true);
     }
   });
 

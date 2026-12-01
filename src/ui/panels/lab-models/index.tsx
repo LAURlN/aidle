@@ -1,22 +1,80 @@
 /**
- * Lab › Models (GDD §3.7 Portfolio): one card per model, newest first. Tapping
- * a card opens its details (inspector or sheet) with post-training,
- * distillation and its reports. [NEON] copy is placeholder.
+ * Lab › Models (GDD §3.7 Portfolio): models organised into sections by area
+ * (Vision, Text, Image), newest first. Tapping a card opens its details
+ * (inspector or sheet) with post-training, distillation and its reports.
+ * [NEON] copy is placeholder.
  */
+import { useState } from 'preact/hooks';
 import { isUnlocked } from '#engine/core/unlocks.ts';
-import { shallowEq, useView } from '#ui/bridge/session.ts';
+import type { Game } from '#engine/game.ts';
+import { useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
 import type { PanelComponents } from '../types.ts';
 import { ModelCard } from './ModelCard.tsx';
 import css from './models.module.css';
 
+interface AreaBucket {
+  area: string;
+  name: string;
+  ids: string[];
+}
+
+export interface PortfolioView {
+  buckets: AreaBucket[];
+  latestArea: string;
+  rlOpen: boolean;
+  total: number;
+}
+
+export function portfolioView(g: Game): PortfolioView {
+  const list = g.state.models.list;
+  const byArea = new Map<string, string[]>();
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i]!;
+    const arr = byArea.get(m.area);
+    if (arr) arr.push(m.id);
+    else byArea.set(m.area, [m.id]);
+  }
+  const buckets: AreaBucket[] = [];
+  for (const a of g.content.areas) {
+    const ids = byArea.get(a.id) ?? [];
+    if (!isUnlocked(g.state, a.unlock) && ids.length === 0) continue;
+    buckets.push({ area: a.id, name: a.name, ids });
+  }
+  const latestArea = list.at(-1)?.area ?? buckets[0]?.area ?? 'vision';
+  const rlOpen = (g.content.tuning.models?.rlMethods ?? []).some((m) => isUnlocked(g.state, m.unlock));
+  return { buckets, latestArea, rlOpen, total: list.length };
+}
+
 function Models() {
-  const ids = useView((g) => g.state.models.list.map((m) => m.id).toReversed(), [], shallowEq).value;
-  const rlOpen = useView((g) => (g.content.tuning.models?.rlMethods ?? []).some((m) => isUnlocked(g.state, m.unlock)), []).value;
-  if (ids.length === 0) return <p class={`${k['card']} ${k['empty']}`}>No models yet. Finish a training run first.</p>;
+  const json = useView((g) => JSON.stringify(portfolioView(g)), []).value;
+  const d = JSON.parse(json) as PortfolioView;
+  const [pick, setPick] = useState<string | null>(null);
+  if (d.total === 0) return <p class={`${k['card']} ${k['empty']}`}>No models yet. Finish a training run first.</p>;
+
+  const active = d.buckets.find((b) => b.area === pick) ?? d.buckets.find((b) => b.area === d.latestArea) ?? d.buckets[0];
+  if (!active) return null;
+
   return (
     <section aria-label="Portfolio" class={css['list']}>
-      {rlOpen && (
+      <header class={css['bar']}>
+        <div class={css['barMeta']}>
+          <h3>{active.name} models</h3>
+          <span class={k['muted']}>
+            {active.ids.length} {active.ids.length === 1 ? 'model' : 'models'}
+          </span>
+        </div>
+        {d.buckets.length > 1 && (
+          <fieldset class={k['seg']} aria-label="Model type" data-testid="models-area">
+            {d.buckets.map((b) => (
+              <button key={b.area} type="button" aria-pressed={b.area === active.area} onClick={() => setPick(b.area)}>
+                {b.name} ({b.ids.length})
+              </button>
+            ))}
+          </fieldset>
+        )}
+      </header>
+      {d.rlOpen && (
         <p class={css['legend']}>
           <span>
             <i class={css['keyBase']} aria-hidden="true" /> base
@@ -29,9 +87,11 @@ function Models() {
           </span>
         </p>
       )}
-      {ids.map((id) => (
-        <ModelCard key={id} id={id} />
-      ))}
+      {active.ids.length === 0 ? (
+        <p class={`${k['card']} ${k['empty']}`}>No {active.name.toLowerCase()} models yet. Queue a {active.name.toLowerCase()} run in Lab › Training.</p>
+      ) : (
+        active.ids.map((id) => <ModelCard key={id} id={id} />)
+      )}
     </section>
   );
 }

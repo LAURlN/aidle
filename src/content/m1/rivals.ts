@@ -128,7 +128,7 @@ export const rivalsTuning: RivalsDef = {
   offsetAdd: 0.15,
   catchUp: 0.6,
   followDays: 180,
-  refPrice: { text: 20, image: 40 },
+  refPrice: { vision: 1, text: 20, image: 40 },
   priceDecay: 0.3,
   poachDays: 365,
   poachCap: 0.5,

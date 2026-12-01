@@ -100,9 +100,19 @@ export interface BoardRow {
   shape?: LabShape;
 }
 
+export interface FrontierAreaOption {
+  id: string;
+  name: string;
+  count: number;
+}
+
 export interface FrontierData {
   now: number;
   labName: string;
+  /** Active area filter (null when showing all areas combined). */
+  area: string | null;
+  areaName: string;
+  areas: FrontierAreaOption[];
   runs: PlayerRunView[];
   labs: RivalLabView[];
   rivals: RivalReleaseView[];
@@ -115,16 +125,31 @@ export interface FrontierData {
 
 const r2 = (x: number): number => Math.round(x * 100) / 100;
 
-export function frontierData(g: Game): FrontierData {
+/** Areas selectable on Frontier: every open area plus any area with existing models or rival history. */
+export function frontierAreas(g: Game): FrontierAreaOption[] {
+  const counts = new Map<string, number>();
+  for (const m of g.state.models.list) counts.set(m.area, (counts.get(m.area) ?? 0) + 1);
+  for (const h of g.state.models.rivalHistory) counts.set(h.area, (counts.get(h.area) ?? 0) + 1);
+  return g.content.areas
+    .filter((a) => isUnlocked(g.state, a.unlock) || (counts.get(a.id) ?? 0) > 0)
+    .map((a) => ({ id: a.id, name: a.name, count: counts.get(a.id) ?? 0 }));
+}
+
+export function frontierData(g: Game, areaFilter?: string | null): FrontierData {
   const cal = g.content.pacing.calendar;
   const now = r2(yearAtDay(g.state.time.day, cal));
-  const areaName = (id: string): string => g.content.byId.areas.get(id)?.name ?? id;
-  const list = g.state.models.list;
+  const areaNameOf = (id: string): string => g.content.byId.areas.get(id)?.name ?? id;
+  const areas = frontierAreas(g);
+  const area = areaFilter && areas.some((a) => a.id === areaFilter) ? areaFilter : null;
+  const areaName = area ? areaNameOf(area) : 'All areas';
+  const match = (id: string): boolean => area === null || id === area;
+
+  const list = g.state.models.list.filter((m) => match(m.area));
   const runs: PlayerRunView[] = list.map((m) => ({
     id: m.id,
     name: m.name,
     area: m.area,
-    areaName: areaName(m.area),
+    areaName: areaNameOf(m.area),
     year: r2(yearAtDay(m.day, cal)),
     date: fmt.month(m.day, g.content),
     bench: r2(benchCap(m)),
@@ -133,11 +158,11 @@ export function frontierData(g: Game): FrontierData {
   }));
 
   const world = g.content.areas
-    .filter((a) => isUnlocked(g.state, a.unlock) && g.content.byId.worldStandard.has(a.id))
+    .filter((a) => match(a.id) && (isUnlocked(g.state, a.unlock) || area === a.id) && g.content.byId.worldStandard.has(a.id))
     .map((a) => ({ area: a.id, name: a.name, pts: g.content.byId.worldStandard.get(a.id)?.points ?? [] }));
 
   const t = g.content.tuning.models;
-  const job = g.state.models.queue.find((j) => j.kind === 'pretrain' && j.startDay >= 0);
+  const job = g.state.models.queue.find((j) => j.kind === 'pretrain' && j.startDay >= 0 && match(j.area));
   const aheadC = t && job && job.rate0 > 0 ? jobC(t, job, job.target) : Number.NaN;
   const ahead =
     job && Number.isFinite(aheadC)
@@ -150,33 +175,38 @@ export function frontierData(g: Game): FrontierData {
       : null;
 
   // Funding promises are benchmark bars settled against `lab.bench.text` (finance, S1).
-  const promises = g.state.finance.rounds
-    .filter((r) => r.status === 'open')
-    .map((r) => ({ bar: r2(r.bar), due: r2(yearAtDay(r.dueDay, cal)) }));
+  const promises =
+    area === null || area === 'text'
+      ? g.state.finance.rounds
+          .filter((r) => r.status === 'open')
+          .map((r) => ({ bar: r2(r.bar), due: r2(yearAtDay(r.dueDay, cal)) }))
+      : [];
 
   const labOrder = new Map(g.content.rivals.map((def, idx) => [def.id, idx]));
   const labAgg = new Map<string, { count: number; best: number }>();
-  const rivals: RivalReleaseView[] = g.state.models.rivalHistory.map((h, i) => {
-    const def = g.content.byId.rivals.get(h.lab);
-    const vis = labVisual(h.lab, labOrder.get(h.lab) ?? i);
-    const bench = r2(h.bench);
-    const prev = labAgg.get(h.lab);
-    labAgg.set(h.lab, { count: (prev?.count ?? 0) + 1, best: Math.max(prev?.best ?? -Infinity, bench) });
-    return {
-      id: `${h.lab}-${h.area}-${i}`,
-      lab: h.lab,
-      labName: def?.name ?? h.lab,
-      area: h.area,
-      areaName: areaName(h.area),
-      name: h.name,
-      year: r2(yearAtDay(h.day, cal)),
-      date: fmt.month(h.day, g.content),
-      bench,
-      cap: r2(h.cap),
-      tone: vis.tone,
-      shape: vis.shape,
-    };
-  });
+  const rivals: RivalReleaseView[] = g.state.models.rivalHistory
+    .filter((h) => match(h.area))
+    .map((h, i) => {
+      const def = g.content.byId.rivals.get(h.lab);
+      const vis = labVisual(h.lab, labOrder.get(h.lab) ?? i);
+      const bench = r2(h.bench);
+      const prev = labAgg.get(h.lab);
+      labAgg.set(h.lab, { count: (prev?.count ?? 0) + 1, best: Math.max(prev?.best ?? -Infinity, bench) });
+      return {
+        id: `${h.lab}-${h.area}-${i}`,
+        lab: h.lab,
+        labName: def?.name ?? h.lab,
+        area: h.area,
+        areaName: areaNameOf(h.area),
+        name: h.name,
+        year: r2(yearAtDay(h.day, cal)),
+        date: fmt.month(h.day, g.content),
+        bench,
+        cap: r2(h.cap),
+        tone: vis.tone,
+        shape: vis.shape,
+      };
+    });
 
   const labs: RivalLabView[] = [...labAgg.entries()]
     .toSorted(([a], [b]) => (labOrder.get(a) ?? 999) - (labOrder.get(b) ?? 999) || a.localeCompare(b))
@@ -197,9 +227,10 @@ export function frontierData(g: Game): FrontierData {
   const labName = g.state.info.labName;
   const live = list.filter((m) => !m.retired);
   const best = live.reduce<(typeof live)[number] | undefined>((b, m) => (!b || benchCap(m) > benchCap(b) ? m : b), undefined);
-  // Each rival lab's best current release in any area, on the same benchmark scale as yours.
+  // Each rival lab's best current release in the active area(s), on the same benchmark scale as yours.
   const top = new Map<string, RivalModel>();
-  for (const r of Object.values(g.state.models.rivals).flat()) if (!(r.bench <= (top.get(r.lab)?.bench ?? -Infinity))) top.set(r.lab, r);
+  const rivalPool = area ? (g.state.models.rivals[area as keyof typeof g.state.models.rivals] ?? []) : Object.values(g.state.models.rivals).flat();
+  for (const r of rivalPool) if (!(r.bench <= (top.get(r.lab)?.bench ?? -Infinity))) top.set(r.lab, r);
   const board: BoardRow[] = [
     ...(best ? [{ lab: 'you', name: labName, who: best.name, c: r2(benchCap(best)), you: true }] : []),
     ...[...top.values()].map((r, i) => {
@@ -208,7 +239,7 @@ export function frontierData(g: Game): FrontierData {
     }),
   ].toSorted((a, b) => b.c - a.c);
 
-  return { now, labName, runs, labs, rivals, world, ahead, promises, board, labC: g.stat('lab.c') };
+  return { now, labName, area, areaName, areas, runs, labs, rivals, world, ahead, promises, board, labC: g.stat('lab.c') };
 }
 
 /**
