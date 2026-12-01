@@ -264,4 +264,22 @@ describe('picked experiments (§2.8, §3.5)', () => {
     expect(big.state.research.offered).toEqual(fine.state.research.offered);
     expect(big.state.resources['insight']!).toBeCloseTo(fine.state.resources['insight']!, 1);
   });
+
+  it('paper-gated unlocks (Transformer, Latent diffusion, RLHF) fire immediately on buy and retroactively on load', () => {
+    const g = lab({ unlock: ['train_runs', 'research_hub'], insight: 1e9 });
+    // Even in 2012 while paused and before The Split, buying The Transformer opens text training immediately.
+    g.dispatch('clock/setPaused', { paused: true });
+    for (const paper of ['relu_dropout', 'word_vectors', 'attention', 'transformer']) {
+      expect(g.dispatch('research/buy', { node: paper })).toEqual({ ok: true });
+    }
+    expect(g.state.unlocks['text_area']).toBeDefined();
+    expect(g.state.unlocks['split']).toBeUndefined();
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'text', days: 7 })).toEqual({ ok: true });
+
+    // Retroactive save recovery: a save that already owns `research.transformer` unlocks `text_area` on the first step.
+    const older = lab({ unlock: ['train_runs'] });
+    older.state.flags['research.transformer'] = true;
+    older.step(1e-6);
+    expect(older.state.unlocks['text_area']).toBeDefined();
+  });
 });

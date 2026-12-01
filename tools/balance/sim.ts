@@ -81,9 +81,11 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
   };
 }
 
-/** Pairs of consecutive unlocks closer than `minGapSec` (the "one new system at a time" rule). */
-export function unlockSpacingViolations(unlocks: Record<string, number>, minGapSec: number): string[] {
-  const fired = Object.entries(unlocks).toSorted((a, b) => a[1] - b[1]);
+/** Pairs of consecutive scheduled unlocks closer than `minGapSec` (the "one new system at a time" rule). */
+export function unlockSpacingViolations(unlocks: Record<string, number>, minGapSec: number, ignore?: ReadonlySet<string>): string[] {
+  const fired = Object.entries(unlocks)
+    .filter(([id]) => !ignore?.has(id))
+    .toSorted((a, b) => a[1] - b[1]);
   const out: string[] = [];
   for (let i = 1; i < fired.length; i++) {
     const [prevId, prevT] = fired[i - 1]!;

@@ -8,20 +8,36 @@ import type { Content, PanelDef, UnlockDef } from './content.ts';
 import type { CoreState } from './state.ts';
 import type { HubId, Id } from './types.ts';
 
-/** The first schedule entry that has not fired yet, or undefined when all have. */
+/** The first sequential schedule entry that has not fired yet, or undefined when all have. */
 export function nextUnlock(state: Readonly<CoreState>, content: Content): UnlockDef | undefined {
-  return content.unlocks.find((u) => state.unlocks[u.id] === undefined);
+  return content.unlocks.find((u) => !u.immediate && state.unlocks[u.id] === undefined);
 }
 
 /**
  * Fires every entry whose turn has come and whose condition holds. Returns the
- * ids fired. Entries never skip ahead of an earlier unfired entry.
+ * ids fired. Immediate entries (player-purchased paper unlocks) fire whenever
+ * their condition holds; scheduled entries never skip ahead of an earlier
+ * unfired scheduled entry. Pass `immediateOnly` after player commands so
+ * paper purchases unlock right away even while paused.
  */
-export function detectUnlocks(ctx: CondCtx & { state: CoreState }): Id[] {
+export function detectUnlocks(ctx: CondCtx & { state: CoreState }, immediateOnly = false): Id[] {
   const fired: Id[] = [];
-  for (let next = nextUnlock(ctx.state, ctx.content); next && evaluate(next.when, ctx); next = nextUnlock(ctx.state, ctx.content)) {
-    ctx.state.unlocks[next.id] = ctx.state.time.simSec;
-    fired.push(next.id);
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    for (const u of ctx.content.unlocks) {
+      if (u.immediate && ctx.state.unlocks[u.id] === undefined && evaluate(u.when, ctx)) {
+        ctx.state.unlocks[u.id] = ctx.state.time.simSec;
+        fired.push(u.id);
+        progressed = true;
+      }
+    }
+    if (immediateOnly) break;
+    for (let next = nextUnlock(ctx.state, ctx.content); next && evaluate(next.when, ctx); next = nextUnlock(ctx.state, ctx.content)) {
+      ctx.state.unlocks[next.id] = ctx.state.time.simSec;
+      fired.push(next.id);
+      progressed = true;
+    }
   }
   return fired;
 }

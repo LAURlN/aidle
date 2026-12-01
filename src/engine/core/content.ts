@@ -68,7 +68,8 @@ export type UnlockTarget = { hub: HubId } | { panel: Id } | { system: Id };
 
 /**
  * One row of the unlock schedule (direction.md §5c: one new system at a time).
- * Entries fire strictly in `order`; each waits for its predecessor.
+ * Entries fire strictly in `order`; each waits for its predecessor unless
+ * `immediate` is set (reserved for player-purchased paper unlocks).
  */
 export interface UnlockDef {
   id: Id;
@@ -76,6 +77,8 @@ export interface UnlockDef {
   name: string;
   when: Cond;
   target: UnlockTarget;
+  /** Fires as soon as `when` holds without waiting for earlier schedule entries. */
+  immediate?: boolean;
   /** One-line intro shown when it unlocks (the "one obvious first action"). */
   blurb?: string;
 }

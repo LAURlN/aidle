@@ -37,7 +37,7 @@ export function milestoneRows(results: SimResult[], pacing: PacingDef, horizonMi
 
 const fmt = (x: number | null): string => (x === null ? '—' : x.toFixed(1));
 
-export function markdownReport(results: SimResult[], pacing: PacingDef, title: string, horizonMin = Infinity): string {
+export function markdownReport(results: SimResult[], pacing: PacingDef, title: string, horizonMin = Infinity, ignoreUnlocks?: ReadonlySet<string>): string {
   const rows = milestoneRows(results, pacing, horizonMin);
   const lines = [
     `### ${title}`,
@@ -52,7 +52,7 @@ export function markdownReport(results: SimResult[], pacing: PacingDef, title: s
   const dph = results.map((r) => r.decisionsPerHour);
   const worst = Math.max(...dph);
   lines.push(`Decisions per hour: ${dph.map((d) => d.toFixed(1)).join(', ')} (max ${pacing.decisionsPerHourMax}) ${worst > pacing.decisionsPerHourMax ? '⚠️ crowding the player' : '✅'}`, '');
-  const violations = results.flatMap((r) => unlockSpacingViolations(r.unlocks, pacing.unlockMinGapSec).map((v) => `seed ${r.seed}: ${v}`));
+  const violations = results.flatMap((r) => unlockSpacingViolations(r.unlocks, pacing.unlockMinGapSec, ignoreUnlocks).map((v) => `seed ${r.seed}: ${v}`));
   lines.push(violations.length ? `**Unlock spacing violations (min ${pacing.unlockMinGapSec}s):**\n\n${violations.map((v) => `- ${v}`).join('\n')}` : `Unlock spacing: ✅ every gap ≥ ${pacing.unlockMinGapSec}s`);
   return lines.join('\n');
 }

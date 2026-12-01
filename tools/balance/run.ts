@@ -25,6 +25,7 @@ const profiles = arg('profile') ? [arg('profile')!] : quick ? ['attentive'] : Ob
 const outDir = join(import.meta.dirname, 'out');
 mkdirSync(outDir, { recursive: true });
 
+const immediateUnlocks = new Set(content.unlocks.filter((u) => u.immediate).map((u) => u.id));
 let violations = 0;
 const sections: string[] = [];
 for (const name of profiles) {
@@ -32,9 +33,9 @@ for (const name of profiles) {
   if (!profile) throw new Error(`Unknown profile ${name}. Known: ${Object.keys(PROFILES).join(', ')}`);
   const results: SimResult[] = [];
   for (let seed = 1; seed <= seedCount; seed++) results.push(runSim(content, steady(style), profile, minutes * 60, seed));
-  violations += results.reduce((n, r) => n + unlockSpacingViolations(r.unlocks, content.pacing.unlockMinGapSec).length, 0);
+  violations += results.reduce((n, r) => n + unlockSpacingViolations(r.unlocks, content.pacing.unlockMinGapSec, immediateUnlocks).length, 0);
   writeFileSync(join(outDir, `${style.name}-${name}.json`), JSON.stringify(results, null, 2));
-  sections.push(markdownReport(results, content.pacing, `Balance: ${style.name}, ${name}, ${minutes} min`, minutes));
+  sections.push(markdownReport(results, content.pacing, `Balance: ${style.name}, ${name}, ${minutes} min`, minutes, immediateUnlocks));
 }
 
 const report = sections.join('\n\n');

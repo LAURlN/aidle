@@ -128,8 +128,12 @@ export class Game {
     time.simSec += dt;
     time.day += days;
     this.settleEnding();
+    this.settleUnlocks(false);
+    if (this.checks) this.assertFinite();
+  }
 
-    for (const id of detectUnlocks({ ...this.cond(), state: this.state })) {
+  private settleUnlocks(immediateOnly: boolean): void {
+    for (const id of detectUnlocks({ ...this.cond(), state: this.state }, immediateOnly)) {
       const def = this.content.byId.unlocks.get(id);
       this.outbox.push({ type: 'unlock', id });
       if (def) {
@@ -138,7 +142,6 @@ export class Game {
       }
       this.dirty = true;
     }
-    if (this.checks) this.assertFinite();
   }
 
   /**
@@ -171,6 +174,7 @@ export class Game {
     if (!sys || !handler) return { ok: false, reason: `Unknown command ${type as string}` };
     const result = (handler as (ctx: SystemCtx<unknown>, p: unknown) => CommandResult)(this.ctxFor(sys), payload);
     this.settleEnding();
+    if (result.ok) this.settleUnlocks(true);
     return result;
   }
 

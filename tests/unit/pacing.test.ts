@@ -8,12 +8,14 @@ import { content } from '#content/index.ts';
 import { PROFILES, runSim, unlockSpacingViolations } from '../../tools/balance/sim.ts';
 import { steady } from '../../tools/balance/steady.ts';
 
+const immediateUnlocks = new Set(content.unlocks.filter((u) => u.immediate).map((u) => u.id));
+
 describe('unlock pacing', () => {
   it.each(Object.values(PROFILES))('$name play never unlocks two systems at once', (profile) => {
     const result = runSim(content, steady(), profile, 30 * 60, 1);
     // Guard against a vacuous pass: the sim must actually walk through the schedule.
     expect(Object.keys(result.unlocks).length).toBeGreaterThanOrEqual(3);
-    expect(unlockSpacingViolations(result.unlocks, content.pacing.unlockMinGapSec)).toEqual([]);
+    expect(unlockSpacingViolations(result.unlocks, content.pacing.unlockMinGapSec, immediateUnlocks)).toEqual([]);
   });
 
   it('detects violations', () => {

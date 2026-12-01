@@ -4,7 +4,6 @@
  */
 import { addResource } from '#engine/core/effects.ts';
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
-import { nextUnlock } from '#engine/core/unlocks.ts';
 
 /** Commands annotate ctx explicitly: TS cannot infer it while also inferring the payload. */
 type Ctx = SystemCtx<undefined>;
@@ -53,9 +52,11 @@ export const debug = defineSystem({
     unlockAll(ctx: Ctx, _p: Record<string, never>): CommandResult {
       touched(ctx);
       let n = 0;
-      for (let next = nextUnlock(ctx.state, ctx.content); next; next = nextUnlock(ctx.state, ctx.content), n++) {
-        ctx.state.unlocks[next.id] = ctx.state.time.simSec;
-        ctx.outbox.push({ type: 'unlock', id: next.id });
+      for (const u of ctx.content.unlocks) {
+        if (ctx.state.unlocks[u.id] !== undefined) continue;
+        ctx.state.unlocks[u.id] = ctx.state.time.simSec;
+        ctx.outbox.push({ type: 'unlock', id: u.id });
+        n += 1;
       }
       ctx.markDirty();
       return { ok: true, count: n };
