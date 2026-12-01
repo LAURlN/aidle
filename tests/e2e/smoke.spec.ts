@@ -247,6 +247,29 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   expect(errors).toEqual([]);
 });
 
+test('Frontier: shows rival releases, toggles a lab in the legend, and lists releases in the table', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'rivals');
+  await page.getByTestId('pause').click();
+  await page.getByTestId('tab-lab_frontier').click();
+  const pondToggle = page.getByTestId('legend-lab-pondmind');
+  await expect(pondToggle).toBeVisible();
+  await expect(pondToggle).toHaveAttribute('aria-pressed', 'true');
+  const pondMarkers = page.getByTestId('rival-marker-pondmind');
+  expect(await pondMarkers.count()).toBeGreaterThan(1);
+  await page.getByRole('button', { name: /PondMind Text 1/ }).click();
+  await expect(page.getByRole('tooltip')).toContainText('PondMind Text 1');
+  await page.keyboard.press('Escape');
+  await pondToggle.click();
+  await expect(pondToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(pondMarkers).toHaveCount(0);
+  await pondToggle.click();
+  await expect(pondToggle).toHaveAttribute('aria-pressed', 'true');
+  expect(await pondMarkers.count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('frontier-releases')).toContainText('PondMind');
+  expect(errors).toEqual([]);
+});
+
 test('Products: the Launch Table previews a launch, it goes on sale, and Contracts shows the licence', async ({ page }) => {
   const errors = watchErrors(page);
   await openFixture(page, 'market');

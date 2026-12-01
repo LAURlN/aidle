@@ -232,12 +232,24 @@ const talent: Build = (g) => {
  */
 const rivals: Build = (g) => {
   early(g);
+  // Let the starter vision run finish in 2012 before stepping through the years.
+  settle(g, 20);
   open(g, 'market_hub', 'models_tab', 'text_area', 'rivals_vision', 'pareto');
-  g.state.time.day += 365 * 7.3;
+  const w = (area: string, yr: number): number => worldAt(g.content.byId.worldStandard.get(area)?.points ?? [], yr);
+  // Step across 2012–2019 so both your lab and rivals build a multi-year Frontier history.
+  for (const [stepYrs, yr, name, delta] of [
+    [1.8, 2013.8, 'Eyeball 2', -0.1],
+    [2.0, 2015.8, 'Eyeball 4', 0.15],
+    [1.7, 2017.5, 'Eyeball 5', 0.2],
+  ] as const) {
+    g.state.time.day += 365 * stepYrs;
+    settle(g, 10);
+    g.dispatch('models/register', { name, area: 'vision', size: 'pro', focus: { reasoning: 1 }, runC: w('vision', yr) + delta });
+  }
+  g.state.time.day += 365 * 1.8;
   settle(g, 30);
-  const w = (area: string): number => worldAt(g.content.byId.worldStandard.get(area)?.points ?? [], 2019.3);
-  g.dispatch('models/register', { name: 'Eyeball 6', area: 'vision', size: 'pro', focus: { reasoning: 1 }, runC: w('vision') + 0.4 });
-  g.dispatch('models/register', { name: 'Chatterbox 2', area: 'text', size: 'ultra', focus: { reasoning: 2, creative: 1 }, runC: w('text') + 0.1 });
+  g.dispatch('models/register', { name: 'Eyeball 6', area: 'vision', size: 'pro', focus: { reasoning: 1 }, runC: w('vision', 2019.3) + 0.4 });
+  g.dispatch('models/register', { name: 'Chatterbox 2', area: 'text', size: 'ultra', focus: { reasoning: 2, creative: 1 }, runC: w('text', 2019.3) + 0.1 });
   settle(g, 2);
 };
 
