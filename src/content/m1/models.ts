@@ -80,7 +80,7 @@ export const modelsTuning: ModelsDef = {
   gates: {
     runs: 'train_runs',
     split: 'split',
-    sizesFocus: 'sizes_focus',
+    sizesFocus: 'models_tab',
     focus: 'models_tab',
     distill: 'distill',
     autopilot: 'run_autopilot',

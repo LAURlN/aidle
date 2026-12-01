@@ -248,4 +248,39 @@ describe('launching', () => {
     expect(fine).toBeLessThan(0);
     expect(run(10)).toBeCloseTo(fine, 1);
   });
+
+  it('small efficient Mini/Nano models at Economy pricing capture High-volume API demand with far lower serving FLOP/s than Ultra', () => {
+    const fastMini: ModelEntry = {
+      ...model('mini', 23.0),
+      size: 'mini',
+      focus: { reasoning: 0.2, coding: 0.1, creative: 0.1, agentic: 0.1, speed: 0.5 },
+      base: { runC: 23.45, ceiling: 24.5, dataTokens: 0, cap: 23.0, headroom: 1.5, headroomMult: 1, noise: 0 },
+    };
+    const tinyNano: ModelEntry = {
+      ...model('nano', 22.45),
+      size: 'nano',
+      focus: { reasoning: 0.2, coding: 0.1, creative: 0.1, agentic: 0.1, speed: 0.5 },
+      base: { runC: 23.45, ceiling: 24.0, dataTokens: 0, cap: 22.45, headroom: 1.5, headroomMult: 1, noise: 0 },
+    };
+    const bigUltra: ModelEntry = {
+      ...model('ultra', 23.7),
+      size: 'ultra',
+      focus: { reasoning: 0.5, coding: 0.2, creative: 0.1, agentic: 0.1, speed: 0.1 },
+      base: { runC: 23.45, ceiling: 24.7, dataTokens: 0, cap: 23.7, headroom: 1.0, headroomMult: 1, noise: 0 },
+    };
+    const s = sliceWith([fastMini, tinyNano, bigUltra]);
+    const e = env(s, { year: 2024, bar: { text: 23.7, vision: 19, image: 23 } });
+    const eco = marketFlows(e, [product('p-eco', 'mini', 'api', { price: 'economy' })]);
+    const nano = marketFlows(e, [product('p-nano', 'nano', 'api', { price: 'economy' })]);
+    const prem = marketFlows(e, [product('p-prem', 'ultra', 'api', { price: 'premium' })]);
+    const both = marketFlows(e, [product('p-prem', 'ultra', 'api', { price: 'premium' }), product('p-eco', 'mini', 'api', { price: 'economy' })]);
+    const ecoBulk = eco.segs.find((x) => x.id === 'text_bulk')!;
+    const premBulk = prem.segs.find((x) => x.id === 'text_bulk')!;
+    expect(ecoBulk.mine).toBeGreaterThan(premBulk.mine * 5);
+    // Even at 14× lower price per token, Mini beats Ultra on revenue per FLOP/s and Nano beats it by >3×.
+    expect(eco.market / eco.flops).toBeGreaterThan(prem.market / prem.flops);
+    expect(nano.market / nano.flops).toBeGreaterThan((prem.market / prem.flops) * 3);
+    // Pairing a cheap efficient Mini alongside a flagship Ultra meaningfully grows total market revenue.
+    expect(both.market).toBeGreaterThan(prem.market * 1.15);
+  });
 });

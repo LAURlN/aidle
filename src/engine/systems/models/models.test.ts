@@ -104,12 +104,12 @@ describe('portfolio', () => {
     expect(g.stat('lab.c')).toBe(16);
   });
 
-  it('unlocks custom model focus at models_tab while keeping sizes gated on sizes_focus', () => {
+  it('unlocks custom model sizes and focus at models_tab', () => {
     const g = lab(['models_tab']);
-    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7, size: 'ultra', focus: { speed: 4, reasoning: 1 } })).toEqual({ ok: true });
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7, size: 'mini', focus: { speed: 4, reasoning: 1 } })).toEqual({ ok: true });
     drain(g);
     const m = g.state.models.list[0]!;
-    expect(m.size).toBe('pro');
+    expect(m.size).toBe('mini');
     expect(m.focus['speed']).toBeCloseTo(0.8, 9);
     expect(m.focus['reasoning']).toBeCloseTo(0.2, 9);
   });

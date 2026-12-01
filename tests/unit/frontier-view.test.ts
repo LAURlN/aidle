@@ -5,6 +5,7 @@ import { dayAtYear, simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
 import { benchCap } from '#engine/systems/models/formula.ts';
 import { chartBounds, frontierData, labVisual, stepPath, thinRivalReleases, type RivalReleaseView } from '#ui/panels/lab-frontier/data.ts';
+import { frontierPriceData, priceFrontierOf } from '#ui/panels/lab-frontier/price-data.ts';
 
 const cal = content.pacing.calendar;
 
@@ -119,5 +120,33 @@ describe('Lab › Frontier view', () => {
     expect(txt.rivals.every((r) => r.area === 'text')).toBe(true);
     expect(txt.world.map((w) => w.area)).toEqual(['text']);
     expect(txt.areas.map((a) => a.id)).toEqual(['vision', 'text']);
+  });
+
+  it('orders models by price class and Pareto frontier in frontierPriceData (a newer Mini beats an older Pro cheaper)', () => {
+    const g = Game.create(content, { seed: 19, nowMs: 0 });
+    g.meta.settings.autoPause = 'never';
+    for (const id of ['train_runs', 'models_tab', 'text_area']) g.state.unlocks[id] = 0;
+    g.markDirty();
+    g.dispatch('models/register', { name: 'Old Pro', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 21.0 });
+    g.dispatch('models/register', { name: 'New Mini', area: 'text', size: 'mini', focus: { speed: 0.6, reasoning: 0.4 }, runC: 22.0 });
+    g.dispatch('models/register', { name: 'Flagship Ultra', area: 'text', size: 'ultra', focus: { reasoning: 1 }, runC: 22.5 });
+
+    const pd = frontierPriceData(g, 'text');
+    const oldPro = pd.points.find((p) => p.name === 'Old Pro')!;
+    const newMini = pd.points.find((p) => p.name === 'New Mini')!;
+    const ultra = pd.points.find((p) => p.name === 'Flagship Ultra')!;
+    expect(newMini.price).toBeLessThan(oldPro.price);
+    expect(newMini.bench).toBeGreaterThan(oldPro.bench);
+    expect(newMini.priceClass).toBe('economy');
+    expect(ultra.priceClass).toBe('flagship');
+
+    const { front, bestByClass } = priceFrontierOf(pd.points, 'price');
+    const frontIds = front.map((i) => pd.points[i]!.id);
+    expect(frontIds).toContain(newMini.id);
+    expect(frontIds).toContain(ultra.id);
+    // Old Pro is dominated by New Mini (higher price, lower capability).
+    expect(frontIds).not.toContain(oldPro.id);
+    expect(bestByClass.economy).toBe(newMini.id);
+    expect(bestByClass.flagship).toBe(ultra.id);
   });
 });

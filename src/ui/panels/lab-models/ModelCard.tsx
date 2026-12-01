@@ -7,6 +7,7 @@
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { benchCap, realCap } from '#engine/systems/models/formula.ts';
+import { estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { shallowEq, useView } from '#ui/bridge/session.ts';
 import { select } from '#ui/app/ui-state.ts';
@@ -18,14 +19,15 @@ const BASE_SHARE = 0.34;
 const VISUAL_RL_SPAN = 1.8;
 
 /**
- * [name, kind line, bench, real, bar gap text, gap sign, layer count, retired, cap text, rlGain text, showRl (0/1), …layers as method name, gain, hack share].
+ * [name, kind line, bench, real, bar gap text, gap sign, layer count, retired, cap text, rlGain text, showRl (0/1), price text, serve text, …layers as method name, gain, hack share].
  * Flat primitives so the view only re-renders when something shown changes.
  */
 export function cardView(g: Game, id: string): (string | number)[] {
   const m = g.state.models.list.find((x) => x.id === id);
   if (!m) return [];
   const area = g.content.byId.areas.get(m.area)?.name ?? m.area;
-  const size = g.content.byId.sizes.get(m.size)?.name ?? m.size;
+  const sizeDef = g.content.byId.sizes.get(m.size);
+  const size = sizeDef?.name ?? m.size;
   const teacher = m.teacher ? g.state.models.list.find((x) => x.id === m.teacher)?.name : undefined;
   const kind = `${area} · ${size}${teacher ? ` · from ${teacher}` : ` · C ${fmt.c(m.base.runC)}`}`; // [NEON]
   const bench = benchCap(m);
@@ -35,8 +37,30 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const rlOpen = methods.some((x) => isUnlocked(g.state, x.unlock));
   const showRl = rlOpen || m.post.length > 0 ? 1 : 0;
   const totalGain = bench - m.base.cap;
+  const refPrice = g.content.tuning.rivals?.refPrice[m.area] ?? 1;
+  const liveProd = g.state.models.products.find((p) => p.model === m.id);
+  const liveFlow = liveProd ? g.state.models.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
+  const price = liveFlow ? liveFlow.price : estimatedModelPrice(g.content, m.area, m.size, m.focus, g.stat('serve.eff') || 1);
+  const tier = PRICE_CLASS_LABEL[priceClassOf(price, refPrice)];
+  const priceText = `${tier} · ${liveFlow ? '' : '~'}${fmt.unit('money', price)}/M`;
+  const serveText = `${fmt.mult(sizeDef?.serveCost ?? 1)} serve`;
   const layers = showRl ? m.post.flatMap((r) => [methods.find((x) => x.id === r.method)?.name ?? r.method, r.gain, r.gain > 0 ? r.rewardHack / r.gain : 0]) : [];
-  return [m.name, kind, fmt.c(bench), fmt.c(realCap(m)), Number.isNaN(gap) ? '' : fmt.cDelta(gap), Math.sign(gap) || 0, m.post.length, m.retired ? 1 : 0, fmt.c(m.base.cap), totalGain > 0 ? fmt.cDelta(totalGain) : '', showRl, ...layers];
+  return [
+    m.name,
+    kind,
+    fmt.c(bench),
+    fmt.c(realCap(m)),
+    Number.isNaN(gap) ? '' : fmt.cDelta(gap),
+    Math.sign(gap) || 0,
+    m.post.length,
+    m.retired ? 1 : 0,
+    fmt.c(m.base.cap),
+    totalGain > 0 ? fmt.cDelta(totalGain) : '',
+    showRl,
+    priceText,
+    serveText,
+    ...layers,
+  ];
 }
 
 /** Stacked base + RL bar on a fixed visual scale (never hints at the hidden ceiling). */
@@ -71,7 +95,7 @@ export function StackBar({ layers, label }: { layers: { name: string; gain: numb
 export function ModelCard({ id, interactive = true }: { id: string; interactive?: boolean }) {
   const v = useView((g) => cardView(g, id), [id], shallowEq).value;
   if (v.length === 0) return null;
-  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, ...rest] = v as [
+  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, priceText, serveText, ...rest] = v as [
     string,
     string,
     string,
@@ -83,6 +107,8 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
     string,
     string,
     number,
+    string,
+    string,
     ...(string | number)[],
   ];
   const layers: { name: string; gain: number; hack: number }[] = [];
@@ -125,6 +151,8 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
             {gapText} vs bar
           </span>
         )}
+        <span class={css['chip']}>{priceText}</span>
+        <span class={css['chip']}>{serveText}</span>
         {showRl === 1 && <span class={css['chip']}>{count === 0 ? 'no RL yet' : `${count} RL ${count === 1 ? 'run' : 'runs'}`}</span>}
       </span>
     </>

@@ -34,7 +34,7 @@ export const rivals: RivalDef[] = [
     poach: 0.1,
     focus: { reasoning: 0.3, coding: 0.2, creative: 0.15, agentic: 0.15, speed: 0.2 },
     personality: 'cautious',
-    products: { forms: [{ form: 'licence' }, { form: 'api' }, { form: 'image_api' }, { form: 'chat', from: 2023 }, { form: 'enterprise', from: 2023.5 }] },
+    products: { forms: [{ form: 'licence' }, { form: 'vision_api' }, { form: 'api' }, { form: 'image_api' }, { form: 'chat', from: 2023 }, { form: 'enterprise', from: 2023.5 }] },
   },
   {
     id: 'ajar',
@@ -69,7 +69,7 @@ export const rivals: RivalDef[] = [
     priceMult: 0.2,
     aggr: 0.4,
     focus: { reasoning: 0.2, coding: 0.2, creative: 0.15, agentic: 0.1, speed: 0.35 },
-    products: { forms: [{ form: 'licence' }, { form: 'api' }], prefCut: { mult: 0.85, days: 180 } },
+    products: { forms: [{ form: 'licence' }, { form: 'vision_api' }, { form: 'api' }], prefCut: { mult: 0.85, days: 180 } },
   },
   {
     id: 'caveat',
@@ -140,7 +140,7 @@ export const rivalsTuning: RivalsDef = {
   speedRefFlops: 1e15,
   arena: { base: 1000, slope: 120, pivot: 20 },
   eras: fieldEras,
-  gates: { board: 'rivals_vision', pareto: 'pareto' },
+  gates: { board: 'rivals_vision', pareto: 'rivals_vision' },
 };
 
 const AREA_NAMES = [

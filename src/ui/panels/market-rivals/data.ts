@@ -6,6 +6,7 @@ import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { arenaScore, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, frontierDelta, type ParetoPoint } from '#engine/systems/models/bench.ts';
+import { estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { leaderboard, rivalPrice, YOU } from '#engine/systems/models/rivals.ts';
 
 export interface BoardRowView {
@@ -32,15 +33,19 @@ export interface DotView {
   id: string;
   name: string;
   labName: string;
-  /** Size class name for player products (Nano, Mini, Pro, Ultra), omitted or empty for rivals. */
+  /** Size class name for player models (Nano, Mini, Pro, Ultra), omitted or empty for rivals. */
   size?: string;
   price: number;
+  priceClass: PriceClass;
+  priceClassLabel: string;
+  /** True when the price is an estimated serving price for an unlaunched trained model. */
+  estimated?: boolean;
   /** Relative serving speed (fastest model = 1). */
   speed: number;
   ii: number;
   /** The player model it distilled, by name ('' for none). */
   straw: string;
-  /** Your product (S6), with its share of its market. */
+  /** Your product or trained model, with its share of its market. */
   you: boolean;
   share: number;
 }
@@ -92,12 +97,13 @@ export function boardsOf(g: Game): BoardView[] {
   return out;
 }
 
-/** Rival models in `area` plus your live products there, scored on the area's newest benchmarks. */
+/** Rival models in `area` plus your live products (and unlaunched models when `!pricedOnly`), scored on the area's newest benchmarks. */
 export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
   const t = g.content.tuning.rivals;
   if (!t) return [];
   const target = area ?? t.indexArea;
   const s = g.state.models;
+  const refPrice = t.refPrice[target] ?? 1;
   const active = indexBenches(g.content, s.bench, target, t.indexSize);
   const benches = active.length > 0 ? active : g.content.benchmarks.filter((b) => b.area === target).slice(0, t.indexSize);
   const day = g.state.time.day;
@@ -106,11 +112,15 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
     .map((r) => {
       const def = g.content.byId.rivals.get(r.lab);
       const straw = r.straw === '' ? '' : (s.list.find((m) => m.id === r.straw)?.name ?? r.straw);
+      const price = r.price > 0 ? rivalPrice(t, r, day) : 0;
+      const pc = priceClassOf(price > 0 ? price : refPrice, refPrice);
       return {
         id: r.id,
         name: r.name,
         labName: def?.name ?? r.lab,
-        price: r.price > 0 ? rivalPrice(t, r, day) : 0,
+        price,
+        priceClass: pc,
+        priceClassLabel: PRICE_CLASS_LABEL[pc],
         speed: tokensPerSec(1, r.capability, 1, def?.focus?.['speed'] ?? 0.2),
         ii: indexScore(t, benches, rivalContender(r, def, g.content)),
         straw,
@@ -119,24 +129,53 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
       };
     });
   const methods = g.content.tuning.models?.rlMethods ?? [];
+  const launchedModelIds = new Set<string>();
   for (const p of s.products) {
     const m = s.list.find((x) => x.id === p.model && !x.retired);
     const f = s.flows.market.products.find((x) => x.id === p.id);
     if (!m || m.area !== target || !f || (pricedOnly && !(f.price > 0))) continue;
+    launchedModelIds.add(m.id);
     const sizeDef = g.content.byId.sizes.get(m.size);
     const speed = tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0);
+    const pc = priceClassOf(f.price > 0 ? f.price : refPrice, refPrice);
     raw.push({
       id: p.id,
       name: p.name,
       labName: g.state.info.labName,
       size: sizeDef?.name ?? m.size,
       price: f.price,
+      priceClass: pc,
+      priceClassLabel: PRICE_CLASS_LABEL[pc],
       speed,
       ii: indexScore(t, benches, modelContender(m, methods)),
       straw: '',
       you: true,
       share: Math.round(f.share * 1000) / 1000,
     });
+  }
+  if (!pricedOnly) {
+    const serveEff = g.stat('serve.eff') || 1;
+    for (const m of s.list) {
+      if (m.retired || m.area !== target || launchedModelIds.has(m.id)) continue;
+      const sizeDef = g.content.byId.sizes.get(m.size);
+      const est = estimatedModelPrice(g.content, m.area, m.size, m.focus, serveEff);
+      const pc = priceClassOf(est, refPrice);
+      raw.push({
+        id: `model-${m.id}`,
+        name: m.name,
+        labName: g.state.info.labName,
+        size: sizeDef?.name ?? m.size,
+        price: est,
+        priceClass: pc,
+        priceClassLabel: PRICE_CLASS_LABEL[pc],
+        estimated: true,
+        speed: tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0),
+        ii: indexScore(t, benches, modelContender(m, methods)),
+        straw: '',
+        you: true,
+        share: 0,
+      });
+    }
   }
   const fastest = Math.max(...raw.map((d) => d.speed), 1e-300);
   return raw.map((d) => ({ ...d, price: round(d.price, 4), speed: round(d.speed / fastest, 4), ii: round(d.ii, 1) }));
@@ -168,7 +207,8 @@ export function paretoAreasOf(g: Game): ParetoAreaView[] {
 }
 
 export function rivalsView(g: Game): RivalsView {
-  const paretoOpen = isUnlocked(g.state, 'pareto');
+  const gate = g.content.tuning.rivals?.gates.pareto ?? 'pareto';
+  const paretoOpen = isUnlocked(g.state, gate) || isUnlocked(g.state, 'pareto');
   return {
     boards: boardsOf(g),
     ii: round(g.stat('lab.ii'), 1),

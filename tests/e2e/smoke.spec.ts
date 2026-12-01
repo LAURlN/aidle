@@ -273,12 +273,14 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   await chart.getByTestId('pareto-area').getByRole('button', { name: 'Vision' }).click();
   await expect(chart).toContainText('Vision models.');
   await chart.getByTestId('pareto-area').getByRole('button', { name: 'Text' }).click();
+  await expect(chart.getByTestId('pareto-class')).toBeVisible();
+  await chart.getByTestId('pareto-class').getByRole('button', { name: 'All classes' }).click();
   await chart.getByRole('button', { name: 'Speed' }).click();
   await expect(chart.getByRole('columnheader', { name: 'Speed' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('Frontier: shows rival releases, toggles a lab in the legend, and lists releases in the table', async ({ page }) => {
+test('Frontier: shows rival releases, toggles a lab in the legend, lists releases, and switches to price & performance', async ({ page }) => {
   const errors = watchErrors(page);
   await openFixture(page, 'rivals');
   await page.getByTestId('pause').click();
@@ -300,6 +302,10 @@ test('Frontier: shows rival releases, toggles a lab in the legend, and lists rel
   await page.getByTestId('frontier-area').getByRole('button', { name: 'Vision' }).click();
   expect(await pondMarkers.count()).toBeGreaterThan(1);
   await expect(page.getByTestId('frontier-releases')).toContainText('PondMind');
+  await page.getByTestId('frontier-mode').getByRole('button', { name: 'Price & performance' }).click();
+  await expect(page.getByTestId('frontier-price-view')).toBeVisible();
+  await expect(page.getByTestId('frontier-price-class')).toBeVisible();
+  await expect(page.getByTestId('frontier-price-table')).toContainText('PondMind');
   expect(errors).toEqual([]);
 });
 

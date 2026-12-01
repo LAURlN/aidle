@@ -12,6 +12,7 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, pretrainBand, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
 import { defaultModelName, MAX_MODEL_NAME, nextModelNumber, openAreas, openLengths, type QueueRun } from '#engine/systems/models/index.ts';
+import { areaRefPrice, estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -34,7 +35,7 @@ interface Cfg {
 
 const range1 = (mid: number, lo: number, hi: number, prefix = ''): string => `${prefix}${(mid + lo).toFixed(1)}–${(mid + hi).toFixed(1)}, likely ${mid.toFixed(1)}`;
 
-/** [forecast C range, capability range, data text, data short (0/1), ETA, bar text, compute text]. */
+/** [forecast C range, capability range, data text, data short (0/1), ETA, bar text, compute text, est. price text, serve cost text]. */
 function preview(g: Game, cfg: Cfg): string[] {
   const t = g.content.tuning.models;
   if (!t) return [];
@@ -58,6 +59,10 @@ function preview(g: Game, cfg: Cfg): string[] {
   const w = g.content.byId.worldStandard.get(cfg.area);
   const bar = w ? worldAt(w.points, yearAtDay(endDay, g.content.pacing.calendar)) : 0;
   const cap = baseCapability(c, cfg.size, g.content.byId.sizes);
+  const refPrice = areaRefPrice(g.content, cfg.area);
+  const estPrice = estimatedModelPrice(g.content, cfg.area, cfg.size, cfg.focus, g.stat('serve.eff') || 1);
+  const tier = PRICE_CLASS_LABEL[priceClassOf(estPrice, refPrice)];
+  const serveCost = size?.serveCost ?? 1;
   return [
     F > 0 ? range1(c, band.low, band.high, 'C ') : '—',
     F > 0 ? range1(cap, band.low, band.high) : '—',
@@ -66,6 +71,8 @@ function preview(g: Game, cfg: Cfg): string[] {
     fmt.duration(Math.ceil(sec)),
     bar > 0 ? `${fmt.c(bar)} (${fmt.cDelta(cap - bar)})` : '—',
     fmt.unit('flopsRate', rate),
+    `~${fmt.unit('money', estPrice)}/M · ${tier}`,
+    `${fmt.mult(serveCost)} FLOP/tok`,
   ];
 }
 
@@ -118,7 +125,7 @@ export function RunConfig() {
   const area = areas.includes(cfg.area) ? cfg.area : (areas[0] ?? 'vision');
   const days = lengths.includes(cfg.days) ? cfg.days : (lengths[0] ?? 7);
   const live: Cfg = { ...cfg, area, days, size: free ? cfg.size : 'pro' };
-  const [fc, cap, data, short, eta, barText, rate] = useView((g) => preview(g, live), [JSON.stringify(live)], shallowEq).value;
+  const [fc, cap, data, short, eta, barText, rate, estPriceText, serveCostText] = useView((g) => preview(g, live), [JSON.stringify(live)], shallowEq).value;
   const fallback = useView((g) => defaultModelName(g.content.byId.areas.get(area)?.name ?? area, nextModelNumber(g.state.models, area)), [area]).value;
   if (!t) return null;
 
@@ -189,7 +196,15 @@ export function RunConfig() {
                 </ul>
               )}
             </div>
-            {free && <Seg label="Size" options={g0.content.sizes.map((s) => ({ id: s.id as string, name: s.name }))} value={live.size} onPick={(s) => set({ size: s })} />}
+            {free && (
+              <Seg
+                label="Size"
+                options={g0.content.sizes.map((s) => ({ id: s.id as string, name: `${s.name} (${fmt.mult(s.serveCost)})` }))}
+                value={live.size}
+                onPick={(s) => set({ size: s })}
+                testId="run-size"
+              />
+            )}
             <Seg label="Length" options={lengths.map((d) => ({ id: d, name: `${d} d` }))} value={days} onPick={(d) => set({ days: d })} />
             {focusOpen && <FocusPicker area={area} content={g0.content} focus={live.focus} onChange={(nextFocus) => set({ focus: nextFocus })} />}
             <label class={css['yolo']}>
@@ -221,6 +236,14 @@ export function RunConfig() {
               <div>
                 <dt>Compute</dt>
                 <dd class={k['num']}>{rate}</dd>
+              </div>
+              <div>
+                <dt>Est. price</dt>
+                <dd class={k['num']}>{estPriceText}</dd>
+              </div>
+              <div>
+                <dt>Serve cost</dt>
+                <dd class={k['num']}>{serveCostText}</dd>
               </div>
               <div>
                 <dt>Done in</dt>

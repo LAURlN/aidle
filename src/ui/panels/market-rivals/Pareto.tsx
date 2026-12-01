@@ -5,6 +5,7 @@
  * line and full breakdown table below. [NEON] copy is placeholder.
  */
 import { useState } from 'preact/hooks';
+import { PRICE_CLASSES, PRICE_CLASS_LABEL, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
 import { frontierOf, type Axis, type DotView, type ParetoAreaView } from './data.ts';
@@ -14,9 +15,12 @@ const W = 400;
 const H = 220;
 const pct = (v: number, of: number): string => `${(v / of) * 100}%`;
 
+type ClassFilter = 'all' | PriceClass;
+
 export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: number }) {
   const [pickArea, setPickArea] = useState<string | null>(null);
   const [axis, setAxis] = useState<Axis>('price');
+  const [priceClass, setPriceClass] = useState<ClassFilter>('all');
   const active =
     areas.find((a) => a.area === pickArea) ??
     areas.find((a) => a.isIndex && a.dots.some((d) => d.price > 0)) ??
@@ -24,7 +28,13 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
     areas[0];
   if (!active) return null;
 
-  const dots = axis === 'price' ? active.dots.filter((d) => d.price > 0) : active.dots;
+  const priced = active.dots.filter((d) => d.price > 0);
+  const bestByClass = new Map<PriceClass, string>();
+  for (const pc of PRICE_CLASSES) {
+    const top = priced.filter((d) => d.priceClass === pc).reduce<DotView | undefined>((b, d) => (!b || d.ii > b.ii ? d : b), undefined);
+    if (top) bestByClass.set(pc, top.id);
+  }
+  const dots = axis === 'price' ? priced.filter((d) => priceClass === 'all' || d.priceClass === priceClass) : active.dots;
   const ii = active.youBest;
   const { front, delta } = frontierOf(dots, axis);
   const xv = (d: DotView): number => Math.log10(axis === 'price' ? d.price : d.speed);
@@ -80,8 +90,25 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
           </fieldset>
         </div>
       </div>
+      {axis === 'price' && priced.length > 0 && (
+        <div class={css['classBar']}>
+          <fieldset class={k['seg']} aria-label="Price class" data-testid="pareto-class">
+            <button type="button" aria-pressed={priceClass === 'all'} onClick={() => setPriceClass('all')}>
+              All classes
+            </button>
+            {PRICE_CLASSES.map((pc) => (
+              <button key={pc} type="button" aria-pressed={priceClass === pc} onClick={() => setPriceClass(pc)}>
+                {PRICE_CLASS_LABEL[pc]}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+      )}
       {dots.length === 0 ? (
-        <p class={k['empty']}>No {axis === 'price' ? 'priced ' : ''}{active.name.toLowerCase()} models yet.</p>
+        <p class={k['empty']}>
+          No {axis === 'price' && priceClass !== 'all' ? `${PRICE_CLASS_LABEL[priceClass].toLowerCase()} ` : axis === 'price' ? 'priced ' : ''}
+          {active.name.toLowerCase()} models yet.
+        </p>
       ) : (
         <figure class={css['chart']}>
           <div class={css['plot']}>
@@ -153,20 +180,29 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
             </tr>
           </thead>
           <tbody>
-            {dots.map((d, i) => (
-              <tr key={d.id} data-you={d.you || undefined}>
-                <th scope="row">
-                  <b>{d.name}</b>
-                  <small>
-                    {d.you ? `you${d.size ? ` · ${d.size}` : ''} · ${fmt.pct(d.share)} share` : d.labName}
-                    {d.straw && ` · distils ${d.straw}`}
-                  </small>
-                </th>
-                <td class={k['num']}>{axis === 'price' ? fmt.unit('money', d.price) : fmt.mult(d.speed)}</td>
-                <td class={k['num']}>{fmt.num(Math.round(d.ii))}</td>
-                <td class={k['num']}>{onFront.has(i) ? 'on it' : fmt.signed(Math.round(delta[i] ?? 0))}</td>
-              </tr>
-            ))}
+            {dots.map((d, i) => {
+              const bestInClass = d.price > 0 && bestByClass.get(d.priceClass) === d.id;
+              return (
+                <tr key={d.id} data-you={d.you || undefined}>
+                  <th scope="row">
+                    <b>
+                      {d.name}
+                      {bestInClass && <span class={css['classBest']}> ★ {d.priceClassLabel}</span>}
+                    </b>
+                    <small>
+                      {d.you
+                        ? `you${d.size ? ` · ${d.size}` : ''}${d.estimated ? ' · est. price' : ` · ${fmt.pct(d.share)} share`}`
+                        : d.labName}
+                      {d.price > 0 && !bestInClass ? ` · ${d.priceClassLabel}` : ''}
+                      {d.straw && ` · distils ${d.straw}`}
+                    </small>
+                  </th>
+                  <td class={k['num']}>{axis === 'price' ? `${d.estimated ? '~' : ''}${fmt.unit('money', d.price)}` : fmt.mult(d.speed)}</td>
+                  <td class={k['num']}>{fmt.num(Math.round(d.ii))}</td>
+                  <td class={k['num']}>{onFront.has(i) ? 'on it' : fmt.signed(Math.round(delta[i] ?? 0))}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}

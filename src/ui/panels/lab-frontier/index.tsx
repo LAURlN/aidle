@@ -16,6 +16,8 @@ import type { PanelComponents } from '../types.ts';
 import { Chart } from './Chart.tsx';
 import { frontierAreas, frontierData, type FrontierData, type LabTone } from './data.ts';
 import { LabGlyph, type GlyphKind } from './LabGlyph.tsx';
+import { frontierPriceData, type FrontierPriceData } from './price-data.ts';
+import { PriceChart } from './PriceChart.tsx';
 import css from './frontier.module.css';
 
 const TABLE_PREVIEW = 12;
@@ -112,6 +114,7 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
 
 function Frontier() {
   const [pick, setPick] = useState<string | null>(null);
+  const [mode, setMode] = useState<'time' | 'price'>('time');
   const defaultArea = useView((g) => {
     const areas = frontierAreas(g);
     const latest = g.state.models.list.at(-1)?.area;
@@ -121,6 +124,8 @@ function Frontier() {
   const activeArea = pick ?? defaultArea;
   const json = useView((g) => JSON.stringify(frontierData(g, activeArea)), [activeArea]).value;
   const d = JSON.parse(json) as FrontierData;
+  const priceJson = useView((g) => (mode === 'price' ? JSON.stringify(frontierPriceData(g, activeArea)) : ''), [activeArea, mode]).value;
+  const priceData = priceJson ? (JSON.parse(priceJson) as FrontierPriceData) : null;
   const [hiddenList, setHiddenList] = useState<string[]>([]);
   const hidden = new Set(hiddenList);
   const toggleLab = (labId: string): void => {
@@ -132,9 +137,21 @@ function Frontier() {
       <header class={css['head']}>
         <div>
           <h2>Frontier</h2>
-          <p class={k['muted']}>{d.areaName} benchmark capability over time across your lab and rivals.</p>
+          <p class={k['muted']}>
+            {mode === 'price'
+              ? `${d.areaName} models ordered by price class and benchmark capability.`
+              : `${d.areaName} benchmark capability over time across your lab and rivals.`}
+          </p>
         </div>
         <div class={css['headRight']}>
+          <fieldset class={k['seg']} aria-label="Chart view" data-testid="frontier-mode">
+            <button type="button" aria-pressed={mode === 'time'} onClick={() => setMode('time')}>
+              Over time
+            </button>
+            <button type="button" aria-pressed={mode === 'price'} onClick={() => setMode('price')}>
+              Price &amp; performance
+            </button>
+          </fieldset>
           {d.areas.length > 1 && (
             <fieldset class={k['seg']} aria-label="Model type" data-testid="frontier-area">
               {d.areas.map((a) => (
@@ -152,35 +169,41 @@ function Frontier() {
           </p>
         </div>
       </header>
-      <div class={css['body']}>
-        <Chart d={d} hidden={hidden} onToggle={toggleLab} />
-        <aside class={css['board']} aria-label="Best shipped">
-          <h3>Best shipped · {d.areaName}</h3>
-          {d.board.length === 0 ? (
-            <p class={k['muted']}>Nothing shipped yet.</p>
-          ) : (
-            <ol>
-              {d.board.map((r, i) => (
-                <li key={`${r.lab}-${r.who}`} data-you={r.you || undefined} data-tone={r.tone}>
-                  <span class={k['num']}>{i + 1}</span>
-                  <span class={css['who']}>
-                    <b>
-                      <LabGlyph shape={r.you ? 'you' : (r.shape ?? 'diamond')} class={r.you ? css['rowGlyphYou'] : css['rowGlyph']} />
-                      <span class={css['whoName']}>
-                        {r.name}
-                        {i === 0 && <span aria-label="first"> ♛</span>}
+      {mode === 'price' && priceData ? (
+        <PriceChart data={priceData} hidden={hidden} onToggle={toggleLab} />
+      ) : (
+        <>
+          <div class={css['body']}>
+            <Chart d={d} hidden={hidden} onToggle={toggleLab} />
+            <aside class={css['board']} aria-label="Best shipped">
+              <h3>Best shipped · {d.areaName}</h3>
+              {d.board.length === 0 ? (
+                <p class={k['muted']}>Nothing shipped yet.</p>
+              ) : (
+                <ol>
+                  {d.board.map((r, i) => (
+                    <li key={`${r.lab}-${r.who}`} data-you={r.you || undefined} data-tone={r.tone}>
+                      <span class={k['num']}>{i + 1}</span>
+                      <span class={css['who']}>
+                        <b>
+                          <LabGlyph shape={r.you ? 'you' : (r.shape ?? 'diamond')} class={r.you ? css['rowGlyphYou'] : css['rowGlyph']} />
+                          <span class={css['whoName']}>
+                            {r.name}
+                            {i === 0 && <span aria-label="first"> ♛</span>}
+                          </span>
+                        </b>
+                        <small>{r.who}</small>
                       </span>
-                    </b>
-                    <small>{r.who}</small>
-                  </span>
-                  <b class={k['num']}>{fmt.c(r.c)}</b>
-                </li>
-              ))}
-            </ol>
-          )}
-        </aside>
-      </div>
-      <ReleaseTable d={d} hidden={hidden} />
+                      <b class={k['num']}>{fmt.c(r.c)}</b>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </aside>
+          </div>
+          <ReleaseTable d={d} hidden={hidden} />
+        </>
+      )}
     </section>
   );
 }

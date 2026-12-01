@@ -344,3 +344,14 @@
 .table tr[data-you] {
   background: var(--run-tint);
 }
+
+.classBar {
+  padding: 0 var(--sp-4) var(--sp-2);
+}
+
+.classBest {
+  margin-left: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--run);
+}

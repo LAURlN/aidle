@@ -20,7 +20,19 @@ function field(year: number, unlock: string[]): Game {
   return g;
 }
 
-const dot = (id: string, price: number, speed: number, ii: number): DotView => ({ id, name: id, labName: id, price, speed, ii, straw: '', you: false, share: 0 });
+const dot = (id: string, price: number, speed: number, ii: number): DotView => ({
+  id,
+  name: id,
+  labName: id,
+  price,
+  priceClass: 'standard',
+  priceClassLabel: 'Standard',
+  speed,
+  ii,
+  straw: '',
+  you: false,
+  share: 0,
+});
 
 describe('Market › Rivals view', () => {
   it('lists one row per lab, best first, with rival display names and arena scores', () => {
@@ -37,13 +49,15 @@ describe('Market › Rivals view', () => {
     expect(JSON.parse(JSON.stringify(v))).toEqual(v);
   });
 
-  it('builds Pareto views for every open model area (vision, text, image) once unlocked', () => {
-    const g = field(2022, ['text_area', 'image_area', 'pareto']);
+  it('builds Pareto views for every open model area (vision, text, image) as soon as rivals_vision unlocks, including estimated prices for unlaunched models', () => {
+    const g = field(2022, ['text_area', 'image_area', 'rivals_vision', 'models_tab']);
+    g.dispatch('models/register', { name: 'Mini-1', area: 'text', size: 'mini', focus: { speed: 0.6, reasoning: 0.4 }, runC: 23 });
     const view = rivalsView(g);
     const dots = view.pareto ?? [];
     expect(dots.length).toBeGreaterThan(0);
     for (const d of dots) {
       expect(d.price).toBeGreaterThan(0);
+      expect(d.priceClassLabel.length).toBeGreaterThan(0);
       expect(d.ii).toBeGreaterThanOrEqual(0);
       expect(d.speed).toBeGreaterThan(0);
       expect(d.speed).toBeLessThanOrEqual(1);
@@ -54,6 +68,10 @@ describe('Market › Rivals view', () => {
       expect(a.dots.length).toBeGreaterThan(0);
       expect(a.dots.some((d) => d.price > 0)).toBe(true);
     }
+    const miniDot = areas.find((a) => a.area === 'text')?.dots.find((d) => d.name === 'Mini-1');
+    expect(miniDot?.you).toBe(true);
+    expect(miniDot?.estimated).toBe(true);
+    expect(miniDot?.priceClass).toBe('economy');
   });
 
   it('the frontier keeps the smartest at or under each price, and the fastest by speed', () => {
