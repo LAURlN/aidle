@@ -1,0 +1,193 @@
+/* Lab › Training › Experiments: picked Era 1 experiment cards. Tokens only. */
+
+.active {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--rule);
+  border-left: 3px solid var(--research);
+  background: var(--hall);
+}
+
+.active[data-state='waiting'] {
+  border-left-color: var(--serve);
+}
+
+.activeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.activeInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--tap);
+  text-align: left;
+}
+
+.activeInfo b {
+  font-size: var(--fs-md);
+  font-weight: 750;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r);
+  background: var(--ok-tint);
+  color: var(--research);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge[data-state='waiting'] {
+  background: var(--flash);
+  color: var(--ink);
+}
+
+.cancelBtn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  flex: none;
+}
+
+.activeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.payout {
+  font-weight: 700;
+  color: var(--research);
+}
+
+/* ── offered cards ──────────────────────────────────────── */
+
+.list {
+  display: grid;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--rule);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row[data-active='true'] {
+  background: var(--ok-tint);
+}
+
+.info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--sp-1) 0;
+  text-align: left;
+}
+
+.name {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.summary {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+
+.meta {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--research);
+}
+
+.act {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.runBtn {
+  min-width: 72px;
+  min-height: var(--tap);
+}
+
+.runningTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--research);
+  white-space: nowrap;
+}
+
+.runningTag[data-state='waiting'] {
+  color: var(--ink-2);
+}
+
+/* ── footer / retired ───────────────────────────────────── */
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--rule);
+}
+
+.retiredBody {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  font-size: var(--fs-sm);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}
+
+@container pane (max-width: 440px) {
+  .row {
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .active {
+    padding: var(--sp-3);
+  }
+
+  .footer {
+    padding: var(--sp-3);
+    gap: var(--sp-3) var(--sp-4);
+  }
+}

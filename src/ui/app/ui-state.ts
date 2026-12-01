@@ -34,7 +34,7 @@ export const hub = signal<HubId>('lab');
 /** Last open sub-tab per hub. */
 export const subtab = signal<Partial<Record<HubId, string>>>({});
 
-export type Selection = { kind: 'buyable' | 'action' | 'stat' | 'role' | 'model'; id: string } | null;
+export type Selection = { kind: 'buyable' | 'experiment' | 'stat' | 'role' | 'model'; id: string } | null;
 export const selection = signal<Selection>(null);
 
 export type SheetId = 'inspector' | 'log' | 'settings' | 'resources' | 'tray' | 'dev';

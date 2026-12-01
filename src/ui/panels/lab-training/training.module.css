@@ -309,23 +309,6 @@
   min-width: var(--tap);
 }
 
-/* ── experiments ────────────────────────────────────────── */
-
-.experiments {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  padding: var(--sp-4);
-}
-
-.tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-5);
-}
-
 /* Wide panes: the sample floats over the empty top-right of the plot (the curve falls left to right). */
 @container pane (min-width: 600px) {
   .chart {

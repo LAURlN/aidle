@@ -3,10 +3,14 @@
  * the bottom sheet on smaller screens (ui-ux.md §14). With nothing selected it
  * shows the next goal from the unlock schedule (the goal chip is the tutorial).
  */
+import { simSecForDays } from '#engine/core/calendar.ts';
 import { nextUnlock } from '#engine/core/unlocks.ts';
+import { splitLive } from '#engine/systems/compute/split.ts';
+import { experimentGpuFree, experimentPayout } from '#engine/systems/research/experiments.ts';
 import { buyView, modText, sameBuyView } from '#ui/bridge/buyables.ts';
+import { command } from '#ui/bridge/command.ts';
+import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
-import { ActionButton } from '#ui/kit/ActionButton.tsx';
 import { buyNow } from '#ui/kit/BuyRow.tsx';
 import k from '#ui/kit/kit.module.css';
 import { Meter } from '#ui/kit/Meter.tsx';
@@ -88,27 +92,73 @@ function BuyableDetail({ id }: { id: string }) {
   );
 }
 
+function ExperimentDetail({ id }: { id: string }) {
+  const g = game();
+  const def = g.content.byId.experiments.get(id);
+  const [retiredFlag = '0', activeId = '', offeredFlag = '0', gpuFreeFlag = '1', eraStr = '1', speedStr = '1', yieldStr = '1'] = useView(
+    (gm) => [
+      splitLive(gm.state, gm.content) ? '1' : '0',
+      gm.state.research.active.id,
+      gm.state.research.offered.includes(id) ? '1' : '0',
+      experimentGpuFree(gm.state, gm.content, (s) => gm.stat(s)) ? '1' : '0',
+      String(gm.state.time.era),
+      String(gm.state.clock.speed),
+      String(gm.stat('experiment.yield')),
+    ],
+    [id],
+    shallowEq,
+  ).value;
+  if (!def) return null;
+  const retired = retiredFlag === '1';
+  const isActive = activeId === id;
+  const offered = offeredFlag === '1';
+  const gpuFree = gpuFreeFlag === '1';
+  const payout = experimentPayout(def, Number(yieldStr));
+  const sec = Math.ceil(simSecForDays(def.days, Number(eraStr), g.content.pacing.calendar) / Math.max(1, Number(speedStr)));
+  const status = retired ? 'Retired (Research slice)' : isActive ? (gpuFree ? '▸ Running' : '⏸ Waiting for GPU') : offered ? 'On offer' : 'Not currently offered';
+  return (
+    <div class={css['detail']}>
+      <h3>{def.name}</h3>
+      {def.summary && <p class={css['flavor']}>{def.summary}</p>}
+      <dl class={css['facts']}>
+        <dt>Duration</dt>
+        <dd class={k['num']}>
+          {fmt.num(def.days)} d ({fmt.duration(sec)})
+        </dd>
+        <dt>Payout</dt>
+        <dd class={k['num']}>+✦ {fmt.num(payout)}</dd>
+        <dt>Status</dt>
+        <dd>{status}</dd>
+      </dl>
+      {!retired && isActive && (
+        <div class={css['buy']}>
+          <button type="button" class={k['btn']} onClick={() => command('research/cancelExperiment', {})}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {!retired && !isActive && offered && (
+        <div class={css['buy']}>
+          <button type="button" class={`${k['btn']} ${k['primary']}`} disabled={Boolean(activeId)} onClick={() => command('research/startExperiment', { id })}>
+            Run experiment
+          </button>
+        </div>
+      )}
+      <div class={css['why']}>
+        <StatBreakdown stat="experiment.yield" />
+      </div>
+    </div>
+  );
+}
+
 export function Inspector() {
   const sel = selection.value;
-  const g = game();
   let body;
   if (!sel) body = <NextGoal />;
   else if (sel.kind === 'buyable') body = <BuyableDetail id={sel.id} />;
   else if (sel.kind === 'model') body = <ModelDetail id={sel.id} />;
-  else if (sel.kind === 'action') {
-    const def = g.content.byId.actions.get(sel.id);
-    body = (
-      <div class={css['detail']}>
-        <h3>{def?.name}</h3>
-        <ActionButton id={sel.id} />
-        {def?.grants.map((gr) => (
-          <div key={gr.amountStat} class={css['why']}>
-            <StatBreakdown stat={gr.amountStat} />
-          </div>
-        ))}
-      </div>
-    );
-  } else
+  else if (sel.kind === 'experiment') body = <ExperimentDetail id={sel.id} />;
+  else
     body = (
       <div class={css['why']}>
         <StatBreakdown stat={sel.id} />

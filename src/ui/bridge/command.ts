@@ -4,7 +4,6 @@
 import type { OutboxMsg } from '#engine/core/outbox.ts';
 import type { CommandResult } from '#engine/core/system.ts';
 import type { CommandMap } from '#engine/registry.gen.ts';
-import { floatAt } from '#ui/fx/float.ts';
 import { game, refresh } from './session.ts';
 import { toast } from './toasts.ts';
 
@@ -61,8 +60,6 @@ export function drainOutbox(): void {
         toast(`Paused: ${msg.reason}`, { key: 'paused' });
         break;
       case 'fx':
-        if (msg.target !== undefined && msg.value !== undefined) floatAt(msg.target, msg.value);
-        break;
       case 'unlock':
       case 'decision':
       case 'ending':
