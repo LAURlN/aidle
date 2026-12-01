@@ -28,10 +28,12 @@ export const SOUND_MAP = {
   toastKeys: [
     ['era', 'eraChange'],
     ['run:', 'trainingDone'],
+    ['exp:', 'paperBought'],
   ] as readonly (readonly [string, SfxId])[],
 
   commands: {
     'research/buy': 'paperBought',
+    'research/startExperiment': 'purchase',
     'models/launch': 'modelLaunched',
     'fleet/buy': 'purchase',
     'fleet/lease': 'purchase',

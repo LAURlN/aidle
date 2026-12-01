@@ -156,6 +156,7 @@ describe('event → sound mapping and rate limiting', () => {
     expect(soundForOutbox({ type: 'ending', id: 'bankrupt' })).toBe('ending');
     expect(soundForOutbox({ type: 'toast', text: 'A new era: Attention', key: 'era' })).toBe('eraChange');
     expect(soundForOutbox({ type: 'toast', text: 'Vision 1: training finished', key: 'run:j1' })).toBe('trainingDone');
+    expect(soundForOutbox({ type: 'toast', text: 'Dropout trial: +8 ✦', key: 'exp:dropout' })).toBe('paperBought');
     expect(soundForOutbox({ type: 'toast', text: 'Saved.', key: 'save' })).toBeNull();
     expect(soundForOutbox({ type: 'paused', reason: 'Decision' })).toBeNull();
     expect(soundForOutbox({ type: 'fx', name: 'gain', target: 'insight', value: 1 })).toBeNull();
