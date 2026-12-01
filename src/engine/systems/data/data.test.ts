@@ -1,10 +1,13 @@
 /** Data (GDD §2.5, §3.8, §5.8; S5 acceptance in §7.3). */
 import { describe, expect, it } from 'vitest';
-import { content } from '#content/index.ts';
+import { content as full } from '#content/index.ts';
 import { dayAtYear, DAYS_PER_YEAR, secPerYear } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
 import { loadEnvelopeText, seal } from '#engine/save/envelope.ts';
 import { adjacentPairs, dataHave, tagOf, webStock } from './formula.ts';
+
+/** The world system off: request flags sent to it stay in `flags`, where these tests read them (world.test.ts covers consuming them). */
+const content = { ...full, tuning: { ...full.tuning, world: undefined } };
 
 const cal = content.pacing.calendar;
 const dd = content.tuning.data!;

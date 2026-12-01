@@ -1,8 +1,11 @@
 /** Finance (GDD §2.1–2.3, S1 acceptance in §7.3). Era 1: 1,080 sim seconds per in-game year. */
 import { describe, expect, it } from 'vitest';
-import { content } from '#content/index.ts';
+import { content as full } from '#content/index.ts';
 import { simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
+
+/** The world system off: request flags sent to it stay in `flags`, where these tests read them (world.test.ts covers consuming them). */
+const content = { ...full, tuning: { ...full.tuning, world: undefined } };
 
 const cal = content.pacing.calendar;
 const days = (d: number): number => simSecForDays(d, 1, cal);
@@ -226,7 +229,11 @@ describe('funding rounds and Hype Debt', () => {
     g.dispatch('finance/raise', { k: 2.5, dilution: 0.1, lead: '' });
     g.advance(days(275));
     delete g.state.flags['req.world.boardDelta'];
-    expect(g.dispatch('finance/raise', { k: 0.8, dilution: 0.1, lead: '' }).ok).toBe(true);
+    // From the second round on, a lead takes a board seat: pick one of the two offered.
+    const lead = g.state.finance.offeredLeads[0] ?? '';
+    expect(lead).not.toBe('');
+    expect(g.dispatch('finance/raise', { k: 0.8, dilution: 0.1, lead }).ok).toBe(true);
+    expect(flag(g, 'req.world.seat')).toBe(lead);
     expect(flag(g, 'req.staff.moraleDelta')).toBe(-10);
     expect(flag(g, 'req.world.boardDelta')).toBe(-10);
   });

@@ -29,6 +29,9 @@ type Ctx = SystemCtx<StaffState>;
 
 export const LAYOFF_REQ = 'req.staff.layoff';
 export const MORALE_REQ = 'req.staff.moraleDelta';
+/** Researchers who leave for a rival (events): a head count, or a share of the researchers. No layoff shock. */
+export const QUIT_REQ = 'req.staff.quit';
+export const QUIT_SHARE_REQ = 'req.staff.quitShare';
 
 const fail = (reason: string): CommandResult => ({ ok: false, reason });
 const src = (label: string) => ({ kind: 'system', id: 'staff', label }) as const;
@@ -94,6 +97,16 @@ export const staff = defineSystem({
     }
     const delta = take(ctx, MORALE_REQ);
     if (typeof delta === 'number' && Number.isFinite(delta)) s.morale = Math.max(0, Math.min(100, s.morale + delta));
+    const quit = take(ctx, QUIT_REQ);
+    const quitShare = take(ctx, QUIT_SHARE_REQ);
+    let leave = typeof quit === 'number' && quit > 0 ? Math.floor(quit) : 0;
+    if (typeof quitShare === 'number' && quitShare > 0) leave += Math.round(Math.min(1, quitShare) * s.roster.research);
+    leave = Math.min(leave, s.roster.research);
+    if (leave > 0) {
+      s.roster.research -= leave;
+      ctx.log(leave === 1 ? 'A researcher left for a rival lab.' : `${leave} researchers left for rival labs.`); // [NEON]
+      ctx.markDirty();
+    }
     const share = take(ctx, LAYOFF_REQ);
     if (typeof share === 'number' && share > 0) {
       const n = cut(ctx, rules, layoffPlan(s.roster, share));

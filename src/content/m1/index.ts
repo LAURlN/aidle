@@ -16,17 +16,26 @@ import { rivalPanels, rivals, rivalStats, rivalsTuning, rivalUnlocks } from './r
 import { launchOptions, marketPanels, marketStats, marketTuning, marketUnlocks, segments } from './market.ts';
 import { stubStats } from './stubs.ts';
 import { worldStandard } from './world-standard.ts';
+import { boardSeats } from './board.ts';
+import { worldEvents } from './events.ts';
+import { feedPosts } from './feed.ts';
+import { newsLines } from './news.ts';
+import { notebook } from './notebook.ts';
+import { remarks } from './remarks.ts';
+import { worldPanels, worldResources, worldStats, worldTuning, worldUnlocks } from './world.ts';
 
 export const pack: ContentPack = {
   id: 'm1',
-  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning, rivals: rivalsTuning, market: marketTuning },
-  resources: [cash, ...dataResources],
-  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...rivalStats, ...marketStats, ...stubStats],
+  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning, rivals: rivalsTuning, market: marketTuning, world: worldTuning },
+  resources: [cash, ...dataResources, ...worldResources],
+  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...rivalStats, ...marketStats, ...worldStats, ...stubStats],
   curves: [...financeCurves, ...hardwareCurves, ...dataCurves, ...staffCurves],
   endings,
-  events: [crisisEvent],
-  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks, ...rivalUnlocks, ...marketUnlocks],
-  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels, ...rivalPanels, ...marketPanels],
+  events: [crisisEvent, ...worldEvents],
+  feed: feedPosts,
+  news: newsLines,
+  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks, ...rivalUnlocks, ...marketUnlocks, ...worldUnlocks],
+  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels, ...rivalPanels, ...marketPanels, ...worldPanels],
   hardware,
   facilities,
   split,
@@ -41,4 +50,7 @@ export const pack: ContentPack = {
   worldStandard,
   segments,
   launchOptions,
+  boardSeats,
+  remarks,
+  notebook,
 };

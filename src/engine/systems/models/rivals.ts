@@ -131,6 +131,8 @@ function release(ctx: Ctx, t: RivalsDef, def: RivalDef, area: AreaId, day: numbe
   if (def.distills && leading && you && ctx.check(def.distills.when)) {
     cap += def.distills.bonus;
     straw = you.id;
+    // The world raises the "caught distilling" card (D18).
+    ctx.state.flags['req.world.distilled'] = true;
   }
   const top = Math.max(rivalBest(list), yb);
   const mine = list.filter((r) => r.lab === def.id);

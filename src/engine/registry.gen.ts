@@ -13,9 +13,10 @@ import { models } from './systems/models/index.ts';
 import { research } from './systems/research/index.ts';
 import { seen } from './systems/seen/index.ts';
 import { staff } from './systems/staff/index.ts';
+import { world } from './systems/world/index.ts';
 
 /** Every system, in folder order. The engine runs them sorted by `order`. */
-export const systems = [clock, compute, data, debug, economy, events, finance, fleet, models, research, seen, staff] as const;
+export const systems = [clock, compute, data, debug, economy, events, finance, fleet, models, research, seen, staff, world] as const;
 
 /** Core slices plus one slice per system that declares `init`. */
 export type GameState = CoreState &
@@ -30,7 +31,8 @@ export type GameState = CoreState &
   SliceEntry<typeof models> &
   SliceEntry<typeof research> &
   SliceEntry<typeof seen> &
-  SliceEntry<typeof staff>;
+  SliceEntry<typeof staff> &
+  SliceEntry<typeof world>;
 
 /** `'system/command'` → payload, for `game.dispatch`. */
 export type CommandMap = CommandsOf<typeof clock> &
@@ -44,4 +46,5 @@ export type CommandMap = CommandsOf<typeof clock> &
   CommandsOf<typeof models> &
   CommandsOf<typeof research> &
   CommandsOf<typeof seen> &
-  CommandsOf<typeof staff>;
+  CommandsOf<typeof staff> &
+  CommandsOf<typeof world>;

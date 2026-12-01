@@ -59,6 +59,11 @@ export const finance = defineSystem({
     const s = ctx.slice;
     startCredit(ctx, fin);
     if (takeReq(ctx, REQ.extendPromise) !== undefined) extendPromise(ctx, fin);
+    const dilute = takeReq(ctx, REQ.dilute);
+    if (typeof dilute === 'number' && dilute > 0 && dilute < 1) {
+      s.ownership *= 1 - dilute;
+      ctx.markDirty();
+    }
     const bench = ctx.stat(READS.benchText);
     settlePromises(ctx, fin, Number.isFinite(bench) ? bench : 0);
     const next = computeFlows(ctx.state, s, ctx.content, fin, ctx.stat);

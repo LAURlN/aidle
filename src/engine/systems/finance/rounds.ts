@@ -5,8 +5,10 @@
  * Sends (consumed by their owners once they exist):
  *   req.world.boardDelta, req.world.hypeDelta, req.staff.moraleDelta  (numbers, accumulated)
  *   req.world.seat  (board-seat archetype id of a new lead)
+ *   req.world.promiseBroken  (log₂ k of a missed promise), req.world.moonshot  (Moonshot rounds closed)
  * Consumes:
- *   req.finance.emergencyRaise, req.finance.extendPromise, req.finance.graceDays
+ *   req.finance.emergencyRaise, req.finance.extendPromise, req.finance.graceDays,
+ *   req.finance.dilute  (share of the founder's stake sold outside a round: the angel event)
  */
 import type { FinanceDef } from '#engine/core/content.ts';
 import type { SystemCtx } from '#engine/core/system.ts';
@@ -21,9 +23,12 @@ export const REQ = {
   hypeDelta: 'req.world.hypeDelta',
   moraleDelta: 'req.staff.moraleDelta',
   seat: 'req.world.seat',
+  promiseBroken: 'req.world.promiseBroken',
+  moonshot: 'req.world.moonshot',
   emergencyRaise: 'req.finance.emergencyRaise',
   extendPromise: 'req.finance.extendPromise',
   graceDays: 'req.finance.graceDays',
+  dilute: 'req.finance.dilute',
 } as const;
 
 /** Adds to a numeric request flag (several deltas in one step add up). */
@@ -79,6 +84,9 @@ export function closeRound(ctx: Ctx, fin: FinanceDef, t: RoundTerms): Round {
     addReq(ctx, REQ.boardDelta, fin.rounds.downRound.board);
   }
   if (t.lead) ctx.state.flags[REQ.seat] = t.lead;
+  // The board's academic seat counts Moonshot rounds (the highest multiple on offer).
+  const top = fin.rounds.multiples.reduce((m, x) => Math.max(m, x.k), 0);
+  if (t.kind === 'hype' && top > 1 && t.k >= top) addReq(ctx, REQ.moonshot, 1);
   s.ownership *= 1 - t.dilution;
   s.lastPost = post;
   s.rounds.push(round);
@@ -125,6 +133,7 @@ export function settlePromises(ctx: Ctx, fin: FinanceDef, benchText: number): vo
       r.status = 'missed';
       addReq(ctx, REQ.boardDelta, -(p.missedBoardPerLog2K * Math.log2(r.k) + p.missedBoardBase));
       addReq(ctx, REQ.hypeDelta, -p.missedHype);
+      addReq(ctx, REQ.promiseBroken, Math.max(1e-9, Math.log2(r.k)));
       ctx.slice.penaltyUntilDay = Math.max(ctx.slice.penaltyUntilDay, day + p.penaltyDays);
       ctx.log('Promise missed: investors mark us down.'); // [NEON]
     } else continue;
