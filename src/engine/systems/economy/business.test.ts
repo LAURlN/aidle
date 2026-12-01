@@ -1,8 +1,7 @@
-/** Running costs, staff and the Split (direction.md §2b). */
+/** Running costs and staff (direction.md §2b). The Split is tested in systems/compute. */
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { Game } from '#engine/game.ts';
-import { utilization } from '../compute/index.ts';
 import { netRate, runwayMonths } from './selectors.ts';
 
 const newGame = (): Game => Game.create(content, { seed: 1, nowMs: 0, checks: true });
@@ -11,6 +10,7 @@ const stat = (g: Game) => (id: string): number => g.stat(id);
 /** A lab burning cash: 10 GPU rigs (−$6,480/yr upkeep) against one grant writer (+$1,080/yr). Era 1: 1,080 s per year. */
 function burningLab(cash: number): Game {
   const g = newGame();
+  g.state.fleet.lots = []; // no starting card: only the demo rigs cost upkeep
   g.state.owned['gpu_rig'] = 10;
   g.state.owned['grant_writer'] = 1;
   g.state.resources['cash'] = cash;
@@ -58,26 +58,5 @@ describe('staff', () => {
     expect(g.dispatch('staff/hire', { role: 'wizard' as 'safety', count: 1 }).ok).toBe(false);
     expect(g.dispatch('staff/hire', { role: 'safety', count: 0 }).ok).toBe(false);
     expect(g.dispatch('staff/layoff', { role: 'safety', count: 1 }).ok).toBe(false);
-  });
-});
-
-describe('the Split', () => {
-  it('only uses compute where there is work; idle capacity shows as low utilization', () => {
-    const g = newGame();
-    g.state.owned['gpu_rig'] = 4; // 4e12 FLOP/s
-    g.state.staff.roster.research = 2; // 1e12 FLOP/s of research work
-    g.markDirty();
-    expect(g.dispatch('compute/setSplit', { shares: { research: 3, serve: 1 } }).ok).toBe(true);
-    const use = Object.fromEntries(utilization(g.state.compute, content, stat(g)).map((u) => [u.slice, u]));
-    expect(use['research']).toMatchObject({ allocated: 3e12, demand: 1e12, used: 1e12 });
-    expect(use['research']?.utilization).toBeCloseTo(1 / 3);
-    expect(use['serve']?.utilization).toBe(0);
-    expect(use['train']?.allocated).toBe(0);
-  });
-
-  it('rejects empty or invalid splits', () => {
-    const g = newGame();
-    expect(g.dispatch('compute/setSplit', { shares: {} }).ok).toBe(false);
-    expect(g.dispatch('compute/setSplit', { shares: { train: -1, serve: 2 } }).ok).toBe(false);
   });
 });

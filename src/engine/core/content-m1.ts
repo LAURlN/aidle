@@ -3,7 +3,10 @@
  * the lists each M1 slice fills. Re-exported from `content.ts`, which content
  * packs import.
  */
+import type { ComputeDef, FleetDef } from './content-infra.ts';
 import type { AreaId, Cond, Id } from './types.ts';
+
+export type * from './content-infra.ts';
 
 /**
  * A piecewise table over a number, usually the calendar year (decisions D20).
@@ -27,16 +30,7 @@ export interface EndingDef {
 // ── M1 lists, declared empty in S1 (GDD §7.1.5). Each owning slice extends its
 // own interface; keep the fields here minimal until then. ──────────────────
 
-/** An accelerator generation (S2, GDD §5.1). */
-export interface HardwareDef {
-  id: Id;
-  name: string;
-}
-/** A facility lease tier (S2, GDD §5.2). */
-export interface FacilityDef {
-  id: Id;
-  name: string;
-}
+// HardwareDef and FacilityDef (S2) live in content-infra.ts.
 /** A research node (S3, GDD §5.4). */
 export interface ResearchNodeDef {
   id: Id;
@@ -174,4 +168,6 @@ export interface FinanceDef {
 /** Singleton tuning blocks. Later packs override earlier ones key by key. */
 export interface Tuning {
   finance?: FinanceDef;
+  fleet?: FleetDef;
+  compute?: ComputeDef;
 }

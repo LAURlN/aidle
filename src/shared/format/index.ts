@@ -11,7 +11,7 @@ export { clock, duration } from './time.ts';
 export { flops, flopsRate, money, mult, pct, perMonth, rate, si, watts, type RateUnit } from './units.ts';
 
 /** How a quantity is displayed. Content declares one per resource and stat. */
-export type UnitKind = 'count' | 'money' | 'flops' | 'flopsRate' | 'watts' | 'tokens' | 'pct' | 'mult' | 'seconds';
+export type UnitKind = 'count' | 'money' | 'flops' | 'flopsRate' | 'watts' | 'kw' | 'tokens' | 'pct' | 'mult' | 'seconds';
 
 /** Formats a value by its declared unit kind (no rate suffix; see `rate`). */
 export function byUnit(kind: UnitKind, x: number, opts?: NumOptions): string {
@@ -24,6 +24,9 @@ export function byUnit(kind: UnitKind, x: number, opts?: NumOptions): string {
       return flopsRate(x, opts);
     case 'watts':
       return watts(x, opts);
+    case 'kw':
+      // Content authors power in kW (GDD §5.1–5.2); shown with SI prefixes ("3.00 kW", "40.0 MW").
+      return watts(x * 1000, opts);
     case 'tokens':
       return `${num(x, opts)} tok`;
     case 'pct':

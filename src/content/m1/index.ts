@@ -6,16 +6,20 @@
 import type { ContentPack } from '#engine/core/content.ts';
 import { calendarStats } from './calendar.ts';
 import { cash, crisisEvent, endings, financeCurves, financePanels, financeStats, financeTuning, financeUnlocks } from './finance.ts';
+import { computeTuning, facilities, fleetTuning, hardware, hardwareCurves, hardwarePanels, hardwareStats, hardwareUnlocks, split } from './hardware.ts';
 import { stubStats } from './stubs.ts';
 
 export const pack: ContentPack = {
   id: 'm1',
-  tuning: { finance: financeTuning },
+  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning },
   resources: [cash],
-  stats: [...calendarStats, ...financeStats, ...stubStats],
-  curves: financeCurves,
+  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...stubStats],
+  curves: [...financeCurves, ...hardwareCurves],
   endings,
   events: [crisisEvent],
-  unlocks: financeUnlocks,
-  panels: financePanels,
+  unlocks: [...financeUnlocks, ...hardwareUnlocks],
+  panels: [...financePanels, ...hardwarePanels],
+  hardware,
+  facilities,
+  split,
 };

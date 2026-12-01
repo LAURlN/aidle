@@ -8,9 +8,7 @@
 import type { StatDef } from '#engine/core/content.ts';
 
 export const stubStats: StatDef[] = [
-  // S2 fleet
-  { id: 'fleet.resale', name: 'Fleet resale value', base: 0, unit: 'money', min: 0 },
-  { id: 'compute.accelerators', name: 'Accelerators', base: 0, unit: 'count', min: 0 },
+
   // S3 staff
   { id: 'staff.total', name: 'Staff', base: 0, unit: 'count', min: 0 },
   // S4 / S7 models and the bar

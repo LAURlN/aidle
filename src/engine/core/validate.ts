@@ -6,6 +6,7 @@
 import type { Content } from './content.ts';
 import { END_REQUEST } from './ending.ts';
 import { AREAS, HUBS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
+import { validateInfra } from './validate-infra.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
 /** Stat ids are dotted, with lowerCamel segments allowed (e.g. "compute.flopsPeak"). */
@@ -155,5 +156,6 @@ export function validateContent(c: Content): string[] {
     if (!c.byId.events.has(fin.crisis.event)) err('tuning.finance', `unknown crisis event "${fin.crisis.event}"`);
   }
 
+  errors.push(...validateInfra(c));
   return errors;
 }

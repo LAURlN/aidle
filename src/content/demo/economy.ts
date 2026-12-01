@@ -4,12 +4,11 @@
  * arbitrary; the M1 GDD replaces them. Salaries and insight are per in-game
  * year (× `Y`, see index.ts); payroll goes to the m1 `cost.payroll` line.
  */
-import type { SplitSliceDef, StaffRoleDef, StatDef } from '#engine/core/content.ts';
+import type { StaffRoleDef, StatDef } from '#engine/core/content.ts';
 
 const Y = 1080;
 
 export const economyStats: StatDef[] = [
-  { id: 'compute.flops', name: 'Compute capacity', base: 0, unit: 'flopsRate', min: 0 },
   { id: 'train.demand', name: 'Training work', base: 0, unit: 'flopsRate', min: 0 },
   { id: 'serve.demand', name: 'Customer demand', base: 0, unit: 'flopsRate', min: 0 },
   { id: 'research.demand', name: 'Research work', base: 0, unit: 'flopsRate', min: 0 },
@@ -38,10 +37,4 @@ export const staff: StaffRoleDef[] = [
   { id: 'safety', name: 'Safety researcher', salary: 0.5 * Y, payrollStat: 'cost.payroll', countStat: 'staff.safety', hireSec: 90, mods: [{ stat: 'safety.demand', op: 'flat', value: 3e11 }] },
 ];
 
-export const split: SplitSliceDef[] = [
-  { id: 'train', name: 'Train', demandStat: 'train.demand' },
-  { id: 'serve', name: 'Serve', demandStat: 'serve.demand' },
-  { id: 'research', name: 'Research', demandStat: 'research.demand' },
-  { id: 'safety', name: 'Safety', demandStat: 'safety.demand' },
-];
-
+// The Split's slices and compute.flops moved to m1/hardware.ts (S2).

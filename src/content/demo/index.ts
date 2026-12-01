@@ -12,7 +12,7 @@
  * as before in 2012–2016. Cash and its P&L lines now come from the m1 pack.
  */
 import type { ContentPack } from '#engine/core/content.ts';
-import { economyStats, split, staff } from './economy.ts';
+import { economyStats, staff } from './economy.ts';
 import { areas, focus, sizes, trainingInputs } from './models.ts';
 import { events, feed, news } from './stories.ts';
 
@@ -82,10 +82,11 @@ export const pack: ContentPack = {
   unlocks: [
     { id: 'grad_students', order: 10, name: 'Hiring', when: { lifetime: 'insight', gte: 15 }, target: { system: 'demo_hiring' }, blurb: 'Hire a grad student to run experiments for you.' },
     { id: 'models_tab', order: 20, name: 'Models', when: { owned: 'grad_student', gte: 8 }, target: { panel: 'lab_models' }, blurb: 'See where your numbers come from.' },
+    // GDD §4.1 row 3:00 (S2): a minute after the Models tab. S8 rewrites this schedule.
+    { id: 'infra_hub', order: 25, name: 'Infra', when: { since: 'models_tab', sec: 60 }, target: { hub: 'infra' }, blurb: 'A second card halves run time.' },
     { id: 'research_hub', order: 30, name: 'Research', when: { lifetime: 'insight', gte: 2500 }, target: { hub: 'research' }, blurb: 'Grant writers turn insight into cash.' },
     { id: 'world_hub', order: 40, name: 'World', when: { lifetime: 'cash', gte: 1200 }, target: { hub: 'world' }, blurb: 'People are talking about you.' },
     { id: 'market_hub', order: 50, name: 'Market', when: { lifetime: 'cash', gte: 1e5 }, target: { hub: 'market' } },
-    { id: 'infra_hub', order: 60, name: 'Infra', when: { lifetime: 'insight', gte: 1e8 }, target: { hub: 'infra' } },
     { id: 'evals_tab', order: 70, name: 'Evals', when: { lifetime: 'insight', gte: 1e10 }, target: { panel: 'lab_evals' } },
   ],
 
@@ -108,5 +109,4 @@ export const pack: ContentPack = {
   sizes,
   focus,
   staff,
-  split,
 };

@@ -11,6 +11,8 @@ const days = (d: number): number => simSecForDays(d, 1, cal);
 function lab(cash: number, opts: { funding?: boolean; hypeDebt?: boolean } = {}): Game {
   const g = Game.create(content, { seed: 1, nowMs: 0, checks: true });
   g.state.resources['cash'] = cash;
+  // No starting card: its upkeep and resale would blur the hand-computed numbers.
+  g.state.fleet.lots = [];
   if (opts.funding) g.state.unlocks['funding'] = 0;
   if (opts.hypeDebt) g.state.unlocks['hype_debt'] = 0;
   g.markDirty();
