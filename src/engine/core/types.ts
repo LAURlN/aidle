@@ -46,7 +46,7 @@ export interface ModSpec {
   durationSec?: number;
 }
 
-export type SourceKind = 'buyable' | 'event' | 'unlock' | 'debug';
+export type SourceKind = 'buyable' | 'event' | 'unlock' | 'staff' | 'order' | 'debug';
 
 export interface ModSource {
   kind: SourceKind;
@@ -93,3 +93,11 @@ export type SizeTier = (typeof SIZE_TIERS)[number];
 /** Post-training (RL) methods (direction.md §5d). They unlock one at a time from Era 3. */
 export const RL_METHODS = ['rlhf', 'rlaif', 'rlvr', 'agentic', 'worldmodel'] as const;
 export type RlMethod = (typeof RL_METHODS)[number];
+
+/** Staff roles (direction.md §2b). Each is a roster line with a salary paid continuously. */
+export const STAFF_ROLES = ['research', 'infra', 'product', 'safety'] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/** Slices of the Split. Each needs its own kind of work, or its compute sits idle (§2b). */
+export const SPLIT_SLICES = ['train', 'serve', 'research', 'safety'] as const;
+export type SplitSlice = (typeof SPLIT_SLICES)[number];

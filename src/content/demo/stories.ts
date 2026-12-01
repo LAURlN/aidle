@@ -44,7 +44,7 @@ export const feed: FeedPostDef[] = [
     id: 'demo_post_second',
     author: { name: 'Placeholder Leaker', handle: 'leaks' },
     text: 'Placeholder post: something big is coming from {lab}. Or something medium.',
-    when: { lifetime: 'cash', gte: 8000 },
+    when: { lifetime: 'cash', gte: 4000 },
     reactions: { replies: 40, reposts: 25, likes: 310 },
   },
 ];

@@ -4,9 +4,13 @@
 import { pushLog, type CoreState } from './state.ts';
 import type { Effect, Id, ModSource } from './types.ts';
 
-/** Adds (or with a negative amount, removes) a resource. Gains also count toward lifetime. */
-export function addResource(state: CoreState, id: Id, amount: number): void {
-  state.resources[id] = Math.max(0, (state.resources[id] ?? 0) + amount);
+/**
+ * Adds (or with a negative amount, removes) a resource. Gains also count toward
+ * lifetime. Floors at zero unless the resource may go negative (cash).
+ */
+export function addResource(state: CoreState, id: Id, amount: number, allowNegative = false): void {
+  const next = (state.resources[id] ?? 0) + amount;
+  state.resources[id] = allowNegative ? next : Math.max(0, next);
   if (amount > 0) state.lifetime[id] = (state.lifetime[id] ?? 0) + amount;
 }
 

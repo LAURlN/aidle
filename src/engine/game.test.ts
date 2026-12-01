@@ -51,14 +51,14 @@ describe('Game', () => {
 
   it('fires unlocks strictly in schedule order', () => {
     const g = newGame();
-    // Both conditions hold, but "notebook" (order 20) waits for "grad_students" (order 10)...
-    g.state.owned['grad_student'] = 4;
+    // Both conditions hold, but "models_tab" (order 20) waits for "grad_students" (order 10)...
+    g.state.owned['grad_student'] = 7;
     g.step(0.05);
     expect(Object.keys(g.state.unlocks)).toEqual([]);
     // ...until its predecessor fires; then both fire in order.
     g.state.lifetime['insight'] = 20;
     g.step(0.05);
-    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'notebook']);
+    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'models_tab']);
     expect(g.outbox.drain().filter((m) => m.type === 'unlock')).toHaveLength(2);
   });
 

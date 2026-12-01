@@ -48,6 +48,9 @@ export function markdownReport(results: SimResult[], pacing: PacingDef, title: s
     ...rows.map((r) => `| ${r.label} | ${r.target[0]}–${r.target[1]} | ${fmt(r.median)} | ${fmt(r.p10)}–${fmt(r.p90)} | ${r.status === 'ok' ? '✅' : `⚠️ ${r.status}`} |`),
     '',
   ];
+  const dph = results.map((r) => r.decisionsPerHour);
+  const worst = Math.max(...dph);
+  lines.push(`Decisions per hour: ${dph.map((d) => d.toFixed(1)).join(', ')} (max ${pacing.decisionsPerHourMax}) ${worst > pacing.decisionsPerHourMax ? '⚠️ crowding the player' : '✅'}`, '');
   const violations = results.flatMap((r) => unlockSpacingViolations(r.unlocks, pacing.unlockMinGapSec).map((v) => `seed ${r.seed}: ${v}`));
   lines.push(violations.length ? `**Unlock spacing violations (min ${pacing.unlockMinGapSec}s):**\n\n${violations.map((v) => `- ${v}`).join('\n')}` : `Unlock spacing: ✅ every gap ≥ ${pacing.unlockMinGapSec}s`);
   return lines.join('\n');

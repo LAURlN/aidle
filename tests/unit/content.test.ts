@@ -19,7 +19,7 @@ describe('content validation', () => {
 
   it('catches broken references', () => {
     expect(withPatch({ buyables: [{ ...pack.buyables![0]!, cost: [{ res: 'nope', base: 1 }] }] })).toContainEqual(expect.stringContaining('unknown resource "nope"'));
-    expect(withPatch({ unlocks: [...pack.unlocks!, { id: 'x', order: 10, name: 'X', when: { owned: 'ghost' }, target: { panel: 'demo_bench' } }] })).toEqual(
+    expect(withPatch({ unlocks: [...pack.unlocks!, { id: 'x', order: 10, name: 'X', when: { owned: 'ghost' }, target: { panel: 'lab_training' } }] })).toEqual(
       expect.arrayContaining([expect.stringContaining('order 10 is used twice'), expect.stringContaining('unknown buyable "ghost"')]),
     );
   });

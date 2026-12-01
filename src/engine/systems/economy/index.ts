@@ -22,10 +22,13 @@ export const economy = defineSystem({
 
   tick(ctx, dt) {
     for (const r of ctx.content.resources) {
-      if (!r.rateStat) continue;
       // Rates are constant within a step, so linear integration is exact for any dt.
-      const perSec = ctx.stat(r.rateStat);
-      if (perSec !== 0) addResource(ctx.state, r.id, perSec * dt);
+      // Income and upkeep are applied separately so lifetime counts gross income.
+      const income = r.rateStat ? ctx.stat(r.rateStat) : 0;
+      if (income !== 0) addResource(ctx.state, r.id, income * dt, r.allowNegative);
+      let upkeep = 0;
+      for (const s of r.upkeepStats ?? []) upkeep += ctx.stat(s);
+      if (upkeep !== 0) addResource(ctx.state, r.id, -upkeep * dt, r.allowNegative);
     }
   },
 

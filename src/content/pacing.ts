@@ -9,12 +9,14 @@
 import type { PacingDef } from '#engine/core/content.ts';
 
 export const pacing: PacingDef = {
-  decisionSpacingSec: 180,
+  // Calm pace (direction.md §2b): roughly one decision every 10–20 minutes mid-game.
+  decisionSpacingSec: 600,
   decisionTrayMax: 3,
   unlockMinGapSec: 30,
+  decisionsPerHourMax: 6,
   milestones: [
     { id: 'first_hire', label: 'First grad student', when: { owned: 'grad_student' }, targetMin: [0.1, 1.5] },
-    { id: 'notebook', label: 'Notebook unlocked', when: { unlocked: 'notebook' }, targetMin: [0.5, 4] },
+    { id: 'models_tab', label: 'Models tab unlocked', when: { unlocked: 'models_tab' }, targetMin: [0.5, 4] },
     { id: 'research_hub', label: 'Research hub', when: { unlocked: 'research_hub' }, targetMin: [2, 8] },
     { id: 'world_hub', label: 'World hub', when: { unlocked: 'world_hub' }, targetMin: [3, 12] },
   ],

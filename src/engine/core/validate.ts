@@ -21,7 +21,7 @@ export function validateContent(c: Content): string[] {
   const has = { resources: c.byId.resources, stats: c.byId.stats, buyables: c.byId.buyables, unlocks: c.byId.unlocks, panels: c.byId.panels };
 
   // Ids: unique per kind and snake_case. Stat ids are dotted ("insight.rate").
-  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats })) {
+  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats, orders: c.orders })) {
     const seen = new Set<string>();
     for (const item of list as { id: string }[]) {
       if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
@@ -57,6 +57,7 @@ export function validateContent(c: Content): string[] {
 
   for (const r of c.resources) {
     if (r.rateStat && !has.stats.has(r.rateStat)) err(`resource ${r.id}`, `unknown rateStat "${r.rateStat}"`);
+    for (const s of r.upkeepStats ?? []) if (!has.stats.has(s)) err(`resource ${r.id}`, `unknown upkeep stat "${s}"`);
     if (r.reveal) cond(`resource ${r.id}`, r.reveal);
   }
 
@@ -116,6 +117,19 @@ export function validateContent(c: Content): string[] {
       for (const k of ch.cost ?? []) if (!has.resources.has(k.res)) err(`${where}/${ch.id}`, `costs unknown resource "${k.res}"`);
       effects(`${where}/${ch.id}`, ch.effects);
     }
+  }
+
+  for (const s of c.staff) {
+    for (const id of [s.payrollStat, s.countStat]) if (!has.stats.has(id)) err(`staff ${s.id}`, `unknown stat "${id}"`);
+    (s.mods ?? []).forEach((m) => mod(`staff ${s.id}`, m));
+  }
+  if (c.split.length > 0 && !has.stats.has('compute.flops')) err('split', 'the Split needs the "compute.flops" capacity stat');
+  for (const s of c.split) if (!has.stats.has(s.demandStat)) err(`split ${s.id}`, `unknown demand stat "${s.demandStat}"`);
+  for (const o of c.orders) {
+    if (!has.resources.has(o.res)) err(`order ${o.id}`, `unknown resource "${o.res}"`);
+    // The engine steps up to 60 s at a time; a shorter threshold could fire too late.
+    if (!(o.runwaySec > 60)) err(`order ${o.id}`, 'runwaySec must exceed the 60 s maximum step');
+    o.mods.forEach((m) => mod(`order ${o.id}`, m));
   }
 
   for (const f of c.feed) cond(`feed ${f.id}`, f.when);

@@ -21,12 +21,13 @@ export interface EngineCtx {
   readonly rng: Rng;
   /** True while simulating time the player was away. */
   readonly offline: boolean;
-  stat(id: string): number;
-  check(cond: Cond): boolean;
+  // Function properties (not methods) so they can be passed around unbound.
+  stat: (id: string) => number;
+  check: (cond: Cond) => boolean;
   /** Call after changing anything a modifier provider reads (owned levels, mods). */
-  markDirty(): void;
-  applyEffects(effects: readonly Effect[], source: ModSource): void;
-  log(text: string): void;
+  markDirty: () => void;
+  applyEffects: (effects: readonly Effect[], source: ModSource) => void;
+  log: (text: string) => void;
 }
 
 export interface SystemCtx<S> extends EngineCtx {

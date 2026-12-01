@@ -123,7 +123,7 @@ describe('conditions', () => {
     expect(evaluate({ all: [{ lifetime: 'insight', gte: 50 }, { owned: 'grad_student', gte: 2 }] }, ctx)).toBe(true);
     expect(evaluate({ any: [{ res: 'insight', gte: 1 }, { flag: 'met', eq: 'yes' }] }, ctx)).toBe(true);
     expect(evaluate({ not: { stat: 'insight.rate', gte: 7 } }, ctx)).toBe(false);
-    expect(evaluate({ unlocked: 'notebook' }, ctx)).toBe(false);
+    expect(evaluate({ unlocked: 'models_tab' }, ctx)).toBe(false);
     expect(evaluate({ simSec: 1 }, ctx)).toBe(false);
   });
 
@@ -134,6 +134,6 @@ describe('conditions', () => {
 
   it('describes requirements in player terms', () => {
     expect(describeCond({ lifetime: 'cash', gte: 1500 }, content)).toBe('$1,500 Cash earned');
-    expect(describeCond({ all: [{ owned: 'grad_student', gte: 4 }, { unlocked: 'notebook' }] }, content)).toBe('4 Grad Student · Lab Notebook');
+    expect(describeCond({ all: [{ owned: 'grad_student', gte: 4 }, { unlocked: 'models_tab' }] }, content)).toBe('4 Grad Student · Models');
   });
 });

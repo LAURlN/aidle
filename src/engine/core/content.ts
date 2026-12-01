@@ -4,14 +4,21 @@
  * no functions, so it can be validated, diffed and balanced headlessly.
  */
 import type { UnitKind } from '#shared/format/index.ts';
-import type { AreaId, Cond, CostSpec, Effect, HubId, Id, ModSpec, SizeTier } from './types.ts';
+import type { AreaId, Cond, CostSpec, Effect, HubId, Id, ModSpec, SizeTier, SplitSlice, StaffRole } from './types.ts';
 
 export interface ResourceDef {
   id: Id;
   name: string;
   unit: UnitKind;
-  /** Stat holding the per-second production. Integrated every tick. */
+  /** Stat holding the gross per-second income. Integrated every tick. */
   rateStat?: Id;
+  /**
+   * Stats holding recurring costs per second (salaries, upkeep, power). Paid every
+   * tick, idle or not. Net rate = rate − Σ upkeep (see finance selectors).
+   */
+  upkeepStats?: Id[];
+  /** Cash can go negative (direction.md §2b); most resources floor at zero. */
+  allowNegative?: boolean;
   /** Amount at the start of a run. */
   start?: number;
   /** HUD position (lower first). Omit to keep it out of the HUD. */
@@ -136,6 +143,44 @@ export interface FocusDef {
   name: string;
 }
 
+/** A staff role on the roster. Heads arrive `hireSec` after hiring. */
+export interface StaffRoleDef {
+  id: StaffRole;
+  name: string;
+  /** Salary per head per second, added to `payrollStat`. */
+  salary: number;
+  payrollStat: Id;
+  /** Stat that holds the headcount, so other systems can read it. */
+  countStat: Id;
+  hireSec: number;
+  /** Per-head modifiers (scaled by headcount), e.g. research demand for compute. */
+  mods?: ModSpec[];
+}
+
+/** A slice of the Split. Its `demandStat` (FLOP/s of useful work) caps what it can use. */
+export interface SplitSliceDef {
+  id: SplitSlice;
+  name: string;
+  demandStat: Id;
+}
+
+/**
+ * A standing order: while the player is away and `res` runway drops below
+ * `runwaySec`, its modifiers and flag apply, cutting spending before the
+ * money runs out (§2b). Lifted when the player returns.
+ */
+export interface StandingOrderDef {
+  id: Id;
+  name: string;
+  res: Id;
+  runwaySec: number;
+  mods: ModSpec[];
+  /** Flag set while active (e.g. "hiring.paused"), read by other systems. */
+  flag?: string;
+  /** On by default for new runs. */
+  defaultOn?: boolean;
+}
+
 export interface ContentPack {
   id: Id;
   resources?: ResourceDef[];
@@ -150,6 +195,9 @@ export interface ContentPack {
   areas?: AreaDef[];
   sizes?: SizeTierDef[];
   focus?: FocusDef[];
+  staff?: StaffRoleDef[];
+  split?: SplitSliceDef[];
+  orders?: StandingOrderDef[];
 }
 
 export interface MilestoneDef {
@@ -168,6 +216,8 @@ export interface PacingDef {
   decisionTrayMax: number;
   /** No two unlock-schedule entries may fire closer than this (checked by the bot). */
   unlockMinGapSec: number;
+  /** The bot flags runs where more decisions than this open per hour (§2b: calm pace). */
+  decisionsPerHourMax: number;
   milestones: MilestoneDef[];
 }
 
@@ -180,7 +230,7 @@ export type Content = { [K in ListKey]: Item<K>[] } & {
   pacing: PacingDef;
 };
 
-const LIST_KEYS: ListKey[] = ['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus'];
+const LIST_KEYS: ListKey[] = ['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split', 'orders'];
 
 export function mergePacks(packs: readonly ContentPack[], pacing: PacingDef): Content {
   const lists = {} as Record<ListKey, { id: string }[]>;

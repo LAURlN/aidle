@@ -30,6 +30,8 @@ export interface SimResult {
   milestones: Record<string, number | null>;
   /** Unlock id → sim second it fired. */
   unlocks: Record<string, number>;
+  /** Decision cards opened per simulated hour (the calm-pace check, §2b). */
+  decisionsPerHour: number;
   /** Final resources, for sanity. */
   resources: Record<string, number>;
   wallMs: number;
@@ -42,7 +44,11 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
   const game = Game.newRun(content, { seed, nowMs: 0, checks: true });
   const milestones: Record<string, number | null> = Object.fromEntries(content.pacing.milestones.map((m) => [m.id, null]));
   const record = (): void => {
-    for (const m of content.pacing.milestones) if (milestones[m.id] === null && game.check(m.when)) milestones[m.id] = game.state.time.simSec;
+    for (const m of content.pacing.milestones) {
+      if (milestones[m.id] !== null || !game.check(m.when)) continue;
+      // Unlock milestones use the exact fire time, which may fall inside an offline stretch.
+      milestones[m.id] = 'unlocked' in m.when ? (game.state.unlocks[m.when.unlocked] ?? game.state.time.simSec) : game.state.time.simSec;
+    }
   };
 
   const cycle = (profile.sessionMin + profile.awayMin) * 60;
@@ -77,6 +83,7 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
     strategy: strategy.name,
     milestones,
     unlocks: { ...game.state.unlocks },
+    decisionsPerHour: game.state.events.seq / (seconds / 3600),
     resources: { ...game.state.resources },
     wallMs: Date.now() - started,
   };
