@@ -146,6 +146,10 @@ export interface NewsDef {
 export interface AreaDef {
   id: AreaId;
   name: string;
+  /** Unlock-schedule entry that opens training in this area. Omit for open from the start. */
+  unlock?: Id;
+  /** Pre-training in this area eats Data tokens (text, image); vision uses public sets. */
+  data?: boolean;
 }
 
 export interface SizeTierDef {
@@ -153,8 +157,12 @@ export interface SizeTierDef {
   name: string;
   /** Added to the run's C to get the model's capability (log10 space). */
   capabilityOffset: number;
-  /** Relative cost to serve one request. */
+  /** Relative cost to serve one request (N × in GDD §2.7). */
   serveCost: number;
+  /** Data need × for a pre-training run of this size (GDD §5.5). */
+  dataMult: number;
+  /** Distilled student base = teacher real capability + this (GDD §2.5). Omit: can't be a student. */
+  distillGap?: number;
 }
 
 export interface FocusDef {

@@ -5,9 +5,12 @@ import { panels as infraExchange } from './panels/infra-exchange/index.tsx';
 import { panels as infraFacilities } from './panels/infra-facilities/index.tsx';
 import { panels as infraFleet } from './panels/infra-fleet/index.tsx';
 import { panels as lab } from './panels/lab/index.tsx';
+import { panels as labFrontier } from './panels/lab-frontier/index.tsx';
+import { panels as labModels } from './panels/lab-models/index.tsx';
+import { panels as labTraining } from './panels/lab-training/index.tsx';
 import { panels as marketFinance } from './panels/market-finance/index.tsx';
 import { panels as research } from './panels/research/index.tsx';
 import { panels as world } from './panels/world/index.tsx';
 
 /** Panel id → component. Panel metadata (hub, order, unlock) lives in content. */
-export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...lab, ...marketFinance, ...research, ...world };
+export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...lab, ...labFrontier, ...labModels, ...labTraining, ...marketFinance, ...research, ...world };

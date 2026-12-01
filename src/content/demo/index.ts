@@ -13,7 +13,7 @@
  */
 import type { ContentPack } from '#engine/core/content.ts';
 import { economyStats, staff } from './economy.ts';
-import { areas, focus, sizes, trainingInputs } from './models.ts';
+import { trainingInputs } from './models.ts';
 import { events, feed, news } from './stories.ts';
 
 /** Sim seconds per in-game year in Era 1: converts the M0 per-second numbers. */
@@ -81,22 +81,16 @@ export const pack: ContentPack = {
 
   unlocks: [
     { id: 'grad_students', order: 10, name: 'Hiring', when: { lifetime: 'insight', gte: 15 }, target: { system: 'demo_hiring' }, blurb: 'Hire a grad student to run experiments for you.' },
-    { id: 'models_tab', order: 20, name: 'Models', when: { owned: 'grad_student', gte: 8 }, target: { panel: 'lab_models' }, blurb: 'See where your numbers come from.' },
-    // GDD §4.1 row 3:00 (S2): a minute after the Models tab. S8 rewrites this schedule.
+    // GDD §4.1 row 3:00 (S2): a minute after the Models tab (m1/models.ts). S8 rewrites this schedule.
     { id: 'infra_hub', order: 25, name: 'Infra', when: { since: 'models_tab', sec: 60 }, target: { hub: 'infra' }, blurb: 'A second card halves run time.' },
-    { id: 'research_hub', order: 30, name: 'Research', when: { lifetime: 'insight', gte: 2500 }, target: { hub: 'research' }, blurb: 'Grant writers turn insight into cash.' },
+    { id: 'research_hub', order: 30, name: 'Research', when: { all: [{ lifetime: 'insight', gte: 2500 }, { since: 'infra_hub', sec: 40 }] }, target: { hub: 'research' }, blurb: 'Grant writers turn insight into cash.' },
     { id: 'world_hub', order: 40, name: 'World', when: { lifetime: 'cash', gte: 1200 }, target: { hub: 'world' }, blurb: 'People are talking about you.' },
     { id: 'market_hub', order: 50, name: 'Market', when: { lifetime: 'cash', gte: 1e5 }, target: { hub: 'market' } },
     { id: 'evals_tab', order: 70, name: 'Evals', when: { lifetime: 'insight', gte: 1e10 }, target: { panel: 'lab_evals' } },
   ],
 
   panels: [
-    // Lab sub-tabs follow the owner's list: Frontier, Training, Models, Evals. Frontier has
-    // nothing to show before the first model, so it arrives with Models and the
-    // game opens on Training, the opening verb.
-    { id: 'lab_frontier', hub: 'lab', order: 10, title: 'Frontier', unlock: 'models_tab' },
-    { id: 'lab_training', hub: 'lab', order: 20, title: 'Training' },
-    { id: 'lab_models', hub: 'lab', order: 30, title: 'Models', unlock: 'models_tab' },
+    // Frontier, Training and Models moved to the m1 pack (S4); Evals stays here until a later milestone.
     { id: 'lab_evals', hub: 'lab', order: 40, title: 'Evals', unlock: 'evals_tab' },
     { id: 'research_grants', hub: 'research', order: 10, title: 'Grants' },
     { id: 'world_feed', hub: 'world', order: 10, title: 'Feed' },
@@ -105,8 +99,5 @@ export const pack: ContentPack = {
   events,
   feed,
   news,
-  areas,
-  sizes,
-  focus,
   staff,
 };

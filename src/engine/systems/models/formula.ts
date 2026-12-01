@@ -1,71 +1,97 @@
 /**
- * Capability formulas for the model portfolio. These are M0 STUBS: the shapes
- * are final (capability = base run C × size × focus, plus an RL stack that
- * approaches the base's ceiling with diminishing returns; distillation from a
- * teacher), while the constants are placeholders for the M1 GDD to tune.
+ * Capability formulas for the model portfolio (GDD §2.5). Pure functions;
+ * every constant comes from content (`tuning.models`, sizes, RL methods).
  *
  * Everything is in log10 space like C: "×10 compute" is "+1".
  */
-import type { SizeTierDef } from '#engine/core/content.ts';
-import type { Id, RlMethod } from '#engine/core/types.ts';
+import type { ModelsDef, RlMethodDef, SizeTierDef } from '#engine/core/content.ts';
+import type { Id, SizeTier } from '#engine/core/types.ts';
+import { SIZE_TIERS } from '#engine/core/types.ts';
+import { safeLog10 } from '#shared/num.ts';
 import type { ModelEntry } from './state.ts';
 
-/** Share of the teacher's effective compute a distilled student keeps (placeholder). */
-export const DISTILL_SHARE = 0.25;
-/** How far above its pre-trained capability post-training can push a base (placeholder). */
-export const CEILING_HEADROOM = 1;
+/** In-game seconds per in-game day: a run gathers FLOP/s × days × this (GDD §1). */
+export const SEC_PER_DAY = 86_400;
 
-/**
- * Per-method RL tuning (placeholders): `efficiency` sets how fast a run closes
- * the gap to the ceiling; `hackiness` sets how much of the gain is reward hacking.
- */
-export const RL_TUNING: Record<RlMethod, { efficiency: number; hackiness: number }> = {
-  rlhf: { efficiency: 3, hackiness: 0.3 },
-  rlaif: { efficiency: 2, hackiness: 0.15 },
-  rlvr: { efficiency: 4, hackiness: 0.4 },
-  agentic: { efficiency: 2.5, hackiness: 0.25 },
-  worldmodel: { efficiency: 2, hackiness: 0.1 },
-};
+/** Effective share of pre-training FLOP after ablations (a YOLO run skips them). */
+export const ablationKeep = (t: ModelsDef, yolo: boolean): number => (yolo ? 1 : 1 - t.ablationShare);
+
+/** runC = log10(F × keep × algo × quality) − dataPenalty − spike. 0 before any FLOP. */
+export function runC(F: number, keep: number, algo: number, quality: number, penalty = 0): number {
+  const eff = F * keep * algo * quality;
+  return eff > 0 ? safeLog10(eff) - penalty : 0;
+}
+
+/** Tokens a run of F FLOP needs: sqrt(k × F) × the size's data multiplier. */
+export const dataNeed = (t: ModelsDef, F: number, dataMult: number): number => (F > 0 ? Math.sqrt(t.dataNeedK * F) * dataMult : 0);
+
+/** Tokens available: fresh + reusedWeight × reused. */
+export const dataHave = (t: ModelsDef, fresh: number, reused: number): number => Math.max(0, fresh) + t.reusedWeight * Math.max(0, reused);
+
+/** dataPenalty = slope × log10(need / have) when short, else 0. With nothing at all the penalty is capped. */
+export function dataPenalty(t: ModelsDef, need: number, have: number): number {
+  if (!(need > 0) || have >= need) return 0;
+  return t.penaltySlope * Math.min(6, safeLog10(need / Math.max(have, need * 1e-6)));
+}
+
+/** Display loss for a C (the loss curve). */
+export const lossAt = (t: ModelsDef, C: number): number => t.loss.floor + t.loss.scale * 10 ** (-t.loss.slope * (C - t.loss.pivot));
 
 type Sizes = ReadonlyMap<string, SizeTierDef>;
 
-/** Capability straight out of pre-training: the run's C shifted by the size tier. */
-export function baseCapability(runC: number, size: string, sizes: Sizes): number {
-  return runC + (sizes.get(size)?.capabilityOffset ?? 0);
+/** Base capability straight out of pre-training: runC shifted by the size tier. */
+export const baseCapability = (run: number, size: string, sizes: Sizes): number => run + (sizes.get(size)?.capabilityOffset ?? 0);
+
+/** Benchmark capability: base + Σ gain (what leaderboards see). */
+export function benchCap(m: Pick<ModelEntry, 'base' | 'post'>): number {
+  let cap = m.base.cap;
+  for (const r of m.post) cap += r.gain;
+  return cap;
 }
 
-export const ceilingFor = (runC: number, size: string, sizes: Sizes): number => baseCapability(runC, size, sizes) + CEILING_HEADROOM;
+/** Real capability: base + Σ (gain − hack) (what customers and incidents see). */
+export function realCap(m: Pick<ModelEntry, 'base' | 'post'>): number {
+  let cap = m.base.cap;
+  for (const r of m.post) cap += r.gain - r.rewardHack;
+  return cap;
+}
 
-/** A model's headline capability: base plus every RL gain (never above the ceiling). */
-export function capability(m: Pick<ModelEntry, 'base' | 'size' | 'post'>, sizes: Sizes): number {
-  let cap = baseCapability(m.base.runC, m.size, sizes);
-  for (const run of m.post) cap += run.gain;
-  return Math.min(cap, m.base.ceiling);
+/** Share of the headroom closed so far, (bench − base) / H. */
+export const closedShare = (m: Pick<ModelEntry, 'base' | 'post'>): number => (m.base.headroom > 0 ? (benchCap(m) - m.base.cap) / m.base.headroom : 1);
+
+export interface RlResult {
+  gain: number;
+  hack: number;
+  /** The method's ceiling for this base: cap + H × methodShare. */
+  methodCeiling: number;
 }
 
 /**
- * Outcome of one RL run. The gain closes a fraction of the remaining gap to the
- * ceiling, so repeated runs flatten out ("squeeze or start fresh", §5d). The
- * fraction grows with RL compute relative to the base's pre-training compute.
+ * One RL run (GDD §2.5): the gain closes `1 − e^(−eff × share)` of the gap to the
+ * method's ceiling, so repeated runs flatten out ("squeeze or start fresh", §5d).
+ * Reward hacking grows with how much of the headroom is already closed.
  */
-export function rlOutcome(current: number, ceiling: number, runC: number, method: RlMethod, computeFlop: number): { gain: number; rewardHack: number } {
-  const t = RL_TUNING[method];
-  const share = computeFlop > 0 ? computeFlop / 10 ** runC : 0;
-  const gap = Math.max(0, ceiling - current);
-  const gain = gap * (1 - Math.exp(-t.efficiency * share));
-  return { gain, rewardHack: gain * t.hackiness };
+export function rlOutcome(m: Pick<ModelEntry, 'base' | 'post'>, method: RlMethodDef, F: number, safetyCoverage: number, hackMult: number): RlResult {
+  const H = m.base.headroom;
+  const methodCeiling = m.base.cap + H * method.methodShare;
+  const current = benchCap(m);
+  const share = F > 0 ? F / 10 ** m.base.runC : 0;
+  const gap = Math.max(0, methodCeiling - current);
+  const gain = gap * (1 - Math.exp(-method.eff * share));
+  const closed = H > 0 ? Math.max(0, (current - m.base.cap) / H) : 1;
+  const cover = Math.min(1, Math.max(0, safetyCoverage));
+  const hack = Math.min(gain, gain * method.hackiness * (1 + 2 * closed * closed) * (1 - 0.5 * cover) * Math.max(0, hackMult));
+  return { gain, hack, methodCeiling };
 }
 
-/** Per-focus scores: capability weighted by the run's focus allocation. */
-export function focusProfile(m: Pick<ModelEntry, 'base' | 'size' | 'post' | 'focus'>, sizes: Sizes): Record<Id, number> {
-  const cap = capability(m, sizes);
-  const out: Record<Id, number> = {};
-  for (const [id, share] of Object.entries(m.focus)) out[id] = cap * share;
-  return out;
-}
+/** A size tier is smaller than another (students must be). */
+export const smallerThan = (a: SizeTier, b: SizeTier): boolean => SIZE_TIERS.indexOf(a) < SIZE_TIERS.indexOf(b);
 
-/** Effective run C of a student distilled from a teacher with the given capability. */
-export const distilledRunC = (teacherCapability: number): number => teacherCapability + Math.log10(DISTILL_SHARE);
+/** Student base capability: teacher real capability + the student size's gap. Null when the size can't be a student. */
+export function distillBase(teacher: Pick<ModelEntry, 'base' | 'post'>, size: string, sizes: Sizes): number | null {
+  const gap = sizes.get(size)?.distillGap;
+  return gap === undefined ? null : realCap(teacher) + gap;
+}
 
 /** Scales shares to sum to 1. Returns null when nothing positive was allocated. */
 export function normaliseFocus(focus: Record<Id, number>): Record<Id, number> | null {
@@ -77,10 +103,27 @@ export function normaliseFocus(focus: Record<Id, number>): Record<Id, number> | 
   return out;
 }
 
-/** The lab's headline C: its largest pre-training run (0 before the first). */
+/** The lab's headline C: its largest non-distilled pre-training run (0 before the first). */
 export function labC(list: readonly Pick<ModelEntry, 'base' | 'teacher'>[]): number {
   let best = 0;
   // Distilled students reuse a teacher's compute, so they don't raise the frontier.
   for (const m of list) if (m.teacher === null && m.base.runC > best) best = m.base.runC;
   return best;
+}
+
+/** Launch-style review score, 1–10 (GDD §2.6), before price adjustments. */
+export const launchScore = (bench: number, bar: number): number => Math.min(10, Math.max(1, 7 + 4 * (bench - bar)));
+
+/** World standard W at a year: linear between [year, W] anchors, held at the ends. 0 without anchors. */
+export function worldAt(points: readonly [number, number][], year: number): number {
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last) return 0;
+  if (year <= first[0]) return first[1];
+  if (year >= last[0]) return last[1];
+  let i = 1;
+  while (i < points.length - 1 && (points[i]?.[0] ?? Infinity) <= year) i++;
+  const [x0, y0] = points[i - 1] ?? first;
+  const [x1, y1] = points[i] ?? last;
+  return x1 === x0 ? y1 : y0 + ((y1 - y0) * (year - x0)) / (x1 - x0);
 }

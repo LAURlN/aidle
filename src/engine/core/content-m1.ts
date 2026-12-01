@@ -4,7 +4,7 @@
  * packs import.
  */
 import type { ComputeDef, FleetDef } from './content-infra.ts';
-import type { AreaId, Cond, Id } from './types.ts';
+import type { AreaId, Cond, Id, RlMethod } from './types.ts';
 
 export type * from './content-infra.ts';
 
@@ -165,9 +165,74 @@ export interface FinanceDef {
   };
 }
 
+/** A post-training (RL) method (GDD §2.5 table). */
+export interface RlMethodDef {
+  id: RlMethod;
+  name: string;
+  /** Unlock-schedule entry that makes the method available. */
+  unlock: Id;
+  /** How fast a run closes the gap to the method's ceiling. */
+  eff: number;
+  /** Share of the headroom H this method can reach. */
+  methodShare: number;
+  hackiness: number;
+  /** Model risk × this on the first layer of this method (1 = none). */
+  firstLayerRisk: number;
+  /** Sycophancy added per layer. */
+  sycoPerLayer: number;
+  /** Benchmark focus adjustment per axis (S7 reads it), e.g. RLVR +0.3 on reasoning and coding. */
+  benchAdj: Record<Id, number>;
+}
+
+/** Training tuning (GDD §2.5, S4). Scalars here; sizes, areas and focus axes are content lists. */
+export interface ModelsDef {
+  /** Share of pre-training FLOP spent on ablations; a YOLO run skips them. */
+  ablationShare: number;
+  /** D_need = sqrt(dataNeedK × F) × size data multiplier. */
+  dataNeedK: number;
+  /** Reused (already seen) tokens count at this weight. */
+  reusedWeight: number;
+  /** dataPenalty = penaltySlope × log10(need / have). */
+  penaltySlope: number;
+  /** Resource ids: fresh tokens (consumed) and reused tokens. */
+  freshData: Id;
+  reusedData: Id;
+  /** Most jobs in the queue (running and waiting). */
+  maxQueue: number;
+  /** Pre-training lengths in in-game days; `unlock` gates the longer ones. */
+  lengths: { days: number; unlock?: Id }[];
+  /** RL intensity: share of the base's 10^runC spent as RL compute. */
+  intensities: { id: Id; name: string; share: number }[];
+  rlMethods: RlMethodDef[];
+  /** Distillation: cost share of the teacher's 10^runC; student ceiling = base + ceilingShare × H. */
+  distill: { costShare: number; ceilingShare: number };
+  /** Display loss: floor + scale × 10^(−slope × (C − pivot)). */
+  loss: { floor: number; scale: number; slope: number; pivot: number };
+  /** Live loss samples kept per pre-training run (checkpoint pips). */
+  checkpoints: number;
+  /** Sample bubbles on the Training hero, by the C the run has reached. [NEON] */
+  samples: { minC: number; prompt: string; text: string }[];
+  /** Unlocks and flags that gate parts of training. Unknown ids simply stay locked. */
+  gates: {
+    /** Training runs open (the run config appears). */
+    runs: Id;
+    /** Before this fires, a running job takes all compute (no Split yet, GDD §2.4). */
+    split: Id;
+    /** Size and focus choices; before it, runs are Pro with an even focus. */
+    sizesFocus: Id;
+    distill: Id;
+    autopilot: Id;
+    /** Flag that draws the dashed scaling-law forecast. */
+    forecastFlag: string;
+    /** Flag that allows two concurrent train jobs. */
+    concurrencyFlag: string;
+  };
+}
+
 /** Singleton tuning blocks. Later packs override earlier ones key by key. */
 export interface Tuning {
   finance?: FinanceDef;
   fleet?: FleetDef;
   compute?: ComputeDef;
+  models?: ModelsDef;
 }

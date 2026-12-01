@@ -69,6 +69,10 @@ export function greedyRoi(tapsPerSec: number): Strategy {
         // Buy only the best option; if it's not affordable yet, save up for it.
         if (!best || !game.dispatch('economy/buy', { id: best.id, qty: 1 }).ok) break;
       }
+      // Keep the GPU busy: queue the longest open vision run when nothing is training (S8 tunes this).
+      const lengths = game.content.tuning.models?.lengths.filter((l) => isUnlocked(game.state, l.unlock)) ?? [];
+      const days = lengths.at(-1)?.days;
+      if (days !== undefined && game.state.models.queue.length === 0) game.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days });
       const ctx = game.cond();
       // Copy: choosing removes the card from the tray mid-iteration.
       for (const card of game.state.events.tray.slice()) {

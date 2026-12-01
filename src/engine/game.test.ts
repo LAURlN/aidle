@@ -52,15 +52,19 @@ describe('Game', () => {
 
   it('fires unlocks strictly in schedule order', () => {
     const g = newGame();
-    // Both conditions hold, but "models_tab" (order 20) waits for "grad_students" (order 10)...
-    g.state.owned['grad_student'] = 8;
+    // "models_tab" (order 17) holds, but waits for "grad_students" (10) and "train_runs" (12)...
+    g.dispatch('models/register', { name: 'M', area: 'vision', size: 'pro', focus: { speed: 1 }, runC: 17 });
     g.step(0.05);
     expect(Object.keys(g.state.unlocks)).toEqual([]);
-    // ...until its predecessor fires; then both fire in order.
+    // ...until its predecessors fire; then all fire in order, 40 s apart (GDD §4 spacing).
     g.state.lifetime['insight'] = 20;
     g.step(0.05);
-    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'models_tab']);
-    expect(g.outbox.drain().filter((m) => m.type === 'unlock')).toHaveLength(2);
+    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students']);
+    g.advance(41);
+    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'train_runs']);
+    g.advance(41);
+    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'train_runs', 'models_tab']);
+    expect(g.outbox.drain().filter((m) => m.type === 'unlock')).toHaveLength(3);
   });
 
   it('fast-forwards exactly the requested span, treating negative and NaN spans as zero', () => {

@@ -1,19 +1,40 @@
 /**
- * Models: the lab's portfolio (areas, size tiers, focus, self-distillation,
- * base + RL post-training stack). M0 ships the schema, validation and stub
- * formulas; real pre-training and RL runs arrive in M1. Until then these
- * commands are the only way in (dev panel, tests).
+ * Models (GDD §3.7, decisions D19): the lab's portfolio, training (pre-training,
+ * RL post-training, distillation), reports and rivals, one system in several
+ * files. S4 ships training and the portfolio; S6 adds market/products files,
+ * S7 rivals/bench files, each exporting handlers spread into `commands`.
+ * Tuning lives in `content.tuning.models`; without it training is off.
+ *
+ * Stats read:    `compute.flops`, `compute.accelerators` (fleet), `split.alloc.train`
+ *                (compute, after the Split; before it a job takes all compute), `cluster.cap`, `algo.eff.<area>`,
+ *                `ceiling.headroom`, `rl.hackMult` (research), `data.quality` (data),
+ *                `safety.coverage` (world). Resources: fresh and reused Data tokens.
+ * Stats written: `lab.c`, `models.count`, `lab.bench.<area>`, `lab.bestReal.<area>`,
+ *                `lab.benchGap.<area>`, `bar.<area>` (world standard; S7 adds rivals),
+ *                `train.demand` (what the jobs could use given all compute, capped
+ *                only by the cluster cap), `train.jobs`, `train.yolo`, `safety.need` (train part).
+ * Flags read:    `tuning.models.gates.*` (unlocks and research flags).
+ * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event).
  */
+import type { Content, ModelsDef } from '#engine/core/content.ts';
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
-import { AREAS, RL_METHODS, SIZE_TIERS, type AreaId, type Id, type RlMethod, type SizeTier } from '#engine/core/types.ts';
-import { capability, ceilingFor, distilledRunC, normaliseFocus, rlOutcome } from './formula.ts';
-import { initModels, type ModelsState } from './state.ts';
+import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
+import { isUnlocked } from '#engine/core/unlocks.ts';
+import { baseCapability, benchCap, distillBase, labC, normaliseFocus, realCap, smallerThan } from './formula.ts';
+import { addModel, advanceJobs, barAt, consumeRequests, running, trainCompute, trainDemand } from './training.ts';
+import { emptyFlows, initModels, JOB, MODEL, REPORT, RIVAL, RL_RUN, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
-export type { BaseRun, ModelEntry, ModelsState, RivalModel, RlRun } from './state.ts';
+export type { BaseRun, Job, ModelEntry, ModelsState, Report, RivalModel, RlRun } from './state.ts';
 
 /** Commands annotate ctx explicitly: TS cannot infer it while also inferring the payload. */
 type Ctx = SystemCtx<ModelsState>;
 
+export type QueueRun =
+  | { kind: 'pretrain'; area: AreaId; days: number; size?: SizeTier; focus?: Record<Id, number>; yolo?: boolean; name?: string }
+  | { kind: 'rl'; model: string; method: RlMethod; intensity: Id }
+  | { kind: 'distill'; teacher: string; size: SizeTier; name?: string };
+
+/** Dev and test path: put a model straight into the portfolio. */
 export interface RegisterModel {
   name: string;
   area: AreaId;
@@ -26,30 +47,125 @@ export interface RegisterModel {
   dataTokens?: number;
 }
 
-export interface PostTrain {
-  modelId: string;
-  method: RlMethod;
-  /** RL compute in FLOP. */
-  compute: number;
-  environments?: number;
+const fail = (reason: string): CommandResult => ({ ok: false, reason });
+const ok: CommandResult = { ok: true };
+const oneOf = <T extends string>(list: readonly T[], x: string): x is T => (list as readonly string[]).includes(x);
+const src = (label: string) => ({ kind: 'system', id: 'models', label }) as const;
+
+/** Even focus over every axis: the default before sizes and focus unlock. */
+const evenFocus = (c: Content): Record<Id, number> => Object.fromEntries(c.focus.map((f) => [f.id, 1 / c.focus.length]));
+
+/** Area ids open for training now. */
+export const openAreas = (ctx: Pick<Ctx, 'state' | 'content'>): AreaId[] => ctx.content.areas.filter((a) => isUnlocked(ctx.state, a.unlock)).map((a) => a.id);
+
+/** Pre-training lengths open now. */
+export const openLengths = (ctx: Pick<Ctx, 'state'>, t: ModelsDef): number[] => t.lengths.filter((l) => isUnlocked(ctx.state, l.unlock)).map((l) => l.days);
+
+const newJob = (ctx: Ctx, fields: Partial<Job> & Pick<Job, 'kind' | 'name' | 'area' | 'size'>): Job => {
+  ctx.slice.idSeq += 1;
+  return { ...JOB, focus: {}, pts: [], ...fields, id: `j${ctx.slice.idSeq}` };
+};
+
+/** Validates a queue request and builds the job, or says why not. */
+function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
+  const s = ctx.slice;
+  if (!isUnlocked(ctx.state, t.gates.runs)) return 'Training runs are not open yet';
+  if (s.queue.length >= t.maxQueue) return 'The queue is full';
+  if (!(trainCompute(ctx, t).alloc > 0)) return 'No compute for training';
+  if (p.kind === 'pretrain') {
+    const area = ctx.content.byId.areas.get(p.area);
+    if (!area || !openAreas(ctx).includes(p.area)) return 'That area is not open yet';
+    if (!openLengths(ctx, t).includes(p.days)) return 'That run length is not available';
+    const free = isUnlocked(ctx.state, t.gates.sizesFocus);
+    const size = free ? (p.size ?? 'pro') : 'pro';
+    if (!oneOf(SIZE_TIERS, size) || !ctx.content.byId.sizes.has(size)) return `Unknown size ${size}`;
+    if (p.focus && Object.keys(p.focus).some((f) => !ctx.content.byId.focus.has(f))) return 'Unknown focus axis';
+    const focus = free && p.focus ? normaliseFocus(p.focus) : evenFocus(ctx.content);
+    if (!focus) return 'Allocate some focus';
+    const n = s.list.filter((m) => m.area === p.area).length + s.queue.filter((j) => j.area === p.area && j.kind === 'pretrain').length + 1;
+    const name = p.name?.trim() || `${area.name} ${n}`; // [NEON] default model names
+    return newJob(ctx, { kind: 'pretrain', name, area: p.area, size, focus, days: p.days, yolo: p.yolo === true });
+  }
+  if (p.kind === 'rl') {
+    const method = t.rlMethods.find((x) => x.id === p.method);
+    if (!method || !isUnlocked(ctx.state, method.unlock)) return 'That method is not available';
+    if (!t.intensities.some((i) => i.id === p.intensity)) return 'Unknown intensity';
+    const m = s.list.find((x) => x.id === p.model && !x.retired);
+    if (!m) return 'Unknown model';
+    return newJob(ctx, { kind: 'rl', name: `${m.name} · ${method.name}`, area: m.area, size: m.size, model: m.id, method: method.id, intensity: p.intensity });
+  }
+  if (!isUnlocked(ctx.state, t.gates.distill)) return 'Distillation is not available';
+  const teacher = s.list.find((x) => x.id === p.teacher && !x.retired);
+  if (!teacher) return 'Unknown teacher model';
+  const size = ctx.content.byId.sizes.get(p.size);
+  if (!size || size.distillGap === undefined || !smallerThan(p.size, teacher.size)) return 'The student must be a smaller size';
+  return newJob(ctx, { kind: 'distill', name: p.name?.trim() || `${teacher.name} ${size.name}`, area: teacher.area, size: p.size, model: teacher.id });
 }
 
-const fail = (reason: string): CommandResult => ({ ok: false, reason });
-const oneOf = <T extends string>(list: readonly T[], x: string): x is T => (list as readonly string[]).includes(x);
+function queueRun(ctx: Ctx, p: QueueRun): CommandResult {
+  const t = ctx.content.tuning.models;
+  if (!t) return fail('No training rules');
+  const job = buildJob(ctx, t, p);
+  if (typeof job === 'string') return fail(job);
+  ctx.slice.queue.push(job);
+  if (job.kind === 'pretrain') {
+    ctx.slice.lastCfg = { name: '', area: job.area, size: job.size, focus: { ...job.focus }, days: job.days, yolo: job.yolo };
+    ctx.slice.hasLast = true;
+  }
+  ctx.markDirty();
+  return ok;
+}
 
-const RIVAL = { id: '', lab: '', name: '', capability: 0, price: 0 };
-const MODEL = {
-  id: '',
-  name: '',
-  area: 'text',
-  size: 'mini',
-  focus: {},
-  teacher: null,
-  base: { runC: 0, ceiling: 0, dataTokens: 0 },
-  post: [],
-  createdAt: 0,
-};
-const RL_RUN = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, at: 0 };
+/** Run autopilot (GDD §3.10): repeat the last run, or RL the newest base until enough headroom is closed. */
+function autopilot(ctx: Ctx, t: ModelsDef): void {
+  const s = ctx.slice;
+  if (s.queue.length > 0 || !isUnlocked(ctx.state, t.gates.autopilot)) return;
+  const method = t.rlMethods.findLast((m) => isUnlocked(ctx.state, m.unlock));
+  const base = s.list.findLast((m) => !m.retired && m.teacher === null && m.area === s.lastCfg.area);
+  if (s.autopilot.rlToClosed > 0 && method && base && benchCap(base) - base.base.cap < s.autopilot.rlToClosed * base.base.headroom * method.methodShare) {
+    const mid = t.intensities[Math.floor(t.intensities.length / 2)];
+    if (mid && queueRun(ctx, { kind: 'rl', model: base.id, method: method.id, intensity: mid.id }).ok) return;
+  }
+  if (s.autopilot.repeat && s.hasLast) queueRun(ctx, { kind: 'pretrain', ...s.lastCfg, name: '' });
+}
+
+function computeFlows(ctx: Ctx, t: ModelsDef): ModelsFlows {
+  const c = trainCompute(ctx, t);
+  const active = running(ctx.slice);
+  const bar: Record<string, number> = {};
+  for (const a of ctx.content.areas) bar[a.id] = barAt(ctx, a.id, ctx.state.time.day);
+  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar };
+}
+
+/** Rebuild stats only when a flow moves by more than 0.5 % (C-like values: 0.005). */
+function flowsChanged(a: ModelsFlows, b: ModelsFlows): boolean {
+  if (a.jobs !== b.jobs || a.yolo !== b.yolo) return true;
+  if (Math.abs(a.trainDemand - b.trainDemand) > 0.005 * Math.max(Math.abs(a.trainDemand), Math.abs(b.trainDemand))) return true;
+  return Object.keys(b.bar).some((k) => Math.abs((a.bar[k] ?? 0) - (b.bar[k] ?? 0)) > 0.005);
+}
+
+function portfolioMods(s: Readonly<ModelsState>, content: Content): Modifier[] {
+  const out: Modifier[] = [];
+  const live = s.list.filter((m) => !m.retired);
+  const best = s.list.filter((m) => m.teacher === null).reduce<(typeof s.list)[number] | undefined>((b, m) => (!b || m.base.runC > b.base.runC ? m : b), undefined);
+  out.push({ stat: 'lab.c', op: 'flat', value: labC(s.list), source: src(best ? `Best run: ${best.name}` : 'No runs yet') }); // [NEON]
+  out.push({ stat: 'models.count', op: 'flat', value: live.length, source: src('Models in the portfolio') }); // [NEON]
+  for (const a of content.areas) {
+    const inArea = live.filter((m) => m.area === a.id);
+    const bar = s.flows.bar[a.id] ?? 0;
+    if (bar > 0) out.push({ stat: `bar.${a.id}`, op: 'flat', value: bar, source: src('World standard') }); // [NEON]
+    if (inArea.length === 0) continue;
+    const top = inArea.reduce((b, m) => (benchCap(m) > benchCap(b) ? m : b));
+    const real = Math.max(...inArea.map(realCap));
+    out.push({ stat: `lab.bench.${a.id}`, op: 'flat', value: benchCap(top), source: src(top.name) });
+    out.push({ stat: `lab.bestReal.${a.id}`, op: 'flat', value: real, source: src('Best real capability') }); // [NEON]
+    if (bar > 0) {
+      out.push({ stat: `lab.benchGap.${a.id}`, op: 'flat', value: benchCap(top), source: src(top.name) });
+      out.push({ stat: `lab.benchGap.${a.id}`, op: 'flat', value: -bar, source: src('Minus the bar') }); // [NEON]
+    }
+  }
+  return out;
+}
 
 export const models = defineSystem({
   id: 'models',
@@ -60,51 +176,119 @@ export const models = defineSystem({
     'list.*.focus': { map: 0 },
     'list.*.post': { list: RL_RUN },
     ...Object.fromEntries(AREAS.map((a) => [`rivals.${a}`, { list: RIVAL }])),
+    queue: { list: JOB },
+    'queue.*.focus': { map: 0 },
+    'queue.*.pts': { list: 0 },
+    reports: { list: REPORT },
+    'reports.*.nums': { map: 0 },
+    'lastCfg.focus': { map: 0 },
+    'flows.bar': { map: 0 },
+  },
+
+  tick(ctx) {
+    const t = ctx.content.tuning.models;
+    if (!t) return;
+    consumeRequests(ctx);
+    advanceJobs(ctx, t);
+    autopilot(ctx, t);
+    const next = computeFlows(ctx, t);
+    if (flowsChanged(ctx.slice.flows, next)) ctx.markDirty();
+    ctx.slice.flows = next;
+  },
+
+  modifiers(_state, s, content) {
+    const f = s.flows ?? emptyFlows();
+    const all: Modifier[] = [
+      ...portfolioMods(s, content),
+      { stat: 'train.demand', op: 'flat', value: f.trainDemand, source: src(f.jobs > 1 ? `${f.jobs} jobs running` : 'Training job running') }, // [NEON]
+      { stat: 'train.jobs', op: 'flat', value: f.jobs, source: src('Jobs running') }, // [NEON]
+      { stat: 'train.yolo', op: 'flat', value: f.yolo, source: src('A YOLO run is going') }, // [NEON]
+      { stat: 'safety.need', op: 'flat', value: 0.02 * f.trainDemand, source: src('2 % of training work') }, // [NEON]
+    ];
+    return all.filter((m) => content.byId.stats.has(m.stat) && m.value !== 0);
   },
 
   commands: {
+    queueRun,
+
+    cancel(ctx: Ctx, p: { id: string }): CommandResult {
+      const i = ctx.slice.queue.findIndex((j) => j.id === p.id);
+      if (i < 0) return fail('No such job');
+      const [j] = ctx.slice.queue.splice(i, 1);
+      if (j && j.startDay >= 0) ctx.log(`Cancelled ${j.name}.`); // [NEON]
+      ctx.markDirty();
+      return ok;
+    },
+
+    /** Moves a job to a new place in the queue (running jobs keep running). */
+    reorder(ctx: Ctx, p: { id: string; to: number }): CommandResult {
+      const q = ctx.slice.queue;
+      const i = q.findIndex((j) => j.id === p.id);
+      if (i < 0 || !Number.isInteger(p.to)) return fail('No such job');
+      const [j] = q.splice(i, 1);
+      if (j) q.splice(Math.max(0, Math.min(q.length, p.to)), 0, j);
+      return ok;
+    },
+
+    repeatLast(ctx: Ctx, _p: Record<string, never>): CommandResult {
+      if (!ctx.slice.hasLast) return fail('No run to repeat yet');
+      return queueRun(ctx, { kind: 'pretrain', ...ctx.slice.lastCfg, name: '' });
+    },
+
+    setAutopilot(ctx: Ctx, p: { repeat?: boolean; rlToClosed?: number }): CommandResult {
+      const t = ctx.content.tuning.models;
+      if (!t || !isUnlocked(ctx.state, t.gates.autopilot)) return fail('Not unlocked yet');
+      if (p.rlToClosed !== undefined && !(p.rlToClosed >= 0 && p.rlToClosed <= 1)) return fail('Pick a share from 0 to 1');
+      if (p.repeat !== undefined) ctx.slice.autopilot.repeat = p.repeat;
+      if (p.rlToClosed !== undefined) ctx.slice.autopilot.rlToClosed = p.rlToClosed;
+      return ok;
+    },
+
+    rename(ctx: Ctx, p: { id: string; name: string }): CommandResult {
+      const m = ctx.slice.list.find((x) => x.id === p.id);
+      const name = (p.name ?? '').trim();
+      if (!m) return fail('Unknown model');
+      if (name.length === 0 || name.length > 40) return fail('Names are 1–40 characters');
+      m.name = name;
+      return ok;
+    },
+
+    retire(ctx: Ctx, p: { id: string }): CommandResult {
+      const m = ctx.slice.list.find((x) => x.id === p.id);
+      if (!m || m.retired) return fail('Unknown model');
+      m.retired = true;
+      ctx.markDirty();
+      return ok;
+    },
+
+    dismissReport(ctx: Ctx, _p: Record<string, never>): CommandResult {
+      ctx.slice.unread = '';
+      return ok;
+    },
+
     register(ctx: Ctx, p: RegisterModel): CommandResult {
       if (!oneOf(AREAS, p.area)) return fail(`Unknown area ${String(p.area)}`);
       if (!oneOf(SIZE_TIERS, p.size)) return fail(`Unknown size ${String(p.size)}`);
       if (Object.keys(p.focus).some((f) => !ctx.content.byId.focus.has(f))) return fail('Unknown focus axis');
       const focus = normaliseFocus(p.focus);
       if (!focus) return fail('Allocate some focus');
-
       const sizes = ctx.content.byId.sizes;
-      let runC = p.runC ?? 0;
-      let teacher: string | null = null;
+      const H = ctx.content.tuning.models ? Math.max(0, ctx.stat('ceiling.headroom') || 0.8) : 0.8;
+      const day = ctx.state.time.day;
       if (p.teacher !== undefined) {
         const t = ctx.slice.list.find((m) => m.id === p.teacher);
         if (!t) return fail('Unknown teacher model');
-        teacher = t.id;
-        runC = distilledRunC(capability(t, sizes));
+        const cap = distillBase(t, p.size, sizes) ?? realCap(t);
+        const head = H * (ctx.content.tuning.models?.distill.ceilingShare ?? 0.5);
+        addModel(ctx, { name: p.name, area: p.area, size: p.size, focus, teacher: t.id, base: { runC: t.base.runC + (cap - realCap(t)), ceiling: cap + head, dataTokens: 0, cap, headroom: head }, day });
+      } else {
+        const runC = p.runC ?? 0;
+        if (!Number.isFinite(runC) || runC < 0) return fail('Invalid run C');
+        const cap = baseCapability(runC, p.size, sizes);
+        addModel(ctx, { name: p.name, area: p.area, size: p.size, focus, teacher: null, base: { runC, ceiling: cap + H, dataTokens: p.dataTokens ?? 0, cap, headroom: H }, day });
       }
-      if (!Number.isFinite(runC) || runC < 0) return fail('Invalid run C');
-
-      ctx.slice.seq += 1;
-      ctx.slice.list.push({
-        id: `m${ctx.slice.seq}`,
-        name: p.name,
-        area: p.area,
-        size: p.size,
-        focus,
-        teacher,
-        base: { runC, ceiling: ceilingFor(runC, p.size, sizes), dataTokens: p.dataTokens ?? 0 },
-        post: [],
-        createdAt: ctx.state.time.simSec,
-      });
-      return { ok: true };
-    },
-
-    /** Appends one RL run to a model's post-training stack. */
-    postTrain(ctx: Ctx, p: PostTrain): CommandResult {
-      const m = ctx.slice.list.find((x) => x.id === p.modelId);
-      if (!m) return fail('Unknown model');
-      if (!oneOf(RL_METHODS, p.method)) return fail(`Unknown RL method ${String(p.method)}`);
-      if (!(p.compute > 0) || !Number.isFinite(p.compute)) return fail('RL needs compute');
-      const { gain, rewardHack } = rlOutcome(capability(m, ctx.content.byId.sizes), m.base.ceiling, m.base.runC, p.method, p.compute);
-      m.post.push({ method: p.method, compute: p.compute, environments: p.environments ?? 0, gain, rewardHack, at: ctx.state.time.simSec });
-      return { ok: true };
+      ctx.markDirty();
+      return ok;
     },
   },
 });

@@ -117,7 +117,45 @@ const infra: Build = (g) => {
   settle(g, 1);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra };
+/** Unlock rows S8 has not added yet (rlhf, distill, …): marked fired directly so their UI shows. */
+function open(g: Game, ...ids: string[]): void {
+  for (const id of ids) g.state.unlocks[id] ??= g.state.time.simSec;
+  g.markDirty();
+}
+
+/** A vision run past half way, with the forecast line on and a compute bump that beats it. */
+const training: Build = (g) => {
+  early(g);
+  g.dispatch('debug/unlock', { id: 'train_runs' });
+  g.state.flags['research.scaling_laws'] = true;
+  g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
+  settle(g, 8);
+  g.dispatch('debug/mod', { stat: 'compute.flops', value: 1.5e11 });
+  settle(g, 5);
+};
+
+/** A small portfolio: a finished run with its report, a text base with RL layers, a distilled student. */
+const portfolio: Build = (g) => {
+  early(g);
+  g.dispatch('debug/unlock', { id: 'train_runs' });
+  g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
+  settle(g, 25);
+  g.dispatch('debug/unlock', { id: 'models_tab' });
+  open(g, 'text_area', 'sizes_focus', 'rlhf', 'rlvr', 'distill');
+  g.dispatch('models/register', { name: 'Chatterbox 1', area: 'text', size: 'ultra', focus: { reasoning: 2, creative: 1 }, runC: 20 });
+  g.dispatch('debug/mod', { stat: 'compute.flops', value: 3e13 });
+  const id = g.state.models.list.at(-1)?.id ?? '';
+  for (const method of ['rlhf', 'rlhf', 'rlvr'] as const) {
+    g.dispatch('models/queueRun', { kind: 'rl', model: id, method, intensity: 'heavy' });
+    settle(g, 40);
+  }
+  g.dispatch('models/queueRun', { kind: 'distill', teacher: id, size: 'mini' });
+  settle(g, 30);
+  g.dispatch('models/queueRun', { kind: 'pretrain', area: 'text', days: 7, size: 'pro', focus: { coding: 3, reasoning: 1 } });
+  settle(g, 2);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

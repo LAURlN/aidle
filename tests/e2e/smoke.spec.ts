@@ -145,3 +145,26 @@ test('Infra: the rack hall shows idle racks, a card can be ordered and the Split
   await expect(handle).toHaveAttribute('aria-valuenow', String(before - 5));
   expect(errors).toEqual([]);
 });
+
+test('Training draws the live loss curve; queuing a run adds it to the queue', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'training');
+  await page.getByTestId('pause').click();
+  await expect(page.getByRole('img', { name: /^Vision 1: .* done, loss/ })).toBeVisible();
+  await expect(page.getByText('scaling-law forecast').first()).toBeVisible();
+  await page.getByTestId('queue-run').click();
+  await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Vision 2');
+  expect(errors).toEqual([]);
+});
+
+test('a model card opens its details with post-training and its reports', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'portfolio');
+  await page.getByTestId('pause').click();
+  await page.getByTestId('tab-lab_models').click();
+  await page.getByTestId('model-m2').click();
+  const detail = page.getByTestId('model-detail');
+  await expect(detail.getByRole('region', { name: 'Post-training' })).toBeVisible();
+  await expect(detail.getByRole('article').first()).toContainText('RL report');
+  expect(errors).toEqual([]);
+});

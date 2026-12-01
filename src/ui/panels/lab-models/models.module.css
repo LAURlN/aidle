@@ -1,0 +1,215 @@
+/* Lab › Models: cards with the base + RL stack under a dashed ceiling. Tokens only. */
+
+.list,
+.detail {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.card {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+  color: var(--ink);
+}
+
+button.card:hover {
+  border-color: var(--ink-3);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.tag {
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.kind {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+/* ── the stack ──────────────────────────────────────────── */
+
+.stack {
+  display: block;
+  width: 100%;
+  height: 22px;
+}
+
+.track {
+  fill: var(--hall);
+}
+
+.base {
+  fill: var(--ink-3);
+}
+
+.baseText {
+  fill: var(--on-ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.layer {
+  fill: var(--run);
+  stroke: var(--sheet);
+  stroke-width: 1;
+}
+
+.layer[data-alt] {
+  opacity: 0.75;
+}
+
+.hack {
+  fill: var(--heat);
+  opacity: 0.55;
+}
+
+.stackWrap {
+  position: relative;
+  display: block;
+}
+
+.ceiling {
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-end: 0;
+  width: 3px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: calc(-1 * var(--sp-1));
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.scale b {
+  color: var(--ink);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.chip {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.chip b {
+  color: var(--ink);
+}
+
+.chip[data-tone='good'] {
+  color: var(--ok);
+}
+
+.chip[data-tone='bad'] {
+  color: var(--heat);
+}
+
+/* ── legend ─────────────────────────────────────────────── */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.keyBase,
+.keyLayer,
+.keyHack {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.keyBase {
+  background: var(--ink-3);
+}
+
+.keyLayer {
+  background: var(--run);
+}
+
+.keyHack {
+  background: var(--heat);
+  opacity: 0.55;
+}
+
+.keyCeil {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  background: var(--ink);
+}
+
+/* ── detail actions ─────────────────────────────────────── */
+
+.box {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+}
+
+.box h4 {
+  font-size: var(--fs-sm);
+  font-weight: 750;
+}
+
+.box > button,
+.box > fieldset {
+  justify-self: start;
+}
+
+.box > button {
+  min-height: var(--tap);
+}
+
+.preview[data-tone='bad'] {
+  color: var(--heat);
+}
+
+.box .seg,
+.box [role='radiogroup'] {
+  flex-wrap: wrap;
+}
+
+.preview {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}

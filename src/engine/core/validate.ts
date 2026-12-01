@@ -5,7 +5,7 @@
  */
 import type { Content } from './content.ts';
 import { END_REQUEST } from './ending.ts';
-import { AREAS, HUBS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
+import { AREAS, HUBS, RL_METHODS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
 import { validateInfra } from './validate-infra.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
@@ -157,5 +157,16 @@ export function validateContent(c: Content): string[] {
   }
 
   errors.push(...validateInfra(c));
+  const tm = c.tuning.models;
+  if (tm) {
+    if (!has.resources.has(tm.freshData)) err('tuning.models', `unknown data resource "${tm.freshData}"`);
+    if (tm.lengths.length === 0 || tm.lengths.some((l) => !(l.days > 0))) err('tuning.models', 'run lengths must be > 0 days');
+    if (tm.intensities.length === 0 || tm.intensities.some((i) => !(i.share > 0))) err('tuning.models', 'RL intensities must be > 0');
+    if (!(tm.reusedWeight > 0) || !(tm.checkpoints >= 1)) err('tuning.models', 'reusedWeight and checkpoints must be positive');
+    for (const m of tm.rlMethods) if (!(RL_METHODS as readonly string[]).includes(m.id)) err('tuning.models', `unknown RL method "${m.id}"`);
+    for (const s of c.sizes) if (!(s.dataMult > 0)) err(`size ${s.id}`, 'dataMult must be > 0');
+    if (c.focus.length === 0) err('tuning.models', 'training needs at least one focus axis');
+  }
+
   return errors;
 }

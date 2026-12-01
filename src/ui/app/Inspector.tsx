@@ -11,6 +11,7 @@ import { buyNow } from '#ui/kit/BuyRow.tsx';
 import k from '#ui/kit/kit.module.css';
 import { Meter } from '#ui/kit/Meter.tsx';
 import { QtyToggle } from '#ui/kit/QtyToggle.tsx';
+import { ModelDetail } from '#ui/panels/lab-models/ModelDetail.tsx';
 import { StatBreakdown } from '#ui/kit/StatBreakdown.tsx';
 import css from './Inspector.module.css';
 import { qty, selection } from './ui-state.ts';
@@ -93,6 +94,7 @@ export function Inspector() {
   let body;
   if (!sel) body = <NextGoal />;
   else if (sel.kind === 'buyable') body = <BuyableDetail id={sel.id} />;
+  else if (sel.kind === 'model') body = <ModelDetail id={sel.id} />;
   else if (sel.kind === 'action') {
     const def = g.content.byId.actions.get(sel.id);
     body = (

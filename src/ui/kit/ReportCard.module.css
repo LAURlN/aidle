@@ -1,0 +1,93 @@
+/* Report card: headline, causes with numbers, verdict. Tokens only. */
+
+.report {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.head h3 {
+  font-size: var(--fs-md);
+  font-weight: 750;
+  font-stretch: var(--stretch-wide);
+}
+
+.kicker {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.headline b {
+  font-size: var(--fs-xl);
+  color: var(--run);
+}
+
+.hLabel {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.rows > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) 1fr;
+  gap: var(--sp-3);
+  align-items: baseline;
+  padding: var(--sp-1) 0;
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+}
+
+.rows dt {
+  color: var(--ink-2);
+}
+
+.rows dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.note {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+[data-tone='good'] {
+  color: var(--ok);
+}
+
+[data-tone='bad'] {
+  color: var(--heat);
+}
+
+.verdict {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r);
+  background: var(--hall);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+@container pane (max-width: 420px) {
+  .rows > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
