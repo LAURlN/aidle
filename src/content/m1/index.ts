@@ -8,7 +8,7 @@ import { dataCurves, dataPanels, dataResources, dataSources, dataStats, dataTuni
 import { cash, crisisEvent, endings, financeCurves, financePanels, financeStats, financeTuning } from './finance.ts';
 import { computeTuning, facilities, fleetTuning, hardware, hardwareCurves, hardwarePanels, hardwareStats, split } from './hardware.ts';
 import { areas, focus, modelPanels, modelStats, modelsTuning, sizes } from './models.ts';
-import { insight, researchActions, researchNodes, researchPanels, researchStats, researchTuning } from './research.ts';
+import { insight, researchActions, researchExperiments, researchNodes, researchPanels, researchStats, researchTuning } from './research.ts';
 import { staffCurves, staffPanels, staffRoles, staffStats, staffTuning } from './staff.ts';
 import { benchmarks } from './benchmarks.ts';
 import { rivalPanels, rivals, rivalStats, rivalsTuning } from './rivals.ts';
@@ -44,6 +44,7 @@ export const pack: ContentPack = {
   focus,
   dataSources,
   research: researchNodes,
+  experiments: researchExperiments,
   staff: staffRoles,
   rivals,
   benchmarks,

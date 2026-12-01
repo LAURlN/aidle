@@ -169,3 +169,99 @@ describe('engineer access (§2.8)', () => {
     expect(g.explain('serve.demand').lines.map((l) => l.source.label)).toContain('Engineers using the model');
   });
 });
+
+describe('picked experiments (§2.8, §3.5)', () => {
+  it('offers starter cards, runs one on the GPU, scales payout by experiment.yield, and logs on completion', () => {
+    const g = lab();
+    expect(g.state.research.offered).toEqual(['lr_sweep', 'dropout_trial', 'crop_augment']);
+    expect(g.dispatch('research/startExperiment', { id: 'lr_sweep' })).toEqual({ ok: true });
+    // Starting another while one runs is refused; unknown or non-offered ids are refused.
+    expect(g.dispatch('research/startExperiment', { id: 'dropout_trial' }).ok).toBe(false);
+    // Passive spare-compute insight pauses so the two don't double-count.
+    expect(g.stat('insight.rate')).toBe(0);
+    // Boost experiment.yield with a modifier (×1.5): 8 × 1.5 = 12 ✦.
+    g.state.mods.push({ stat: 'experiment.yield', op: 'mul', value: 1.5, source: { kind: 'debug', id: 'test' }, expiresAt: null });
+    g.markDirty();
+    g.advance(secs(5));
+    expect(g.state.research.active.id).toBe('');
+    expect(g.state.research.completed).toBe(1);
+    expect(g.state.resources['insight']).toBeCloseTo(12, 3);
+    expect(g.state.lifetime['insight']).toBeCloseTo(12, 3);
+    expect(g.state.log.at(-1)?.text).toContain('+12 ✦');
+    // Passive insight resumes once the experiment finishes.
+    expect(g.stat('insight.rate')).toBeGreaterThan(0);
+  });
+
+  it('pauses while a training run uses the GPU, then resumes when it finishes', () => {
+    const g = lab({ unlock: ['train_runs'] });
+    expect(g.dispatch('research/startExperiment', { id: 'lr_sweep' })).toEqual({ ok: true });
+    g.advance(secs(2));
+    const mid = g.state.research.active.progress;
+    expect(mid).toBeCloseTo(2, 2);
+    // Queue a 7-day vision training run: takes all compute in Era 1, so the experiment pauses.
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 })).toEqual({ ok: true });
+    g.step(1e-6); // models starts the queued job
+    const paused = g.state.research.active.progress;
+    g.advance(secs(4));
+    expect(g.state.research.active.progress).toBeCloseTo(paused, 6);
+    expect(g.state.research.active.id).toBe('lr_sweep');
+    // Once the training run finishes (3 more days) + 3 more days for the remaining experiment, it completes.
+    g.advance(secs(6.5));
+    expect(g.state.research.active.id).toBe('');
+    expect(g.state.research.completed).toBe(1);
+    expect(g.state.resources['insight']).toBeGreaterThanOrEqual(8);
+  });
+
+  it('cancels cleanly and restores passive spare-compute insight', () => {
+    const g = lab();
+    expect(g.dispatch('research/cancelExperiment', {}).ok).toBe(false);
+    expect(g.dispatch('research/startExperiment', { id: 'weight_decay' }).ok).toBe(false); // not offered yet
+    expect(g.dispatch('research/startExperiment', { id: 'dropout_trial' })).toEqual({ ok: true });
+    expect(g.stat('insight.rate')).toBe(0);
+    expect(g.dispatch('research/cancelExperiment', {})).toEqual({ ok: true });
+    expect(g.state.research.active.id).toBe('');
+    expect(g.stat('insight.rate')).toBeGreaterThan(0);
+  });
+
+  it('refreshes the offer deterministically by RNG and conditions, and retires at the Split', () => {
+    const run = (seed: number): string[] => {
+      const g = Game.create(content, { seed, nowMs: 0, checks: true });
+      g.dispatch('models/register', { name: 'V1', area: 'vision', size: 'pro', focus: { speed: 1 }, runC: 17.5 });
+      g.state.unlocks['research_hub'] = 0;
+      g.step(1e-6);
+      g.dispatch('research/startExperiment', { id: 'lr_sweep' });
+      g.advance(secs(5.1));
+      return g.state.research.offered;
+    };
+    const first = run(42);
+    expect(first).toEqual(run(42));
+    expect(first).toHaveLength(3);
+    expect(new Set(first).size).toBe(3);
+    expect(first).not.toContain('lr_sweep');
+
+    // Retirement at the Split: clears any running experiment and refuses new ones.
+    const g = lab();
+    expect(g.dispatch('research/startExperiment', { id: 'lr_sweep' })).toEqual({ ok: true });
+    g.state.unlocks['split'] = 0;
+    g.step(1);
+    expect(g.state.research.active.id).toBe('');
+    expect(g.dispatch('research/startExperiment', { id: 'lr_sweep' }).ok).toBe(false);
+  });
+
+  it('experiment completion and passive handover are dt-invariant', () => {
+    const make = (): Game => {
+      const g = lab();
+      g.dispatch('research/startExperiment', { id: 'lr_sweep' });
+      return g;
+    };
+    const big = make();
+    big.advance(secs(8)); // 5 days experiment + 3 days passive
+    const fine = make();
+    const total = secs(8);
+    for (let t = 0; t < total; t += 0.05) fine.step(Math.min(0.05, total - t));
+    expect(big.state.research.completed).toBe(1);
+    expect(fine.state.research.completed).toBe(1);
+    expect(big.state.research.offered).toEqual(fine.state.research.offered);
+    expect(big.state.resources['insight']!).toBeCloseTo(fine.state.resources['insight']!, 1);
+  });
+});

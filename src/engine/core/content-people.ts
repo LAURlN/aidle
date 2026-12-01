@@ -4,7 +4,26 @@
  * morale and attrition tuning. Re-exported through `content-m1.ts` and
  * `content.ts`, which content packs import.
  */
-import type { Id, ModSpec } from './types.ts';
+import type { Cond, Id, ModSpec } from './types.ts';
+
+/**
+ * A picked Era 1 research experiment (GDD §2.8, §3.5). Runs on the lab's GPU
+ * when no training job is running; grants `insight × experiment.yield` on completion.
+ */
+export interface ExperimentDef {
+  id: Id;
+  name: string;
+  /** Duration in in-game days of GPU time. */
+  days: number;
+  /** Base insight (✦) granted on completion, scaled by `experiment.yield`. */
+  insight: number;
+  /** Condition for this card to enter the offer pool. Omit for open from the start. */
+  when?: Cond;
+  /** One-line description shown on the card and in the inspector. [NEON] */
+  summary?: string;
+  /** One-line log entry written on completion. [NEON] */
+  result?: string;
+}
 
 /**
  * A research node, shown to the player as a paper (GDD §5.4). Buying it costs

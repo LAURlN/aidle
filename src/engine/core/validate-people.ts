@@ -3,22 +3,34 @@
  * staff tuning). Called from `validateContent`.
  */
 import type { Content } from './content.ts';
+import type { Cond } from './types.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
 
-export function validatePeople(c: Content): string[] {
+export function validatePeople(c: Content, cond: (where: string, x: Cond) => void): string[] {
   const errors: string[] = [];
   const err = (where: string, msg: string): void => {
     errors.push(`${where}: ${msg}`);
   };
 
-  for (const [kind, list] of [['research', c.research], ['staff', c.staff]] as const) {
+  for (const [kind, list] of [
+    ['research', c.research],
+    ['experiments', c.experiments],
+    ['staff', c.staff],
+  ] as const) {
     const seen = new Set<string>();
     for (const item of list) {
       if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
       seen.add(item.id);
       if (!ID_RE.test(item.id)) err(kind, `id "${item.id}" is not snake_case`);
     }
+  }
+
+  for (const e of c.experiments) {
+    const where = `experiment ${e.id}`;
+    if (!(e.days > 0) || !Number.isFinite(e.days)) err(where, 'days must be > 0');
+    if (!(e.insight > 0) || !Number.isFinite(e.insight)) err(where, 'insight must be > 0');
+    if (e.when) cond(where, e.when);
   }
 
   for (const n of c.research) {

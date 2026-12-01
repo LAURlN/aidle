@@ -22,6 +22,9 @@ export const READS = {
   mult: 'research.mult',
   alloc: 'split.alloc.research',
   used: 'split.used.research',
+  flops: 'compute.flops',
+  trainJobs: 'train.jobs',
+  expYield: 'experiment.yield',
   demand: 'research.demand',
   bestText: 'lab.bestReal.text',
   labC: 'lab.c',
@@ -127,7 +130,14 @@ export interface ResearchFlows {
 
 export const emptyResearchFlows = (): ResearchFlows => ({ year: 0, field: 0, heads: 0, team: 1, u: 1, morale: 0, mult: 1, insight: 0, experiments: 0, access: 0, speedup: 1, internal: 0, leak: 0 });
 
-export function computeFlows(state: Readonly<CoreState>, content: Content, rules: ResearchDef, access: number, stat: StatFn): ResearchFlows {
+export function computeFlows(
+  state: Readonly<CoreState>,
+  content: Content,
+  rules: ResearchDef,
+  access: number,
+  experimentActive: boolean,
+  stat: StatFn,
+): ResearchFlows {
   const year = yearOf(state, content);
   const heads = Math.max(0, safeStat(stat, READS.researchers));
   const live = splitLive(state, content);
@@ -147,7 +157,8 @@ export function computeFlows(state: Readonly<CoreState>, content: Content, rules
     morale,
     mult,
     insight: teamInsight(rules, year, heads, u, morale, mult),
-    experiments: live ? 0 : experimentInsight(rules, safeStat(stat, READS.alloc)),
+    // Passive spare-compute insight pauses while a picked experiment uses the GPU, and retires at the Split.
+    experiments: live || experimentActive ? 0 : experimentInsight(rules, safeStat(stat, READS.alloc)),
     access: a,
     speedup: accessSpeedup(rules, a, safeStat(stat, READS.bestText)),
     internal: internalServe(rules, a, safeStat(stat, READS.staff), fpt),

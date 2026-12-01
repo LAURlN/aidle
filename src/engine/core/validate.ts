@@ -180,7 +180,7 @@ export function validateContent(c: Content): string[] {
   }
 
   errors.push(...validateData(c, cond));
-  errors.push(...validatePeople(c));
+  errors.push(...validatePeople(c, cond));
   errors.push(...validateWorld(c, cond));
   return errors;
 }

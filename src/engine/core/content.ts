@@ -7,7 +7,7 @@ import type { UnitKind } from '#shared/format/index.ts';
 import type { CalendarDef } from './calendar.ts';
 import type { AreaId, Cond, CostSpec, Effect, HubId, Id, ModSpec, SizeTier, SplitSlice, StaffRole } from './types.ts';
 
-import type { BenchmarkDef, BoardSeatDef, CurveDef, DataSourceDef, EndingDef, FacilityDef, HardwareDef, LaunchOptionDef, NotebookDef, RemarkDef, ResearchNodeDef, RivalDef, SegmentDef, Tuning, WorldStandardDef } from './content-m1.ts';
+import type { BenchmarkDef, BoardSeatDef, CurveDef, DataSourceDef, EndingDef, ExperimentDef, FacilityDef, HardwareDef, LaunchOptionDef, NotebookDef, RemarkDef, ResearchNodeDef, RivalDef, SegmentDef, Tuning, WorldStandardDef } from './content-m1.ts';
 
 export type { CalendarDef, CalendarSegment } from './calendar.ts';
 export type * from './content-m1.ts';
@@ -221,6 +221,7 @@ export interface ContentPack {
   hardware?: HardwareDef[];
   facilities?: FacilityDef[];
   research?: ResearchNodeDef[];
+  experiments?: ExperimentDef[];
   segments?: SegmentDef[];
   benchmarks?: BenchmarkDef[];
   rivals?: RivalDef[];
@@ -271,7 +272,7 @@ export type Content = { [K in ListKey]: Item<K>[] } & {
 
 const LIST_KEYS: ListKey[] = [
   ...['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split'] as const,
-  ...['curves', 'endings', 'hardware', 'facilities', 'research', 'segments', 'benchmarks', 'rivals', 'dataSources', 'boardSeats', 'remarks', 'notebook', 'launchOptions', 'worldStandard'] as const,
+  ...['curves', 'endings', 'hardware', 'facilities', 'research', 'experiments', 'segments', 'benchmarks', 'rivals', 'dataSources', 'boardSeats', 'remarks', 'notebook', 'launchOptions', 'worldStandard'] as const,
 ];
 
 export function mergePacks(packs: readonly ContentPack[], pacing: PacingDef): Content {

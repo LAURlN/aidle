@@ -4,11 +4,84 @@
  *
  * [NEON] every name, note, label and text in this file is a placeholder.
  */
-import type { ActionDef, PanelDef, ResearchDef, ResearchNodeDef, ResourceDef, StatDef } from '#engine/core/content.ts';
+import type { ActionDef, ExperimentDef, PanelDef, ResearchDef, ResearchNodeDef, ResourceDef, StatDef } from '#engine/core/content.ts';
 import type { ModSpec } from '#engine/core/types.ts';
 
 /** Insight (✦): what the lab has learned. Researchers and experiments make it; papers cost it. */
 export const insight: ResourceDef = { id: 'insight', name: 'Insight', unit: 'count', rateStat: 'insight.rate', hud: 1 };
+
+/** Picked Era 1 experiments (GDD §2.8, §3.5, §4.1): one runs at a time on the lab's GPU; retires at the Split. [NEON] */
+export const researchExperiments: ExperimentDef[] = [
+  {
+    id: 'lr_sweep',
+    name: 'Learning-rate sweep',
+    days: 5,
+    insight: 8,
+    summary: 'Grid-search step sizes on the validation split.',
+    result: 'Learning-rate sweep converged at 1e-3 without exploding.',
+  },
+  {
+    id: 'dropout_trial',
+    name: 'Dropout trial',
+    days: 6,
+    insight: 10,
+    summary: 'Drop random units during forward passes to cut overfitting.',
+    result: 'Dropout trial cut validation error by two points.',
+  },
+  {
+    id: 'crop_augment',
+    name: 'Random-crop augmentation',
+    days: 7,
+    insight: 12,
+    summary: 'Flip and crop training images on the CPU between batches.',
+    result: 'Random-crop augmentation stretched the dataset without new labels.',
+  },
+  {
+    id: 'weight_decay',
+    name: 'Weight-decay sweep',
+    days: 8,
+    insight: 16,
+    when: { stat: 'models.count', gte: 1 },
+    summary: 'Test L2 regularisation across layers of the latest model.',
+    result: 'Weight-decay sweep tamed late-epoch validation drift.',
+  },
+  {
+    id: 'bigger_batch',
+    name: 'Bigger-batch test',
+    days: 10,
+    insight: 22,
+    when: { stat: 'compute.accelerators', gte: 2 },
+    summary: 'Split minibatches across multiple GPUs and measure scaling.',
+    result: 'Bigger-batch test exposed PCIe sync overhead between cards.',
+  },
+  {
+    id: 'momentum_schedule',
+    name: 'Momentum schedule',
+    days: 12,
+    insight: 28,
+    when: { unlocked: 'research_hub' },
+    summary: 'Decay learning rate in steps with Nesterov momentum.',
+    result: 'Momentum schedule shaved a third off time to plateau.',
+  },
+  {
+    id: 'batch_norm_trial',
+    name: 'Batch-norm trial',
+    days: 14,
+    insight: 36,
+    when: { stat: 'compute.accelerators', gte: 4 },
+    summary: 'Normalise layer activations per minibatch for deeper nets.',
+    result: 'Batch-norm trial stabilised a twelve-layer stack on the first try.',
+  },
+  {
+    id: 'skip_connect_probe',
+    name: 'Skip-connection probe',
+    days: 18,
+    insight: 50,
+    when: { stat: 'time.year', gte: 2014 },
+    summary: 'Add identity shortcuts so gradients survive past twenty layers.',
+    result: 'Skip-connection probe kept gradients alive back to layer one.',
+  },
+];
 
 /** The opening verb (GDD §4.1, §2.8): tap Run Experiment for `experiment.yield` ✦. It lives on the Training tab. */
 export const researchActions: ActionDef[] = [{ id: 'run_experiment', name: 'Run Experiment', panel: 'lab_training', grants: [{ res: 'insight', amountStat: 'experiment.yield' }] }];
@@ -87,7 +160,7 @@ const mult = (id: string, name: string, description: string): StatDef => ({ id, 
 
 export const researchStats: StatDef[] = [
   { id: 'insight.rate', name: 'Insight per year', base: 0, unit: 'count', min: 0 },
-  { id: 'experiment.yield', name: 'Insight per experiment', base: 1, unit: 'count', min: 0 },
+  { id: 'experiment.yield', name: 'Experiment yield', base: 1, unit: 'mult', min: 0, description: 'Multiplies the insight gained from picked experiments.' },
   { id: 'insight.team', name: 'Insight from researchers', base: 0, unit: 'count', min: 0, description: 'Field maturity × researchers^0.85 × team, slice, morale and research multipliers.' },
   { id: 'research.papers', name: 'Papers read', base: 0, unit: 'count', min: 0 },
   mult('research.mult', 'Research speed', 'Multiplies what researchers find. Papers and engineer access raise it.'),
