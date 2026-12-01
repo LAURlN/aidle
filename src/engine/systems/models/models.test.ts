@@ -47,6 +47,17 @@ describe('portfolio', () => {
     expect(g.dispatch('models/register', { ...p, teacher: 'm99' }).ok).toBe(false);
   });
 
+  it("a pre-training run takes the player's name, or the area and number when left empty", () => {
+    const g = lab();
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7, name: '  Eyeball  ' }).ok).toBe(true);
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7, name: '   ' }).ok).toBe(true);
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7, name: 'x'.repeat(41) }).ok).toBe(false);
+    drain(g);
+    const vision = content.byId.areas.get('vision')!.name;
+    expect(g.state.models.list.map((m) => m.name)).toEqual(['Eyeball', `${vision} 2`]);
+    expect(g.dispatch('models/rename', { id: g.state.models.list[0]!.id, name: 'y'.repeat(41) }).ok).toBe(false);
+  });
+
   it('renames and retires; retired models leave the published stats', () => {
     const g = lab();
     const m = base(g);

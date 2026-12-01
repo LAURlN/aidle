@@ -8,6 +8,7 @@ import type { RlMethod } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { distillBase, rlOutcome, SEC_PER_DAY, smallerThan } from '#engine/systems/models/formula.ts';
+import { MAX_MODEL_NAME } from '#engine/systems/models/index.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -121,12 +122,35 @@ function DistillBox({ id }: { id: string }) {
   );
 }
 
+/** Rename the model. The field starts empty, with the current name as its placeholder. */
+function RenameBox({ id }: { id: string }) {
+  const current = useView((g) => g.state.models.list.find((x) => x.id === id)?.name ?? '', [id]).value;
+  const [draft, setDraft] = useState('');
+  const next = draft.trim();
+  const save = (e: Event): void => {
+    e.preventDefault();
+    if (next && next !== current && command('models/rename', { id, name: next }).ok) setDraft('');
+  };
+  return (
+    <form class={`${css['box']} ${css['rename']}`} aria-label="Rename" onSubmit={save}>
+      <label class={css['renameField']}>
+        <span>Name</span>
+        <input class={k['input']} value={draft} maxLength={MAX_MODEL_NAME} placeholder={current} autocomplete="off" spellcheck={false} onInput={(e) => setDraft(e.currentTarget.value)} data-testid="model-rename" />
+      </label>
+      <button type="submit" class={k['btn']} disabled={!next || next === current}>
+        Rename
+      </button>
+    </form>
+  );
+}
+
 export function ModelDetail({ id }: { id: string }) {
   const retired = useView((g) => g.state.models.list.find((x) => x.id === id)?.retired ?? true, [id]).value;
   const reports = useView((g) => g.state.models.reports.filter((r) => r.model === id).map((r) => r.id).toReversed(), [id], shallowEq).value;
   return (
     <div class={css['detail']} data-testid="model-detail">
       <ModelCard id={id} interactive={false} />
+      <RenameBox id={id} />
       {!retired && <RlBox id={id} />}
       {!retired && <DistillBox id={id} />}
       {reports.map((r) => (

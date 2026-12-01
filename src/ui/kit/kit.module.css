@@ -46,6 +46,23 @@
   font-size: var(--fs-sm);
 }
 
+/* A one-line text field. 16px stops iOS from zooming on focus. */
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+}
+
 .seg {
   display: inline-flex;
   min-inline-size: 0;

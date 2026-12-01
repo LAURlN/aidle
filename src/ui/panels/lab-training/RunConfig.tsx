@@ -9,7 +9,7 @@ import type { AreaId, SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
-import { openAreas, openLengths, type QueueRun } from '#engine/systems/models/index.ts';
+import { defaultModelName, MAX_MODEL_NAME, nextModelNumber, openAreas, openLengths, type QueueRun } from '#engine/systems/models/index.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -92,16 +92,18 @@ export function RunConfig() {
   const areas = rest.slice(0, bar);
   const lengths = rest.slice(bar + 1).map(Number);
   const [cfg, setCfg] = useState<Cfg>(() => ({ area: 'vision', size: 'pro', focus: Object.fromEntries(g0.content.focus.map((f) => [f.id, 1])), days: 7, yolo: false }));
+  const [name, setName] = useState('');
   const area = areas.includes(cfg.area) ? cfg.area : (areas[0] ?? 'vision');
   const days = lengths.includes(cfg.days) ? cfg.days : (lengths[0] ?? 7);
   const live: Cfg = { ...cfg, area, days, size: free ? cfg.size : 'pro' };
   const [fc, cap, data, short, eta, barText, rate] = useView((g) => preview(g, live), [JSON.stringify(live)], shallowEq).value;
+  const fallback = useView((g) => defaultModelName(g.content.byId.areas.get(area)?.name ?? area, nextModelNumber(g.state.models, area)), [area]).value;
   if (!t) return null;
   const set = (patch: Partial<Cfg>): void => setCfg({ ...live, ...patch });
   const full = Number(queued) >= Number(max);
   const queue = (): void => {
-    const p: QueueRun = { kind: 'pretrain', area: live.area as AreaId, days: live.days, yolo: live.yolo, ...(free ? { size: live.size as SizeTier, focus: live.focus } : {}) };
-    command('models/queueRun', p);
+    const p: QueueRun = { kind: 'pretrain', area: live.area as AreaId, days: live.days, yolo: live.yolo, ...(name.trim() ? { name: name.trim() } : {}), ...(free ? { size: live.size as SizeTier, focus: live.focus } : {}) };
+    if (command('models/queueRun', p).ok) setName('');
   };
 
   return (
@@ -113,6 +115,19 @@ export function RunConfig() {
         </span>
       </div>
       <div class={css['configBody']}>
+        <label class={css['field']}>
+          <span class={css['fieldLabel']}>Name</span>
+          <input
+            class={`${k['input']} ${css['nameInput']}`}
+            value={name}
+            maxLength={MAX_MODEL_NAME}
+            placeholder={fallback}
+            autocomplete="off"
+            spellcheck={false}
+            onInput={(e) => setName(e.currentTarget.value)}
+            data-testid="run-name"
+          />
+        </label>
         {areas.length > 1 && <Seg label="Area" options={areas.map((a) => ({ id: a, name: g0.content.byId.areas.get(a)?.name ?? a }))} value={area} onPick={(a) => set({ area: a })} />}
         {free && <Seg label="Size" options={g0.content.sizes.map((s) => ({ id: s.id as string, name: s.name }))} value={live.size} onPick={(s) => set({ size: s })} />}
         <Seg label="Length" options={lengths.map((d) => ({ id: d, name: `${d} d` }))} value={days} onPick={(d) => set({ days: d })} />

@@ -186,6 +186,20 @@ button.card:hover {
   background: var(--sheet);
 }
 
+.rename {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+
+.renameField {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
 .box h4 {
   font-size: var(--fs-sm);
   font-weight: 750;

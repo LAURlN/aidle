@@ -163,6 +163,11 @@ test('Training draws the live loss curve; queuing a run adds it to the queue', a
   await expect(page.getByText('scaling-law forecast').first()).toBeVisible();
   await page.getByTestId('queue-run').click();
   await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Vision 2');
+  // The player names the next run; the field clears once it is queued.
+  await page.getByTestId('run-name').fill('Retina');
+  await page.getByTestId('queue-run').click();
+  await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Retina');
+  await expect(page.getByTestId('run-name')).toHaveValue('');
   expect(errors).toEqual([]);
 });
 
@@ -175,6 +180,9 @@ test('a model card opens its details with post-training and its reports', async 
   const detail = page.getByTestId('model-detail');
   await expect(detail.getByRole('region', { name: 'Post-training' })).toBeVisible();
   await expect(detail.getByRole('article').first()).toContainText('RL report');
+  await detail.getByTestId('model-rename').fill('Hawkeye');
+  await detail.getByRole('button', { name: 'Rename' }).click();
+  await expect(page.getByTestId('model-m2')).toContainText('Hawkeye');
   expect(errors).toEqual([]);
 });
 

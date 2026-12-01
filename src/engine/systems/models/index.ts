@@ -47,6 +47,17 @@ export type QueueRun =
   | { kind: 'distill'; teacher: string; size: SizeTier; name?: string }
   | { kind: 'synth'; teacher: string; tokens: number };
 
+/** Longest model name the player can give (queueRun and rename). */
+export const MAX_MODEL_NAME = 40;
+
+/** The name a pre-training run gets when the player leaves the field empty: area plus its nth model. [NEON] */
+export const defaultModelName = (areaName: string, n: number): string => `${areaName} ${n}`;
+
+/** The number in the default name of the next pre-training run in `area` (its models plus queued pre-training jobs, plus one). */
+export function nextModelNumber(s: { list: readonly { area: string }[]; queue: readonly { area: string; kind: string }[] }, area: string): number {
+  return s.list.filter((m) => m.area === area).length + s.queue.filter((j) => j.area === area && j.kind === 'pretrain').length + 1;
+}
+
 /** Dev and test path: put a model straight into the portfolio. */
 export interface RegisterModel {
   name: string;
@@ -107,8 +118,9 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     if (p.focus && Object.keys(p.focus).some((f) => !ctx.content.byId.focus.has(f))) return 'Unknown focus axis';
     const focus = free && p.focus ? normaliseFocus(p.focus) : evenFocus(ctx.content);
     if (!focus) return 'Allocate some focus';
-    const n = s.list.filter((m) => m.area === p.area).length + s.queue.filter((j) => j.area === p.area && j.kind === 'pretrain').length + 1;
-    const name = p.name?.trim() || `${area.name} ${n}`; // [NEON] default model names
+    const n = nextModelNumber(s, p.area);
+    if ((p.name?.trim().length ?? 0) > MAX_MODEL_NAME) return `Names are 1–${MAX_MODEL_NAME} characters`;
+    const name = p.name?.trim() || defaultModelName(area.name, n);
     return newJob(ctx, { kind: 'pretrain', name, area: p.area, size, focus, days: p.days, yolo: p.yolo === true });
   }
   if (p.kind === 'rl') {
@@ -125,6 +137,7 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
   if (!teacher) return 'Unknown teacher model';
   const size = ctx.content.byId.sizes.get(p.size);
   if (!size || size.distillGap === undefined || !smallerThan(p.size, teacher.size)) return 'The student must be a smaller size';
+  if ((p.name?.trim().length ?? 0) > MAX_MODEL_NAME) return `Names are 1–${MAX_MODEL_NAME} characters`;
   return newJob(ctx, { kind: 'distill', name: p.name?.trim() || `${teacher.name} ${size.name}`, area: teacher.area, size: p.size, model: teacher.id });
 }
 
@@ -327,7 +340,7 @@ export const models = defineSystem({
       const m = ctx.slice.list.find((x) => x.id === p.id);
       const name = (p.name ?? '').trim();
       if (!m) return fail('Unknown model');
-      if (name.length === 0 || name.length > 40) return fail('Names are 1–40 characters');
+      if (name.length === 0 || name.length > MAX_MODEL_NAME) return fail(`Names are 1–${MAX_MODEL_NAME} characters`);
       m.name = name;
       return ok;
     },

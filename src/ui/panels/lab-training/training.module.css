@@ -192,6 +192,11 @@
   color: var(--ink-2);
 }
 
+.nameInput {
+  flex: 1 1 12rem;
+  width: auto;
+}
+
 .field [role='radiogroup'] {
   flex-wrap: wrap;
 }
