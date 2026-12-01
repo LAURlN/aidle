@@ -1,6 +1,6 @@
 ---
 name: add-content
-description: Recipe for adding AIdle game content as data (resources, stats, buyables, tap actions, unlock-schedule rows, panels, decision events, feed posts, ticker lines, pacing targets) without engine changes. Use when adding or tuning items, events or text.
+description: Recipe for adding AIdle game content as data (resources, stats, buyables, experiments, unlock-schedule rows, panels, decision events, feed posts, ticker lines, pacing targets) without engine changes. Use when adding or tuning items, events or text.
 ---
 
 # Add content
@@ -27,7 +27,7 @@ Content is typed data in `src/content/<pack>/` (a `ContentPack`, see `src/engine
 | Curve | `id, interp: 'linear' \| 'log' \| 'step', points: [x, value][]` | any "value by year" table (D20); read with `curveAt` |
 | Stat | `id, name, base, unit, min?, max?, description?` | dotted ids (`insight.rate`); modifiers stack flat → inc → mul → pow |
 | Buyable | `id, name, flavor?, panel, cost: [{ res, base, growth }], maxLevel?, mods, unlock?` | growth ≥ 1 (geometric); `mods` scale per level; `maxLevel: 1` makes a one-off upgrade |
-| Action | `id, name, panel, grants: [{ res, amountStat }]` | a tap verb; the yield is a stat, so it can be modded and explained |
+| Experiment | `id, name, days, insight, when?, summary?, result?` | picked Era 1 experiment card (D21); runs on the GPU and pays `insight × experiment.yield` ✦ |
 | Unlock row | `id, order, name, when, target, blurb?` | `target` is `{ hub }`, `{ panel }` or `{ system }`; rows fire strictly in `order`, one at a time; the next row is teased with progress |
 | Panel | `id, hub, order, title, unlock?` | the component lives in `src/ui/panels/<folder>/index.tsx` |
 | Event | `id, title, text, trigger: { when, ratePerHour, once? }, cooldownSec?, important?, urgent?, choices, defaultChoice, timeoutSec` | decisions are conditional and probabilistic, never scheduled; the default choice has no cost; `urgent` skips spacing and never auto-resolves; choices act on other systems through request flags (D18) |

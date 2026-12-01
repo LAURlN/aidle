@@ -69,7 +69,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ ...devices['Pixel 7'] }); // or { viewport: { width: 1440, height: 900 } }
 page.on('pageerror', (e) => console.error('pageerror', e.message));
 await page.goto('http://localhost:4173/aidle/?debug=1&fixture=fresh&theme=dark');
-for (let i = 0; i < 20; i++) await page.getByTestId('action-run_experiment').click();
+await page.getByTestId('experiment-start-lr_sweep').click();
 await page.getByTestId('row-grad_student').getByRole('button', { name: /^Buy/ }).click();
 await page.getByTestId('stat-insight.rate').getByRole('button').click(); // opens the "why" tooltip
 await page.screenshot({ path: 'shots/after-buying.png' });

@@ -54,7 +54,7 @@ Each command is `(ctx: Ctx, payload) => CommandResult`; annotate `ctx` explicitl
 
 - Add the panel to content: `panels: [{ id: 'infra_energy', hub: 'infra', order: 20, title: 'Energy', unlock: 'energy_online' }]`.
 - Create `src/ui/panels/<folder>/index.tsx` exporting `panels: PanelComponents = { infra_energy: EnergyPanel }`, then run `npm run gen`.
-- Build it from kit components (`BuyList`, `StatTile`, `ActionButton`, `Meter`, `Teaser`, `Tip` + `StatBreakdown`). Read state with `useView` (primitives or `shallowEq` arrays) and write with `command()`. Colours come only from tokens. Follow the per-system template: hero, at most two primary actions, list, details on demand.
+- Build it from kit components (`BuyList`, `StatTile`, `Meter`, `Teaser`, `Tip` + `StatBreakdown`). Read state with `useView` (primitives or `shallowEq` arrays) and write with `command()`. Colours come only from tokens. Follow the per-system template: hero, at most two primary actions, list, details on demand.
 
 ## 8. Tests
 

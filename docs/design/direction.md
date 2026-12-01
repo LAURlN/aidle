@@ -84,7 +84,7 @@ AIdle has many systems. Players must understand them, but without a tutorial tha
 
 | Era | Years | Unlocks | Retires into autopilot |
 |---|---|---|---|
-| **1 Garage** | 2012–16 | Run Experiment (tap), GPUs, first Papers, 20 s training runs with a live loss curve | — |
+| **1 Garage** | 2012–16 | Picked Experiments, GPUs, first Papers, 20 s training runs with a live loss curve | — |
 | **2 Attention** | 2017–20 | Data, the Split, scaling-law forecast line, research tree, rival leaderboard, **Corpus Garden** | manual experiments and GPU buying |
 | **3 Chat Window** | 2021–25 | **Launch Table** (products), funding rounds with Hype Debt, Heat and incidents, distillation, the Board, Compute Exchange. | run scheduling, data buying |
 | **4 Gigawatts** | 2026–29 | **The Stack** (buy vs. build: energy, fabs, chips, datacenters), **The Hill** (policy), Model Card evals, Autopilot, World hub, Wafer Binning | product launches (policy-driven) |

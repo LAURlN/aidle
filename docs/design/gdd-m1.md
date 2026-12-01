@@ -216,8 +216,8 @@ Each **segment** s (§5.5) has a potential spend `S_s(t)` ($/yr at its reference
   - `Y(t) = 150 × 1.45^(year−2012)`: "field maturity", shown as its own line in the breakdown.
   - `n` = researchers. `M_team` = +10 % at 10/25/50/100/250 heads.
   - `u_research` = `util_research`. Before the Split it counts as 1.
-- Era 1 idle experiments add `100 × (idleFLOP/s / 4.5e11)^0.5` ✦/yr.
-- Tapping Run Experiment gives `experiment.yield` (1 ✦). The tap retires when the Split arrives.
+- Era 1 idle experiments add `100 × (idleFLOP/s / 4.5e11)^0.5` ✦/yr while no picked experiment is running.
+- Picked Era 1 experiments (`content.experiments`): the player picks one of 2–3 offered cards to run on the lab's GPU (pauses while a training run uses the GPU). Completion grants `insight × experiment.yield` ✦ and refreshes the offer. Both picked and spare-compute experiments retire when the Split arrives.
 - **Engineer access** a ∈ [0, 1]:
   - Speedup: `research.mult × (1 + a × 0.7 × clamp(0, 1.5, (bestRealText − 24.5) / 2))`. At about 26.7 that is roughly 1.7×.
   - Cost: `serve.internal = a × staffTotal × 3.65e8 tokens/yr × FLOP/token(best internal)`, converted to FLOP/s.
@@ -286,9 +286,9 @@ Each block: purpose · state · actions · formulas (§2) · what the player see
 - **Intro:** the first infra engineer [NEON] arrives and asks what the cluster should do.
 
 ### 3.5 Research (`research`, new)
-- **Purpose:** insight, experiments, papers, engineer access.
-- **State:** `done {nodeId: day}`, `access` (0–1), `taps`.
-- **Actions:** `tap`, `buy {node}`, `setAccess {a}`.
+- **Purpose:** insight, picked Era 1 experiments, papers, engineer access.
+- **State:** `done {nodeId: day}`, `access` (0–1), `offered[]`, `active {id, days, progress}`, `completed`.
+- **Actions:** `startExperiment {id}`, `cancelExperiment`, `buy {node}`, `setAccess {a}`.
 - **Formulas:**
   - §2.8.
   - Node cost = `cost × 2^max(0, histYear − year)`, so researching ahead of history is allowed but pricey.
@@ -373,7 +373,7 @@ All of these live in one system because training, products and rivals read each 
 - **Staff remarks:** see §5.11. One log line per rule, with a cooldown; the player can mute them; never blocking.
 - **Lab Notebook:** `meta.notebook`. An entry unlocks when its concept first appears (§5.11). Any `<Term id>` in the UI opens it.
 - **Era retirements:**
-  - Era 2 start (`split`): the tap becomes an "Experiments: Research slice" line.
+  - Era 2 start (`split`): the experiment picker retires into an "Experiments: Research slice" line.
   - `fleet_autopilot`: GPU buying becomes a policy line.
   - `run_autopilot`: run scheduling and data buying become policy lines with toggles.
 
@@ -391,7 +391,7 @@ Each row is one `content.unlocks` entry, fired strictly in order (D12).
 
 | Min | Date | id | K | Trigger | Introduced by [NEON] | First action → payoff |
 |---|---|---|---|---|---|---|
-| 0:00 | Jan 2012 | (start) | S | — | founder's note in the log | Tap Run Experiment → +✦ and a loss-curve blip |
+| 0:00 | Jan 2012 | (start) | S | — | founder's note in the log | Pick an experiment card → runs on the GPU, pays +✦ on completion |
 | 0:40 | Jan 2012 | `train_runs` | S | lifetime ✦ ≥ 8 | founder: "the GPU idles at night" | queue a 7-day vision run → live loss curve; done in 21 s |
 | 1:40 | Feb | `models_tab` | S | `models.count ≥ 1` | run report | open the model card → C 17.2 vs. bar 17.0; C enters the HUD |
 | 3:00 | Mar | `infra_hub` | S | since `models_tab` ≥ 60 s | forum post: a second card halves run time | buy a 2nd card ($500) → next run twice as fast |
@@ -406,7 +406,7 @@ Each row is one `content.unlocks` entry, fired strictly in order (D12).
 | 65:00 | Aug 2015 | `fleet_gens` | x | a newer generation is out and you own ≥ 8 cards of an older one | infra remark about FLOP per watt | sell old cards → upkeep drops, shown in the breakdown |
 | 78:00 | Apr 2016 | `cluster_scale` | x | node `parallel_sgd` researched | the run config shows "cluster cap 512" | lease a colo cage; plan a big run |
 | 90:00 | Jan 2017 | — | | **Era 2.** The era toast announces the Split arriving soon. | | |
-| 95:00 | Mar 2017 | `split` | S | `time.year ≥ 2017.1` and researchers ≥ 3 | the first infra hire asks what the cluster should do | drag the Split → research util %; the tap retires |
+| 95:00 | Mar 2017 | `split` | S | `time.year ≥ 2017.1` and researchers ≥ 3 | the first infra hire asks what the cluster should do | drag the Split → research util %; the experiment picker retires |
 | 105:00 | Jul 2017 | `text_area` | S | flag `research.transformer` | preprint ticker plus a researcher's remark | crawl the web (Data tab) and queue the first text run |
 | 118:00 | Dec 2017 | `forecast` | S | flag `research.scaling_laws` | researcher's plot in the log | look at the dashed forecast; resize the run before committing |
 
