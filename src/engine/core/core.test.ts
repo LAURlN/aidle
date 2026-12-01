@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { content } from '#content/index.ts';
+import { withGame as content } from '../../../tests/fixtures/content/basic/with-game.ts';
 import { describe as describeCond, evaluate, progress, type CondCtx } from './cond.ts';
 import { costOfN, etaSec, maxAffordable, maxBuyable } from './cost.ts';
 import { curveAt } from './curve.ts';

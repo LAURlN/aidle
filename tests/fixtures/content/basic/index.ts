@@ -1,15 +1,12 @@
 /**
- * PLACEHOLDER content pack (M0). It exists only to exercise every foundation
- * feature end to end: tap action, geometric generator with buy-max, a stat with
- * an explained modifier stack, a teased-then-unlocked panel, the unlock
- * schedule, one decision, ticker lines, feed posts, running costs and the Split.
+ * A small generic content pack for ENGINE tests, not game content: a tap
+ * action, a geometric generator with buy-max, an upgrade, a stat with an
+ * explained modifier stack, a teased panel, an unlock chain, one decision,
+ * ticker lines and feed posts. It was the M0 demo pack; the game stopped
+ * shipping it in S8. Engine tests merge it with `pacing` to cover core
+ * features the M1 content doesn't use (buyables, generators).
  *
- * Real game content arrives in M1 from the GDD and replaces this folder.
- * Text here is deliberately plain; the writers' room owns the final voice.
- *
- * Rates are per in-game year (decisions D16). The M0 per-second values were
- * multiplied by `Y` (1,080 = sim seconds per year in Era 1), so the demo plays
- * as before in 2012–2016. Cash and its P&L lines now come from the m1 pack.
+ * Rates are per in-game year (decisions D16): `Y` sim seconds per year in Era 1.
  */
 import type { ContentPack } from '#engine/core/content.ts';
 import { economyStats } from './economy.ts';
@@ -20,7 +17,7 @@ import { events, feed, news } from './stories.ts';
 const Y = 1080;
 
 export const pack: ContentPack = {
-  id: 'demo',
+  id: 'basic',
 
   resources: [
     { id: 'insight', name: 'Insight', unit: 'count', rateStat: 'insight.rate', hud: 1 },
@@ -96,6 +93,21 @@ export const pack: ContentPack = {
     { id: 'world_feed', hub: 'world', order: 10, title: 'Feed' },
   ],
 
+  events,
+  feed,
+  news,
+};
+
+/**
+ * The parts of `pack` that don't collide with the M1 game content: the
+ * buyables, the Grants panel, the hiring row, one decision, feed and ticker.
+ * Merge them with M1 through `withGame` (with-game.ts).
+ */
+export const extras: ContentPack = {
+  id: 'basic_extras',
+  buyables: pack.buyables ?? [],
+  unlocks: (pack.unlocks ?? []).filter((u) => u.id === 'grad_students'),
+  panels: (pack.panels ?? []).filter((p) => p.id === 'research_grants'),
   events,
   feed,
   news,

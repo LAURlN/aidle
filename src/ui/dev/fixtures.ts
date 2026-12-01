@@ -15,31 +15,41 @@ function settle(g: Game, seconds = 1): void {
   g.advance(seconds);
 }
 
+/** Taps Run Experiment `n` times (the opening verb). */
+function tap(g: Game, n: number): void {
+  for (let i = 0; i < n; i++) g.dispatch('economy/tap', { id: 'run_experiment' });
+}
+
+/** The first minute: experiments tapped, training runs just opened, nothing queued. */
+function opening(g: Game): void {
+  tap(g, 12);
+  settle(g, 45);
+}
+
+/** A few minutes in: experiments tapped, training runs open, a vision run on the way. */
 const early: Build = (g) => {
-  g.dispatch('debug/grant', { res: 'insight', amount: 400 });
-  settle(g);
-  g.dispatch('economy/buy', { id: 'grad_student', qty: 5 });
-  g.dispatch('economy/buy', { id: 'coffee_machine', qty: 1 });
-  settle(g, 30);
+  opening(g);
+  g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
+  settle(g, 10);
 };
 
+/** Research and World open, cash, a second card, a model and a first paper. */
 const research: Build = (g) => {
-  g.dispatch('debug/grant', { res: 'insight', amount: 6000 });
-  settle(g);
-  g.dispatch('economy/buy', { id: 'grad_student', qty: 12 });
-  settle(g);
-  settle(g);
-  g.dispatch('economy/buy', { id: 'grant_writer', qty: 6 });
+  early(g);
+  settle(g, 30);
+  for (const id of ['models_tab', 'infra_hub', 'research_hub', 'market_hub', 'world_hub']) g.dispatch('debug/unlock', { id });
   g.dispatch('debug/grant', { res: 'cash', amount: 2000 });
-  settle(g);
-  g.dispatch('economy/buy', { id: 'gpu_rig', qty: 3 });
+  g.dispatch('fleet/buy', { gen: 'gpu_g1', n: 1 });
+  g.dispatch('debug/grant', { res: 'insight', amount: 6000 });
+  g.dispatch('research/buy', { node: 'relu_dropout' });
   settle(g, 120);
   g.dispatch('models/register', { name: 'Garage-1', area: 'vision', size: 'mini', focus: { reasoning: 1, speed: 1 }, runC: 17.7, dataTokens: 1.2e9 });
 };
 
+/** `research` plus an open decision card (the game auto-paused). */
 const decision: Build = (g) => {
   research(g);
-  g.dispatch('events/fire', { id: 'demo_conference' });
+  g.dispatch('events/fire', { id: 'ev_glyph_offer' });
 };
 
 const late: Build = (g) => {
@@ -118,15 +128,14 @@ const infra: Build = (g) => {
   settle(g, 1);
 };
 
-/** Unlock rows S8 has not added yet (rlhf, distill, …): marked fired directly so their UI shows. */
+/** Fires unlock-schedule entries now, out of order (the dev panel's command). */
 function open(g: Game, ...ids: string[]): void {
-  for (const id of ids) g.state.unlocks[id] ??= g.state.time.simSec;
-  g.markDirty();
+  for (const id of ids) g.dispatch('debug/unlock', { id });
 }
 
 /** A vision run past half way, with the forecast line on and a compute bump that beats it. */
 const training: Build = (g) => {
-  early(g);
+  opening(g);
   g.dispatch('debug/unlock', { id: 'train_runs' });
   g.state.flags['research.scaling_laws'] = true;
   g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
@@ -137,7 +146,7 @@ const training: Build = (g) => {
 
 /** A small portfolio: a finished run with its report, a text base with RL layers, a distilled student. */
 const portfolio: Build = (g) => {
-  early(g);
+  opening(g);
   g.dispatch('debug/unlock', { id: 'train_runs' });
   g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
   settle(g, 25);

@@ -7,41 +7,27 @@
 import { expect, test } from '@playwright/test';
 import { hudAmount, isPhone, openFixture, watchErrors } from './helpers.ts';
 
-test('the core action raises Insight and unlocks the next system', async ({ page }) => {
+test('the core action raises Insight', async ({ page }) => {
   const errors = watchErrors(page);
   await openFixture(page, 'fresh');
-  await expect(page.getByTestId('teaser').first()).toContainText('Grad Student');
   const action = page.getByTestId('action-run_experiment');
   for (let i = 0; i < 15; i++) await action.click();
   expect(await hudAmount(page, 'insight')).toBeGreaterThanOrEqual(15);
-  // The teased row unlocks into a real row, announced by a toast.
-  await expect(page.getByTestId('row-grad_student')).toBeVisible();
-  await expect(page.getByTestId('toast').filter({ hasText: 'Unlocked: Hiring' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('buying a generator, Buy Max reports what it bought', async ({ page }) => {
-  await openFixture(page, 'early');
-  const row = page.getByTestId('row-grad_student');
-  await expect(row).toContainText('×5');
-  await row.getByRole('button', { name: /^Buy 1 Grad Student/ }).click();
-  await expect(row).toContainText('×6');
-  await page.getByRole('button', { name: 'Max', exact: true }).first().click();
-  await row.getByRole('button', { name: /^Buy \d+ Grad Student/ }).click();
-  await expect(page.getByTestId('toast').filter({ hasText: /Bought \d+ × Grad Student/ })).toBeVisible();
-});
-
 test('a stat explains its modifiers on tap or click', async ({ page }) => {
-  await openFixture(page, 'early');
+  await openFixture(page, 'research');
+  await page.getByTestId('hub-lab').click();
+  await page.getByTestId('tab-lab_training').click();
   await page.getByTestId('stat-insight.rate').getByRole('button').click();
   const tip = page.getByRole('tooltip');
   await expect(tip).toContainText('Base');
-  await expect(tip).toContainText('Grad Student ×5');
-  await expect(tip).toContainText('Coffee Machine');
+  await expect(tip).toContainText('Experiments');
 });
 
 test('pause stops the clock; resuming continues from the same point', async ({ page }) => {
-  await openFixture(page, 'early');
+  await openFixture(page, 'research');
   await page.getByTestId('pause').click();
   const a = await hudAmount(page, 'insight');
   await page.waitForTimeout(600);
@@ -55,8 +41,8 @@ test('a decision appears in the tray, auto-pauses, and resolves', async ({ page 
   await expect(page.getByTestId('pause')).toHaveAttribute('aria-pressed', 'true');
   if (isPhone(info)) await page.getByTestId('tray-peek').click();
   const card = page.getByTestId('decision-card');
-  await expect(card).toContainText('Conference invitation');
-  await card.getByRole('button', { name: /Stay in the lab/ }).click();
+  await expect(card).toContainText('Glyph wants to buy you');
+  await card.getByRole('button', { name: /^Decline/ }).click();
   await expect(card).toHaveCount(0);
 });
 
@@ -116,6 +102,7 @@ test('Finance shows the cash chart, the P&L and the round builder; a cell previe
   const errors = watchErrors(page);
   await openFixture(page, 'hype');
   await page.getByTestId('hub-market').click();
+  await page.getByTestId('tab-market_finance').click();
   await expect(page.getByRole('img', { name: /^Cash .* now/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Profit and loss' })).toContainText('Payroll');
   await page.getByRole('table').getByRole('button').first().click();

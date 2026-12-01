@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
-import { pack } from '#content/demo/index.ts';
+import { pack } from '../../tests/fixtures/content/basic/index.ts';
 import { pacing } from '#content/pacing.ts';
 import { mergePacks } from './core/content.ts';
 import { Game } from './game.ts';
@@ -20,14 +20,14 @@ describe('Game', () => {
   });
 
   it('refuses locked and unaffordable buys with a reason', () => {
-    const g = newGame();
+    const g = newGame(calm);
     expect(g.dispatch('economy/buy', { id: 'grad_student', qty: 1 })).toEqual({ ok: false, reason: 'Not unlocked yet' });
     g.state.unlocks['grad_students'] = 0;
     expect(g.dispatch('economy/buy', { id: 'grad_student', qty: 1 })).toEqual({ ok: false, reason: 'Not enough Insight' });
   });
 
   it('buy max reports the count and spends exactly the geometric total', () => {
-    const g = newGame();
+    const g = newGame(calm);
     g.state.unlocks['grad_students'] = 0;
     g.state.resources['insight'] = 100;
     const res = g.dispatch('economy/buy', { id: 'grad_student', qty: 'max' });
@@ -38,7 +38,7 @@ describe('Game', () => {
   });
 
   it('explains a stat with its modifier sources', () => {
-    const g = newGame();
+    const g = newGame(calm);
     g.state.owned['grad_student'] = 4;
     g.state.owned['coffee_machine'] = 1;
     g.markDirty();
@@ -52,19 +52,19 @@ describe('Game', () => {
 
   it('fires unlocks strictly in schedule order', () => {
     const g = newGame();
-    // "models_tab" (order 17) holds, but waits for "grad_students" (10) and "train_runs" (12)...
+    // "models_tab" holds (a model exists), but waits for "train_runs" (40 s in and 8 ✦ earned)...
     g.dispatch('models/register', { name: 'M', area: 'vision', size: 'pro', focus: { speed: 1 }, runC: 17 });
     g.step(0.05);
     expect(Object.keys(g.state.unlocks)).toEqual([]);
-    // ...until its predecessors fire; then all fire in order, 40 s apart (GDD §4 spacing).
     g.state.lifetime['insight'] = 20;
-    g.step(0.05);
-    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students']);
-    g.advance(41);
-    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'train_runs']);
-    g.advance(41);
-    expect(Object.keys(g.state.unlocks)).toEqual(['grad_students', 'train_runs', 'models_tab']);
-    expect(g.outbox.drain().filter((m) => m.type === 'unlock')).toHaveLength(3);
+    g.advance(40);
+    expect(Object.keys(g.state.unlocks)).toEqual(['train_runs']);
+    // ...then fires 40 s later (GDD §4 spacing).
+    g.advance(39);
+    expect(Object.keys(g.state.unlocks)).toEqual(['train_runs']);
+    g.advance(2);
+    expect(Object.keys(g.state.unlocks)).toEqual(['train_runs', 'models_tab']);
+    expect(g.outbox.drain().filter((m) => m.type === 'unlock')).toHaveLength(2);
   });
 
   it('fast-forwards exactly the requested span, treating negative and NaN spans as zero', () => {

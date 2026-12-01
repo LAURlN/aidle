@@ -9,7 +9,7 @@
  *                (compute, after the Split; before it a job takes all compute), `cluster.cap`, `algo.eff.<area>`,
  *                `ceiling.headroom`, `rl.hackMult` (research), `data.quality` (data),
  *                `safety.coverage` (world). Resources: fresh and reused Data tokens.
- * Stats written: `lab.c`, `models.count`, `lab.bench.<area>`, `lab.bestReal.<area>`,
+ * Stats written: `lab.c`, `models.count`, `models.distilled`, `lab.bench.<area>`, `lab.bestReal.<area>`,
  *                `lab.benchGap.<area>`, `bar.<area>` (max of the world standard and the best rival),
  *                `train.demand` (what the jobs could use given all compute, capped
  *                only by the cluster cap), `train.jobs`, `train.yolo`, `safety.need` (train part),
@@ -204,6 +204,8 @@ function portfolioMods(state: Readonly<CoreState>, s: Readonly<ModelsState>, con
   const best = s.list.filter((m) => m.teacher === null).reduce<(typeof s.list)[number] | undefined>((b, m) => (!b || m.base.runC > b.base.runC ? m : b), undefined);
   out.push({ stat: 'lab.c', op: 'flat', value: labC(s.list), source: src(best ? `Best run: ${best.name}` : 'No runs yet') }); // [NEON]
   out.push({ stat: 'models.count', op: 'flat', value: live.length, source: src('Models in the portfolio') }); // [NEON]
+  const students = live.filter((m) => m.teacher !== null).length;
+  if (students > 0 && content.byId.stats.has('models.distilled')) out.push({ stat: 'models.distilled', op: 'flat', value: students, source: src('Distilled models') }); // [NEON]
   for (const a of content.areas) {
     const inArea = live.filter((m) => m.area === a.id);
     const bar = s.flows.bar[a.id] ?? 0;

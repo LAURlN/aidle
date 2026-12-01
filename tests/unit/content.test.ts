@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
-import { pack } from '#content/demo/index.ts';
+import { pack } from '../fixtures/content/basic/index.ts';
 import { pacing } from '#content/pacing.ts';
 import { mergePacks, type ContentPack } from '#engine/core/content.ts';
 import { validateContent } from '#engine/core/validate.ts';

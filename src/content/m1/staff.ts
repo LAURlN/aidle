@@ -4,7 +4,7 @@
  *
  * [NEON] every name, label and text in this file is a placeholder.
  */
-import type { CurveDef, PanelDef, StaffDef, StaffRoleDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { CurveDef, PanelDef, StaffDef, StaffRoleDef, StatDef } from '#engine/core/content.ts';
 
 export const staffRoles: StaffRoleDef[] = [
   { id: 'research', name: 'Researcher', salary: 90_000, payrollStat: 'cost.payroll', countStat: 'staff.research', hireDays: 30, unlock: 'talent' },
@@ -48,15 +48,6 @@ export const staffStats: StatDef[] = [
   { id: 'staff.talentIndex', name: 'Talent market', base: 1, unit: 'mult', min: 0, description: 'Salaries × this. It rises every year and when rivals poach.' },
   flops('research.demand', 'Research work', 'Compute the researchers can keep busy.'),
   flops('safety.demand', 'Safety work', 'Compute the safety staff can keep busy.'),
-];
-
-/**
- * Placeholder row until S8 owns the whole schedule (GDD §4.1). It sits before the
- * demo's `evals_tab` (order 70, never reached in play) so it can fire: right
- * after the Market hub, as in the GDD, and at least 40 s later.
- */
-export const staffUnlocks: UnlockDef[] = [
-  { id: 'talent', order: 55, name: 'Talent', when: { all: [{ lifetime: 'cash', gte: 15_000 }, { since: 'market_hub', sec: 40 }] }, target: { panel: 'research_talent' }, blurb: 'A grad student asked for a job. Hire your first researcher.' },
 ];
 
 export const staffPanels: PanelDef[] = [{ id: 'research_talent', hub: 'research', order: 20, title: 'Talent', unlock: 'talent' }];

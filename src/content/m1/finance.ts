@@ -7,7 +7,7 @@
  *
  * [NEON] every name, label and text in this file is a placeholder.
  */
-import type { CurveDef, EndingDef, EventDef, FinanceDef, PanelDef, ResourceDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { CurveDef, EndingDef, EventDef, FinanceDef, PanelDef, ResourceDef, StatDef } from '#engine/core/content.ts';
 
 export const INCOME_LINES = ['income.market', 'income.licensing', 'income.rental'];
 export const COST_LINES = ['cost.payroll', 'cost.hardware', 'cost.facilities', 'cost.data', 'cost.interest'];
@@ -156,26 +156,6 @@ export const endings: EndingDef[] = [
   { id: 'bankrupt', name: 'Bankrupt', text: 'The money ran out and nobody would cover the debt.' },
   { id: 'acquired', name: 'Acquired', text: 'You sold the lab to keep the lights on.' },
   { id: 'ousted', name: 'Ousted', text: 'The board replaced you.' },
-];
-
-/** Placeholder rows until S8 owns the whole schedule (GDD §4.2); orders follow the GDD minute × 10. */
-export const financeUnlocks: UnlockDef[] = [
-  {
-    id: 'funding',
-    order: 1650,
-    name: 'Investors',
-    when: { any: [{ stat: 'finance.runwayMo', lte: 18 }, { all: [{ stat: 'lab.bench.text', gte: 1 }, { stat: 'lab.benchGap.text', gte: 0 }] }] },
-    target: { system: 'funding' },
-    blurb: 'An investor is on the phone.',
-  },
-  {
-    id: 'hype_debt',
-    order: 2200,
-    name: 'Hype Debt',
-    when: { all: [{ stat: 'finance.rounds', gte: 1 }, { stat: 'finance.roundReady', gte: 1 }] },
-    target: { system: 'hype_debt' },
-    blurb: 'Lead investors are pitching. Pick a valuation.',
-  },
 ];
 
 export const financePanels: PanelDef[] = [{ id: 'market_finance', hub: 'market', order: 40, title: 'Finance' }];

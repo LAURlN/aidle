@@ -327,6 +327,10 @@ export function marketMods(s: Readonly<ModelsState>, content: Content): Modifier
   out.push({ stat: 'safety.need', op: 'flat', value: 0.03 * f.flops, source: src('3 % of product serving') });
   out.push({ stat: `market.share.${t.shareArea}`, op: 'flat', value: f.share, source: src('Your revenue ÷ all revenue') });
   out.push({ stat: 'market.products', op: 'flat', value: s.products.filter((p) => p.model !== '').length, source: src('Products on sale') });
+  // Live products per form (`market.live.<form>`): unlock triggers and pacing milestones read them.
+  const forms = new Map<string, number>();
+  for (const p of s.products) forms.set(p.form, (forms.get(p.form) ?? 0) + 1);
+  for (const [form, n] of forms) if (content.byId.stats.has(`market.live.${form}`)) out.push({ stat: `market.live.${form}`, op: 'flat', value: n, source: src('Live products') }); // [NEON]
   out.push({ stat: 'market.fill', op: 'flat', value: f.flops > 0 ? f.fill - 1 : 0, source: src('Serve allocation ÷ demand') });
   if (f.launchDay >= 0) out.push({ stat: 'hype.launchDelta', op: 'flat', value: f.launchDelta, source: src('Newest launch') });
   return out;

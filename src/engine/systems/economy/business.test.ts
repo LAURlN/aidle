@@ -1,6 +1,6 @@
 /** Running costs (direction.md §2b). Staff is tested in systems/staff, the Split in systems/compute. */
 import { describe, expect, it } from 'vitest';
-import { content } from '#content/index.ts';
+import { withGame as content } from '../../../../tests/fixtures/content/basic/with-game.ts';
 import { Game } from '#engine/game.ts';
 import { netRate, runwayMonths } from './selectors.ts';
 

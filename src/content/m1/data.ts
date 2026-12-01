@@ -5,7 +5,7 @@
  *
  * [NEON] every name, label and text in this file is a placeholder.
  */
-import type { CurveDef, DataDef, DataSourceDef, PanelDef, ResourceDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { CurveDef, DataDef, DataSourceDef, PanelDef, ResourceDef, StatDef } from '#engine/core/content.ts';
 
 /** Fresh tokens are consumed by training; reused ones count at ¼ (owner answer #5). */
 export const dataResources: ResourceDef[] = [
@@ -71,19 +71,6 @@ export const dataStats: StatDef[] = [
   { id: 'data.scrapedShare', name: 'Scraped share', base: 0, unit: 'pct', min: 0, max: 1, description: 'Crawled tokens as a share of your corpus. Raises lawsuit risk.' },
   { id: 'data.fit.chat', name: 'Chat fit from data', base: 0, unit: 'count' },
   { id: 'data.fit.coding', name: 'Coding fit from data', base: 0, unit: 'count' },
-];
-
-/** Placeholder rows until S8 owns the whole schedule (GDD §4); orders follow the GDD minute × 10. */
-export const dataUnlocks: UnlockDef[] = [
-  { id: 'text_area', order: 1050, name: 'Text', when: { flag: 'research.transformer' }, target: { panel: 'lab_data' }, blurb: 'Text runs need tokens. Crawl the web.' },
-  {
-    id: 'corpus_garden',
-    order: 1520,
-    name: 'Corpus Garden',
-    when: { all: [{ any: [{ stat: 'data.shortfall', gte: 1 }, { stat: 'data.licences', gte: 1 }] }, { since: 'text_area', sec: 240 }] },
-    target: { system: 'corpus_garden' },
-    blurb: 'Put sources side by side. Some mix well.',
-  },
 ];
 
 export const dataPanels: PanelDef[] = [{ id: 'lab_data', hub: 'lab', order: 35, title: 'Data', unlock: 'text_area' }];

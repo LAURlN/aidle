@@ -4,7 +4,7 @@
  *
  * [NEON] every name, label and text in this file is a placeholder.
  */
-import type { ComputeDef, CurveDef, FacilityDef, FleetDef, HardwareDef, PanelDef, SplitSliceDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { ComputeDef, CurveDef, FacilityDef, FleetDef, HardwareDef, PanelDef, SplitSliceDef, StatDef } from '#engine/core/content.ts';
 
 export const hardware: HardwareDef[] = [
   { id: 'gpu_g1', name: 'Gaming card I', short: 'G1', fromYear: 2012.0, peak: 1.5e12, price: 500, kw: 0.3, leadDays: 3 },
@@ -99,14 +99,6 @@ export const hardwareStats: StatDef[] = [
   flops('split.idle', 'Idle compute', 'Allocated but without work. It still costs power.'),
   { id: 'split.idleShare', name: 'Idle share', base: 0, unit: 'pct', min: 0, max: 1 },
   { id: 'split.idleDays', name: 'Days mostly idle', base: 0, unit: 'count', min: 0 },
-];
-
-/** Placeholder rows until S8 owns the whole schedule (GDD §4); orders follow the GDD minute × 10. */
-export const hardwareUnlocks: UnlockDef[] = [
-  { id: 'facilities', order: 400, name: 'Facilities', when: { stat: 'fleet.kwShare', gte: 0.9 }, target: { panel: 'infra_facilities' }, blurb: 'The breaker tripped. Lease an office.' },
-  { id: 'split', order: 950, name: 'The Split', when: { all: [{ stat: 'time.year', gte: 2017.1 }, { stat: 'staff.research', gte: 3 }] }, target: { panel: 'infra_compute' }, blurb: 'Decide what the cluster works on.' },
-  { id: 'fleet_autopilot', order: 2050, name: 'Fleet autopilot', when: { stat: 'time.year', gte: 2020.3 }, target: { system: 'fleet_autopilot' }, blurb: 'Set a target and a budget; infra orders the cards.' },
-  { id: 'exchange', order: 3850, name: 'Exchange', when: { stat: 'split.idleDays', gte: 60 }, target: { panel: 'infra_exchange' }, blurb: 'Rent idle compute to others.' },
 ];
 
 export const hardwarePanels: PanelDef[] = [

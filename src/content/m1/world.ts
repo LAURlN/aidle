@@ -5,7 +5,7 @@
  *
  * [NEON] every name, label and text in this file is a placeholder.
  */
-import type { PanelDef, ResourceDef, StatDef, UnlockDef, WorldDef } from '#engine/core/content.ts';
+import type { PanelDef, ResourceDef, StatDef, WorldDef } from '#engine/core/content.ts';
 import { worldOutcomes } from './events.ts';
 
 export const worldResources: ResourceDef[] = [
@@ -71,32 +71,8 @@ export const worldTuning: WorldDef = {
   cash: 'cash',
 };
 
-/**
- * Placeholder rows until S8 owns the whole schedule (GDD §4); orders follow the GDD minute × 10.
- * Phase 2 of S8 rewrites the schedule in `unlocks.ts`.
- */
-export const worldUnlocks: UnlockDef[] = [
-  {
-    id: 'decisions',
-    order: 480,
-    name: 'Decisions',
-    when: { all: [{ lifetime: 'cash', gte: 300_000 }, { since: 'facilities', sec: 240 }] },
-    target: { system: 'decisions' },
-    blurb: 'A bigger company wants a word.',
-  },
-  { id: 'board', order: 2350, name: 'The board', when: { all: [{ stat: 'board.seats', gte: 1 }, { since: 'hype_debt', sec: 240 }] }, target: { panel: 'world_board' }, blurb: 'Your lead investor took a board seat.' },
-  { id: 'heat', order: 2680, name: 'Heat', when: { all: [{ stat: 'users.tokens', gte: 1e12 }, { since: 'board', sec: 240 }] }, target: { panel: 'world_heat' }, blurb: 'The press has noticed you.' },
-  {
-    id: 'safety',
-    order: 2830,
-    name: 'Safety',
-    when: { all: [{ any: [{ flag: 'world.seen.scandal' }, { stat: 'time.year', gte: 2022.9 }] }, { since: 'heat', sec: 240 }] },
-    target: { system: 'safety' },
-    blurb: 'A safety researcher wants to join.',
-  },
-];
-
 export const worldPanels: PanelDef[] = [
+  { id: 'world_feed', hub: 'world', order: 10, title: 'Feed' },
   { id: 'world_heat', hub: 'world', order: 20, title: 'Heat', unlock: 'heat' },
   { id: 'world_board', hub: 'world', order: 30, title: 'Board', unlock: 'board' },
 ];

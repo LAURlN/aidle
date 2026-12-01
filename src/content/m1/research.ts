@@ -4,11 +4,14 @@
  *
  * [NEON] every name, note, label and text in this file is a placeholder.
  */
-import type { PanelDef, ResearchDef, ResearchNodeDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { ActionDef, PanelDef, ResearchDef, ResearchNodeDef, ResourceDef, StatDef } from '#engine/core/content.ts';
 import type { ModSpec } from '#engine/core/types.ts';
 
-// The `insight` resource and its `insight.rate` stat still live in the demo pack (demo-only test packs use
-// them); S8 moves them here when it deletes the demo.
+/** Insight (✦): what the lab has learned. Researchers and experiments make it; papers cost it. */
+export const insight: ResourceDef = { id: 'insight', name: 'Insight', unit: 'count', rateStat: 'insight.rate', hud: 1 };
+
+/** The opening verb (GDD §4.1, §2.8): tap Run Experiment for `experiment.yield` ✦. It lives on the Training tab. */
+export const researchActions: ActionDef[] = [{ id: 'run_experiment', name: 'Run Experiment', panel: 'lab_training', grants: [{ res: 'insight', amountStat: 'experiment.yield' }] }];
 
 /** Algorithmic efficiency × `x` in the given areas (all M1 areas by default). */
 const algo = (x: number, areas: string[] = ['vision', 'text', 'image']): ModSpec[] => areas.map((a) => ({ stat: `algo.eff.${a}`, op: 'mul', value: x }));
@@ -83,6 +86,8 @@ export const researchTuning: ResearchDef = {
 const mult = (id: string, name: string, description: string): StatDef => ({ id, name, base: 1, unit: 'mult', min: 0, description });
 
 export const researchStats: StatDef[] = [
+  { id: 'insight.rate', name: 'Insight per year', base: 0, unit: 'count', min: 0 },
+  { id: 'experiment.yield', name: 'Insight per experiment', base: 1, unit: 'count', min: 0 },
   { id: 'insight.team', name: 'Insight from researchers', base: 0, unit: 'count', min: 0, description: 'Field maturity × researchers^0.85 × team, slice, morale and research multipliers.' },
   { id: 'research.papers', name: 'Papers read', base: 0, unit: 'count', min: 0 },
   mult('research.mult', 'Research speed', 'Multiplies what researchers find. Papers and engineer access raise it.'),
@@ -98,15 +103,6 @@ export const researchStats: StatDef[] = [
   { id: 'research.access', name: 'Engineer access', base: 0, unit: 'pct', min: 0, max: 1, description: 'Share of engineers using the best internal model.' },
   { id: 'serve.internal', name: 'Internal model use', base: 0, unit: 'flopsRate', min: 0, description: 'Serving compute staff use through engineer access.' },
   { id: 'research.leakRate', name: 'Leak risk per year', base: 0, unit: 'pct', min: 0, description: 'Yearly chance that weights leak through engineer access.' },
-];
-
-/**
- * Placeholder row until S8 owns the whole schedule (GDD §4.2). It sits before the
- * demo's `evals_tab` (order 70, never reached in play) so its real condition can
- * fire it, at least 240 s after Talent.
- */
-export const researchUnlocks: UnlockDef[] = [
-  { id: 'engineer_access', order: 65, name: 'Engineer access', when: { all: [{ stat: 'lab.bestReal.text', gte: 25 }, { since: 'talent', sec: 240 }] }, target: { system: 'engineer_access' }, blurb: 'Engineers want to use the model. Set the access dial.' },
 ];
 
 export const researchPanels: PanelDef[] = [{ id: 'research_papers', hub: 'research', order: 5, title: 'Papers' }];

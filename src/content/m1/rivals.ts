@@ -12,7 +12,7 @@
  *
  * [NEON] every name, kind and label in this file is a placeholder.
  */
-import type { PanelDef, RivalDef, RivalsDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { PanelDef, RivalDef, RivalsDef, StatDef } from '#engine/core/content.ts';
 import { fieldEras } from './world-standard.ts';
 
 export const rivals: RivalDef[] = [
@@ -163,22 +163,3 @@ export const rivalStats: StatDef[] = [
 
 export const rivalPanels: PanelDef[] = [{ id: 'market_rivals', hub: 'market', order: 30, title: 'Rivals', unlock: 'rivals_vision' }];
 
-/** Placeholder rows until S8 owns the whole schedule (GDD §4). Orders follow the GDD minute × 10. */
-export const rivalUnlocks: UnlockDef[] = [
-  {
-    id: 'rivals_vision',
-    order: 250,
-    name: 'Rivals',
-    when: { all: [{ since: 'market_hub', sec: 40 }, { any: [{ stat: 'lab.rank.vision', gte: 2 }, { stat: 'time.year', gte: 2013.3 }] }] },
-    target: { panel: 'market_rivals' },
-    blurb: 'Someone just beat your score. Check the leaderboard.',
-  },
-  {
-    id: 'pareto',
-    order: 1950,
-    name: 'Price and smarts',
-    when: { all: [{ since: 'funding', sec: 240 }, { stat: 'rival.best.text', gte: 1 }] },
-    target: { system: 'pareto' },
-    blurb: 'Rivals sell text models now. See who is cheap and who is smart.',
-  },
-];

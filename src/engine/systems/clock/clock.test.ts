@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { content } from '#content/index.ts';
+import { withGame as content } from '../../../../tests/fixtures/content/basic/with-game.ts';
 import { dateAt, dayAtYear, simSecForDays, stepDays, yearAtDay, type CalendarDef } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
 

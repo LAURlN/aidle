@@ -12,7 +12,7 @@
  *
  * [NEON] every name, label and blurb in this file is a placeholder.
  */
-import type { LaunchOptionDef, MarketDef, PanelDef, SegmentDef, StatDef, UnlockDef } from '#engine/core/content.ts';
+import type { LaunchOptionDef, MarketDef, PanelDef, SegmentDef, StatDef } from '#engine/core/content.ts';
 
 export const segments: SegmentDef[] = [
   {
@@ -145,6 +145,7 @@ export const marketStats: StatDef[] = [
   { id: 'risk.incidentRate', name: 'Incidents per year', base: 0, unit: 'count', min: 0, description: 'Expected incidents a year across your products.' },
   { id: 'hype.launchDelta', name: 'Last launch’s hype', base: 0, unit: 'count', description: 'Hype the latest launch added or cost the lab. For display: the change itself goes through a request.' },
   { id: 'market.products', name: 'Live products', base: 0, unit: 'count', min: 0 },
+  ...launchOptions.filter((o) => o.kind === 'form').map((o): StatDef => ({ id: `market.live.${o.id}`, name: `Live: ${o.name}`, base: 0, unit: 'count', min: 0 })),
   { id: 'market.fill', name: 'Demand served', base: 1, unit: 'pct', min: 0, max: 1, description: 'Share of product demand the Serve slice can handle.' },
 ];
 
@@ -153,14 +154,3 @@ export const marketPanels: PanelDef[] = [
   { id: 'market_contracts', hub: 'market', order: 50, title: 'Contracts' },
 ];
 
-/** Placeholder row until S8 owns the whole schedule (GDD §4.2). Orders follow the GDD minute × 10. */
-export const marketUnlocks: UnlockDef[] = [
-  {
-    id: 'launch_table',
-    order: 1800,
-    name: 'Launch Table',
-    when: { all: [{ since: 'funding', sec: 240 }, { stat: 'lab.bench.text', gte: 21.5 }, { flag: 'research.few_shot' }] },
-    target: { panel: 'market_products' },
-    blurb: 'Developers keep asking for access. Launch an API.',
-  },
-];
