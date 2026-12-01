@@ -1,4 +1,8 @@
-/** The persistent log (state ring buffer), newest first, stamped with the in-game date. */
+/**
+ * The persistent log (state ring buffer), newest first, stamped with the in-game date.
+ * Staff remarks (GDD §3.10) show as a quote with the speaker's role.
+ */
+import { REMARK_MARK } from '#engine/systems/world/talk.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { shallowEq, useView } from '#ui/bridge/session.ts';
 import css from './LogList.module.css';
@@ -14,9 +18,22 @@ export function LogList() {
       {rows.map(([when, text], i) => (
         <li key={rows.length - i}>
           <time>{when}</time>
-          <span>{text}</span>
+          <Line text={text} />
         </li>
       ))}
     </ol>
+  );
+}
+
+function Line({ text }: { text: string }) {
+  if (!text.startsWith(REMARK_MARK)) return <span>{text}</span>;
+  const body = text.slice(REMARK_MARK.length);
+  const at = body.indexOf(': ');
+  const speaker = at > 0 ? body.slice(0, at) : '';
+  return (
+    <span class={css['remark']}>
+      {speaker && <b>{speaker}</b>}
+      <q>{at > 0 ? body.slice(at + 2) : body}</q>
+    </span>
   );
 }

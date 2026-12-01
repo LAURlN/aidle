@@ -17,6 +17,8 @@ import { panels as research } from './panels/research/index.tsx';
 import { panels as researchPapers } from './panels/research-papers/index.tsx';
 import { panels as researchTalent } from './panels/research-talent/index.tsx';
 import { panels as world } from './panels/world/index.tsx';
+import { panels as worldBoard } from './panels/world-board/index.tsx';
+import { panels as worldHeat } from './panels/world-heat/index.tsx';
 
 /** Panel id → component. Panel metadata (hub, order, unlock) lives in content. */
-export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...lab, ...labData, ...labFrontier, ...labModels, ...labTraining, ...marketContracts, ...marketFinance, ...marketProducts, ...marketRivals, ...research, ...researchPapers, ...researchTalent, ...world };
+export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...lab, ...labData, ...labFrontier, ...labModels, ...labTraining, ...marketContracts, ...marketFinance, ...marketProducts, ...marketRivals, ...research, ...researchPapers, ...researchTalent, ...world, ...worldBoard, ...worldHeat };

@@ -40,6 +40,9 @@ export const selection = signal<Selection>(null);
 export type SheetId = 'inspector' | 'log' | 'settings' | 'resources' | 'tray' | 'dev';
 export const sheet = signal<SheetId | null>(null);
 
+/** The Lab Notebook entry open in its sheet (any `<Term id>` opens one), or null. */
+export const notebookEntry = signal<string | null>(null);
+
 /** Inspect mode: taps open explanations instead of acting (the ⓘ toggle in the HUD). */
 export const inspectMode = signal(false);
 

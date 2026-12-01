@@ -1,0 +1,20 @@
+.term {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted var(--ink-3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+.term:hover {
+  border-bottom-color: var(--ink);
+}
+
+.term:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

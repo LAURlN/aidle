@@ -22,6 +22,7 @@ import { Ending } from './Ending.tsx';
 import { Hud, HudResource, hudResources } from './Hud.tsx';
 import { HubView } from './HubView.tsx';
 import { Inspector } from './Inspector.tsx';
+import { Notebook } from './Notebook.tsx';
 import { Rail, TabBar } from './Nav.tsx';
 import { Settings } from './Settings.tsx';
 import { Side, TrayPeek } from './Side.tsx';
@@ -111,6 +112,7 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
         </Sheet>
       )}
       {notice && <BootProblem notice={notice} />}
+      <Notebook />
       <Ending />
       <Toasts />
       <TooltipHost />

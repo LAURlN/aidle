@@ -57,6 +57,7 @@ const AUTO_PAUSE = [
 export function Settings() {
   const p = prefs.value;
   const autoPause = useView((g) => g.meta.settings.autoPause).value;
+  const muted = useView((g) => g.state.world.muted).value;
   return (
     <div class={css['settings']} data-testid="settings">
       <Section title="Display">
@@ -84,6 +85,15 @@ export function Settings() {
       </Section>
       <Section title="Game">
         <Choice label="Auto-pause" value={autoPause} options={AUTO_PAUSE} onChange={(level) => command('clock/setAutoPause', { level })} />
+        <Choice
+          label="Staff remarks"
+          value={muted}
+          options={[
+            [false, 'In the log'],
+            [true, 'Muted'],
+          ]}
+          onChange={(v) => command('world/mute', { muted: v })}
+        />
       </Section>
       <Section title="Save">
         <SaveSettings />
