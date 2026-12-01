@@ -28,6 +28,10 @@ Fixtures (`src/ui/dev/fixtures.ts`) build a state by running real commands, and 
 | `research` | Research and World hubs open, cash, a model, staff hired |
 | `decision` | `research` plus an open decision card (the game auto-paused) |
 | `late` | every unlock fired, lots of resources |
+| `funding` | Market open, investors calling, a round taken, a year of burn (Finance chart, P&L, offer) |
+| `hype` | `funding` plus Hype Debt: the round builder and an open promise |
+| `crisis` | past the credit line after the grace: the urgent crisis card |
+| `ended` | bankrupt: the ending report and "New game" |
 
 Add a fixture when you need a new state; build it from commands, never from stored JSON. `?debug=1` also shows the **Dev** button (time warp ×1–×1000, skip time, give resources, unlock all, fire an event, stat explainer). `?theme=light|dark` forces a theme without saving it.
 

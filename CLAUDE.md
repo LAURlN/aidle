@@ -54,7 +54,7 @@ tools/                 gen-registry, new-system (+ templates/), balance/, shot.t
 1. **Purity.** `src/engine`, `src/content` and `src/shared` never touch the DOM, `Date`, `Math.random`, `performance`, timers or storage. Time enters only as `dt`; wall-clock values are injected (`nowMs`). Randomness comes from the system's seeded stream (`ctx.rng`). Enforced by `tsconfig.engine.json` and `tests/unit/architecture.test.ts`.
 2. **Numbers are plain doubles** (decisions D1). Guard edges with `#shared/num.ts`. Dev builds and tests assert resources stay finite.
 3. **No stored derived values.** A multiplier is a stat plus a modifier, not a state field. Stats are cached and explained (`game.explain(id)`).
-4. **dt-robust ticks.** Integrate linearly, carry remainders, use hazard rates (`1 − e^(−rate·dt)`). Never count ticks. Respect `maxDt`. Add a dt-invariance test.
+4. **dt-robust ticks.** Integrate linearly, carry remainders, use hazard rates (`1 − e^(−rate·dt)`). Never count ticks. Respect `maxDt`. Add a dt-invariance test. **Game rates are per in-game year**: integrate `rate × ctx.dtYears`; durations are in-game days against `time.day` (D16).
 5. **Systems couple only through stats, flags, conditions and core slices**, never by reading another system's slice. Document the stats a system reads and writes at the top of its `index.ts`.
 6. **Time only passes while the player is there** (D10). No offline progress, no catch-up. Anything that needs the player calls `ctx.requestPause(reason, important)`.
 7. **Nothing big is scripted** (direction.md §4). Turning points emerge from state; events are conditional and probabilistic.

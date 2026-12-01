@@ -27,8 +27,10 @@ You get `index.ts` (a working `defineSystem` with a slice, a tick and one comman
 
 ## 3. Tick: dt-robust, always
 
-- Integrate rates linearly (`x += rate * dt`), carry remainders across steps, and use hazard rates for randomness (`ctx.rng.chance(hazard(ratePerHour, dt))`). Never count ticks or use `tick % N`.
-- Randomness: only `ctx.rng` (this system's seeded stream). Time: only `dt` and `ctx.state.time.simSec`.
+- **Every game rate is per in-game year** (decisions D16): integrate `x += ratePerYear * ctx.dtYears`; drift gauges with `ctx.dtDays`; game hazards use `1 − e^(−rate·dtYears)`. Raw `dt` (sim seconds) is only for real-time things (UI pacing, decision timeouts). Carry remainders across steps. Never count ticks or use `tick % N`.
+- Durations are in-game days: store an absolute `endDay` against `ctx.state.time.day`, never a sim second.
+- A value that depends on other stats each tick goes in a `flows` cache (D17); cross-system actions go through request flags (D18).
+- Randomness: only `ctx.rng` (this system's seeded stream). Time: only `dt`, `ctx.dtYears`/`ctx.dtDays` and `ctx.state.time`.
 - Anything the player must react to calls `ctx.requestPause(reason, important)` and logs with `ctx.log(text)`. Toasts and effects go to `ctx.outbox`.
 - After changing anything a modifier provider reads, call `ctx.markDirty()`.
 

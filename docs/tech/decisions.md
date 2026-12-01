@@ -72,3 +72,34 @@ The [architecture proposal](architecture-proposal.md) is **approved** with the a
 
 ## D15. Placeholder skin
 - Until the owner signs off a final skin, `ui/theme/tokens.css` carries the mockup C ("Daylight hall") palette in light and graphite dark, as tokens only. Components use `var(--…)` exclusively (the architecture test enforces it), so swapping the skin is a tokens-only change.
+
+## D16. Annual rates and a stateful, uneven calendar (M1 GDD §1, §7.1.1; owner answers #1–#2; supersedes the calendar part of D10)
+- The calendar runs unevenly: 18 / 30 / 45 real minutes per in-game year in Eras 1–3, 80 / 90 in Eras 4–5 (`content/m1/calendar.ts`, `CalendarDef.segments`).
+- The era that sets the speed (and the HUD era label) is the **field-state era**: the stat `field.era`, written by S7 from the frontier anyone has reached. While it reads < 1 (no writer yet), the calendar year decides.
+- Because the speed depends on state, the date is no longer a pure function of sim time. `time.day` (in-game days, fractional) is stored and advanced each step by `stepDays`, which is exact across era edges. `time.era` holds the era in force; the clock announces changes and publishes `time.year` (refreshed once per in-game day) and `time.era`.
+- **Every rate is per in-game year**: resource `rateStat`, `incomeStats` and `upkeepStats`, salaries, hazards of game events. Systems integrate `rate × ctx.dtYears`; gauges drift by `x += (target − x)(1 − 2^(−dtDays/halfLife))`; game hazards use `1 − e^(−rate·dtYears)`. Decision-card trigger rates (`ratePerHour`) and timeouts stay in real time: they pace the player, not the world.
+- The UI shows rates per month (`fmt.rate`). `perSimSec` converts a rate for ETAs at the current speed.
+- Durations are in-game days; runs, deliveries and promises store an absolute day. Log entries and feed posts store the in-game day.
+- `lifetime` counts what was earned: the starting stake is not counted (GDD triggers like "lifetime cash ≥ 15k").
+- Save v2: `migrations/v1.ts` derives `time.day` (and log and feed days) from sim seconds at the old 50 min per year.
+
+## D17. Flow cache (GDD §7.1.2)
+- A system whose output depends on other stats each tick (revenue, insight, rental, interest, valuation) computes it in `tick`, stores it in a `flows` field of its own slice and publishes it through `modifiers()`. It calls `markDirty()` only when a flow moves by more than 0.5 % (or a 0/1 flag flips), so stats rebuild rarely.
+- Flows are one step behind and are recomputed on the first tick after load. No other system reads them; they read the published stats.
+- System-made modifier lines carry `source: { kind: 'system', id, label }`; the label is what the breakdown shows ("Interest at 9 %").
+
+## D18. Request flags and endings (GDD §7.1.3; owner answer #3)
+- Cross-system actions from events or other systems set `req.<system>.<action> = value` in core flags. The owning system consumes and deletes the flag in its next tick. Numeric deltas accumulate (`req.world.boardDelta`, `req.world.hypeDelta`, `req.staff.moraleDelta`); until the owner exists the flag simply waits.
+- Open in S1: `req.fleet.fireSale` (share of cards, S2), `req.staff.layoff` (share of staff, S3), `req.world.seat` (a new lead's archetype, S8), the three deltas above. Finance consumes `req.finance.emergencyRaise`, `req.finance.extendPromise`, `req.finance.graceDays`.
+- **Endings**: `req.game.end = <ending id>` (from any system or an event choice) ends the playthrough. The Game records it in `meta.endings`, counts the playthrough, pauses, logs it and sets `game.ended`; from then on `step` does nothing and resuming is refused. The UI shows the ending report with "New game". Ending ids live in `content.endings` (bankrupt, acquired, ousted) and the validator checks every `req.game.end` effect.
+- **Urgent events** (`urgent: true`, the cash crisis) skip the decision spacing, may open over a full tray and never auto-resolve.
+
+## D19. The portfolio is one system (GDD §7.1.4)
+- `models` owns training, the portfolio, the market and rivals, each in its own file (D13 already put rivals there). Other slices add files to `systems/models/` and export handler maps that `models/index.ts` spreads into `commands`.
+
+## D20. M1 content schema (GDD §7.1.5)
+- `ContentPack` gains these lists, declared in S1 with minimal fields (`engine/core/content-m1.ts`); each owning slice extends its own interface: `hardware`, `facilities`, `research`, `segments`, `benchmarks`, `rivals`, `dataSources`, `boardSeats`, `remarks`, `notebook`, `launchOptions`, `worldStandard`, plus `endings` and `curves`.
+- **Curves** (`{ id, interp: linear | log | step, points }`, read with `curveAt`) hold every "value by year" table: interest, the frontier premium P(t), and later spot prices, electricity, c_need, web stock and segment sizes.
+- Singleton tuning goes in `ContentPack.tuning` (S1: `tuning.finance`); later packs override earlier ones key by key.
+- New conditions: `{ stat, lte }` and `{ since: unlockId, sec }` (sim seconds since that unlock fired, false before it fires) for unlock spacing.
+- The M1 pack lives in `src/content/m1/`, one file per slice. Stats S1 reads before their writers exist sit in `m1/stubs.ts`; each slice moves its rows into its own file when it lands. `demo/` is deleted in S8; until then its rates are converted to per year and its cash lines feed the M1 P&L stats.

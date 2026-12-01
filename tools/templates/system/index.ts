@@ -21,7 +21,10 @@ export const __camel__ = defineSystem({
   order: 60,
   init: (): __Name__State => ({ progress: 0 }),
 
-  /** dt-robust: integrate linearly, carry remainders, use hazard rates. Never count ticks. */
+  /**
+   * dt-robust: integrate linearly, carry remainders, use hazard rates. Never count ticks.
+   * Game rates are per in-game year: integrate `rate * ctx.dtYears` (decisions D16).
+   */
   tick(ctx, dt) {
     ctx.slice.progress += dt;
   },
