@@ -27,56 +27,55 @@ function Choice({ legend, items, value, set, testid }: { legend: string; items: 
 }
 
 function Preview({ p }: { p: PreviewView }) {
-  if (p.error) return <p class={`${css['previewNote']} ${k['muted']}`}>{p.error}</p>;
-  const short = p.fill < 0.995;
+  const empty = Boolean(p.error);
+  const short = !empty && p.fill < 0.995;
   return (
-    <dl class={css['preview']} data-testid="launch-preview">
+    <dl class={css['preview']} data-empty={empty || undefined} data-testid="launch-preview">
       <div>
         <dt>Review score</dt>
-        <dd>{p.score.toFixed(1)} / 10</dd>
+        <dd>{empty ? '—' : `${p.score.toFixed(1)} / 10`}</dd>
       </div>
       <div>
         <dt>Demand</dt>
-        <dd>{fmt.rate('tokens', p.tokens)}</dd>
+        <dd>{empty ? '—' : fmt.rate('tokens', p.tokens)}</dd>
       </div>
       <div>
         <dt>Compute to serve it</dt>
         <dd>
-          {fmt.unit('flopsRate', p.flops)}
+          {empty ? '—' : fmt.unit('flopsRate', p.flops)}
           <small data-tone={short ? 'bad' : undefined}>
-            {short ? '▼ ' : '✓ '}
-            {fmt.pct(p.fill)} served
+            {empty ? '\u00A0' : `${short ? '▼ ' : '✓ '}${fmt.pct(p.fill)} served`}
           </small>
         </dd>
       </div>
       <div>
         <dt>Price</dt>
-        <dd>{fmt.unit('money', p.price)} per M tokens</dd>
+        <dd>{empty ? '—' : `${fmt.unit('money', p.price)} per M tokens`}</dd>
       </div>
       <div>
         <dt>Revenue</dt>
-        <dd>{fmt.rate('money', p.revenue)}</dd>
+        <dd>{empty ? '—' : fmt.rate('money', p.revenue)}</dd>
       </div>
       <div>
         <dt>Gross margin</dt>
-        <dd>{fmt.pct(p.margin)}</dd>
+        <dd>{empty ? '—' : fmt.pct(p.margin)}</dd>
       </div>
       <div>
         <dt>Incidents</dt>
-        <dd>{fmt.num(p.incident)} a year</dd>
+        <dd>{empty ? '—' : `${fmt.num(p.incident)} a year`}</dd>
       </div>
       <div>
         <dt>Buyers who pick it</dt>
-        <dd>{fmt.pct(p.pick)}</dd>
+        <dd>{empty ? '—' : fmt.pct(p.pick)}</dd>
       </div>
       <div>
         <dt>Launch</dt>
         <dd>
-          {p.cost > 0 ? fmt.unit('money', p.cost) : 'free'}
+          {empty ? '—' : p.cost > 0 ? fmt.unit('money', p.cost) : 'free'}
           <small>
-            hype {fmt.signed(p.hype)}
-            {p.heat > 0 && ` · Heat +${fmt.num(p.heat)}`}
-            {p.board < 0 && ` · board ${fmt.signed(p.board)}`}
+            {empty
+              ? '\u00A0'
+              : `hype ${fmt.signed(p.hype)}${p.heat > 0 ? ` · Heat +${fmt.num(p.heat)}` : ''}${p.board < 0 ? ` · board ${fmt.signed(p.board)}` : ''}`}
           </small>
         </dd>
       </div>
@@ -130,7 +129,9 @@ export function LaunchTable({ full }: { full: boolean }) {
         <button type="button" class={`${k['btn']} ${k['primary']}`} disabled={!!p.error || full} onClick={launch} data-testid="launch-go">
           Launch
         </button>
-        {full && <span class={k['muted']}>Product staff are at capacity. Hire more to run another product.</span>}
+        {(p.error || full) && (
+          <span class={k['muted']}>{p.error || 'Product staff are at capacity. Hire more to run another product.'}</span>
+        )}
       </div>
     </section>
   );

@@ -159,7 +159,7 @@
 
 .preview {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: var(--sp-3) var(--sp-4);
   margin: var(--sp-2) var(--sp-4);
   padding: var(--sp-3);
@@ -183,22 +183,18 @@
   margin: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.preview[data-empty='true'] dd {
+  color: var(--ink-3);
 }
 
 .preview small {
+  min-height: 1.3em;
   font-family: var(--font-ui);
   font-size: var(--fs-xs);
   color: var(--ink-2);
-}
-
-.previewNote {
-  display: flex;
-  align-items: center;
-  min-height: 7rem;
-  margin: var(--sp-2) var(--sp-4);
-  padding: var(--sp-3);
-  border-radius: var(--r);
-  background: var(--hall);
 }
 
 .actions {
