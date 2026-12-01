@@ -233,6 +233,7 @@ function launch(ctx: Ctx, d: LaunchDraft): CommandResult {
     ctx.state.flags[RIVAL_REQ.launch] = p.area;
   }
   ctx.log(product.model === '' ? `Signed: ${product.name}.` : `Launched ${product.name}. Review score ${product.score.toFixed(1)}.`); // [NEON]
+  s.flows.market = marketFlows(marketEnv(ctx, t), s.products);
   ctx.markDirty();
   return ok;
 }
@@ -240,6 +241,7 @@ function launch(ctx: Ctx, d: LaunchDraft): CommandResult {
 function reprice(ctx: Ctx, p: { id: string; price?: string; customPrice?: number }): CommandResult {
   const prod = ctx.slice.products.find((x) => x.id === p.id);
   if (!prod || prod.price === '') return fail('Unknown product'); // [NEON]
+  const t = ctx.content.tuning.market;
   if (p.customPrice !== undefined && p.customPrice > 0) {
     if (!(Number.isFinite(p.customPrice) && p.customPrice >= 0.01 && p.customPrice <= 10_000)) {
       return fail('Custom price must be between $0.01 and $10,000 per M tokens');
@@ -248,12 +250,14 @@ function reprice(ctx: Ctx, p: { id: string; price?: string; customPrice?: number
     prod.customPrice = Math.round(p.customPrice * 10000) / 10000;
     const pc = form ? priceClassOf(prod.customPrice, formPref(ctx.content, form)) : undefined;
     prod.price = pc ? (pc === 'flagship' ? 'premium' : pc) : prod.price;
+    if (t) ctx.slice.flows.market = marketFlows(marketEnv(ctx, t), ctx.slice.products);
     ctx.markDirty();
     return ok;
   }
   if (!p.price || !opt(ctx.content, p.price, 'price')) return fail('Unknown price band'); // [NEON]
   prod.price = p.price;
   prod.customPrice = 0;
+  if (t) ctx.slice.flows.market = marketFlows(marketEnv(ctx, t), ctx.slice.products);
   ctx.markDirty();
   return ok;
 }
@@ -263,6 +267,13 @@ function unlaunch(ctx: Ctx, p: { id: string }): CommandResult {
   if (i < 0) return fail('Unknown product'); // [NEON]
   const [gone] = ctx.slice.products.splice(i, 1);
   if (gone) ctx.log(`${gone.name} is off the market.`); // [NEON]
+  const t = ctx.content.tuning.market;
+  if (t) {
+    ctx.slice.flows.market =
+      ctx.slice.products.length > 0
+        ? marketFlows(marketEnv(ctx, t), ctx.slice.products)
+        : { ...emptyMarket(), launchDelta: ctx.slice.launch.delta, launchDay: ctx.slice.launch.day };
+  }
   ctx.markDirty();
   return ok;
 }

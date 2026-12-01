@@ -322,4 +322,36 @@ describe('hidden ceilings & pre-RL UI', () => {
     expect(after.tokenEff).toBeGreaterThan(before.tokenEff);
     expect(after.taskPrice).toBeLessThan(before.taskPrice);
   });
+
+  it('distilled models show their own cheaper price immediately and repricing updates views while paused', () => {
+    const g = freshLab(['text_area', 'models_tab', 'launch_table', 'distill']);
+    g.dispatch('models/register', { name: 'Flagship Ultra', area: 'text', size: 'ultra', focus: { reasoning: 1 }, runC: 17.5 });
+    const teacher = g.state.models.list.at(-1)!;
+    expect(g.dispatch('models/release', { id: teacher.id, priceClass: 'flagship' })).toEqual({ ok: true });
+    expect(g.dispatch('models/launch', { form: 'api', model: teacher.id, price: 'premium', announce: 'quiet' })).toEqual({ ok: true });
+
+    // Distil a Nano student from the Flagship Ultra.
+    expect(g.dispatch('models/queueRun', { kind: 'distill', teacher: teacher.id, size: 'nano' })).toEqual({ ok: true });
+    g.advance(days(5));
+    const student = g.state.models.list.find((m) => m.teacher === teacher.id)!;
+    expect(student).toBeDefined();
+
+    // Student's preview and frontier price are immediately cheaper than the flagship teacher's ($50/M).
+    const rev = reviewView(g, null);
+    expect(rev?.id).toBe(student.id);
+    expect(rev!.pricePerM).toBeLessThan(10);
+    const pts = frontierPriceData(g, 'text').points;
+    const teacherPt = pts.find((p) => p.modelId === teacher.id)!;
+    const studentPt = pts.find((p) => p.modelId === student.id)!;
+    expect(teacherPt.price).toBeCloseTo(50, 2);
+    expect(studentPt.price).toBeLessThan(5);
+
+    // Launching and repricing the student updates Frontier immediately without advancing a tick (even while paused).
+    g.dispatch('clock/setPaused', { paused: true });
+    expect(g.dispatch('models/launch', { form: 'api', model: student.id, customPrice: 0.25, announce: 'quiet' })).toEqual({ ok: true });
+    const prod = g.state.models.products.find((p) => p.model === student.id)!;
+    expect(frontierPriceData(g, 'text').points.find((p) => p.modelId === student.id)!.price).toBeCloseTo(0.25, 4);
+    expect(g.dispatch('models/reprice', { id: prod.id, customPrice: 1.5 })).toEqual({ ok: true });
+    expect(frontierPriceData(g, 'text').points.find((p) => p.modelId === student.id)!.price).toBeCloseTo(1.5, 4);
+  });
 });

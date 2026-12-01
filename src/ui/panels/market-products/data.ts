@@ -7,7 +7,7 @@ import { describe, unlockRequirement } from '#engine/core/cond.ts';
 import type { LaunchOptionDef } from '#engine/core/content.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { formOpen, segmentOpen } from '#engine/systems/models/market.ts';
+import { formOpen, productPrice, segmentOpen } from '#engine/systems/models/market.ts';
 import { modelTokenEfficiency } from '#engine/systems/models/params.ts';
 import { launchPreview, productCap, type LaunchDraft } from '#engine/systems/models/products.ts';
 
@@ -70,7 +70,7 @@ export function productsView(g: Game): ProductsView {
         formName: formOf(g, p.form)?.name ?? p.form,
         price: p.price,
         customPrice: p.customPrice,
-        pricePerM: sig(f?.price ?? p.customPrice),
+        pricePerM: sig(productPrice(g.content, p) || f?.price || 0),
         fill: f && f.tokens > 0 ? Math.round((f.served / f.tokens) * 1000) / 1000 : 1,
         tokens: sig(f?.tokens ?? 0),
         revenue: sig(f?.revenue ?? 0),

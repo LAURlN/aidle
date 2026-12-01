@@ -115,10 +115,26 @@ export function LaunchTable({ full }: { full: boolean }) {
         <p class={k['muted']}>Preview at today’s market. Nothing ships until you press Launch.</p>
       </div>
       <div class={css['controls']}>
-        <Choice legend="Form" items={table.forms} value={form} set={setForm} testid="launch-form" />
+        <Choice
+          legend="Form"
+          items={table.forms}
+          value={form}
+          set={(next) => {
+            setCustomPriceInput('');
+            setForm(next);
+          }}
+          testid="launch-form"
+        />
         <label class={css['modelPick']}>
           <span>Model</span>
-          <select value={chosen} onChange={(e) => setModel((e.target as HTMLSelectElement).value)} data-testid="launch-model">
+          <select
+            value={chosen}
+            onChange={(e) => {
+              setCustomPriceInput('');
+              setModel((e.target as HTMLSelectElement).value);
+            }}
+            data-testid="launch-model"
+          >
             {table.models.length === 0 && <option value="">No model for this form</option>}
             {table.models.map((m) => (
               <option key={m.id} value={m.id} disabled={!!m.why}>

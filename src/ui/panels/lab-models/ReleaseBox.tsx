@@ -43,8 +43,13 @@ function releasePreview(id: string, tier: PriceClass | null, customPrice: number
   const eff = effectiveModelPrice(g.content, m, g.state.models, serveEff);
   const defaultClass = (m.releasePriceClass || priceClassOf(eff.price, refPrice)) as PriceClass;
   const useCustom = Number.isFinite(customPrice) && customPrice >= 0.01 && customPrice <= 10_000;
+  const keepExistingRelease = !useCustom && tier === null && m.releasePrice > 0;
   const picked = useCustom ? priceClassOf(customPrice, refPrice) : (tier ?? defaultClass);
-  const pricePerM = useCustom ? Math.round(customPrice * 10000) / 10000 : priceForClass(g.content, m.area, picked);
+  const pricePerM = useCustom
+    ? Math.round(customPrice * 10000) / 10000
+    : keepExistingRelease
+      ? m.releasePrice
+      : priceForClass(g.content, m.area, picked);
   const pd = frontierPriceData(g, m.area);
   const adjusted = pd.points.map((p) => {
     if (p.modelId !== m.id) return p;
@@ -80,18 +85,35 @@ export function ReleaseBox({ id }: { id: string }) {
   const [pickClass, setPickClass] = useState<PriceClass | null>(null);
   const [customInput, setCustomInput] = useState('');
   const [draftName, setDraftName] = useState('');
-  const parsedCustom = customInput.trim() !== '' ? Number(customInput) : 0;
+  const [lastId, setLastId] = useState(id);
+  const switched = id !== lastId;
+  if (switched) {
+    setLastId(id);
+    setPickClass(null);
+    setCustomInput('');
+    setDraftName('');
+  }
+  const effPick = switched ? null : pickClass;
+  const effInput = switched ? '' : customInput;
+  const parsedCustom = effInput.trim() !== '' ? Number(effInput) : 0;
   const validCustom = Number.isFinite(parsedCustom) && parsedCustom >= 0.01 && parsedCustom <= 10_000 ? parsedCustom : 0;
-  const json = useView(() => JSON.stringify(releasePreview(id, pickClass, validCustom)), [id, pickClass, validCustom]).value;
+  const json = useView(() => JSON.stringify(releasePreview(id, effPick, validCustom)), [id, effPick, validCustom]).value;
   const v = JSON.parse(json) as ReleasePreview | null;
   if (!v) return null;
-  const activeClass = pickClass ?? v.defaultClass;
+  const activeClass = effPick ?? v.defaultClass;
   const g0 = game();
 
   const submit = (e: Event): void => {
     e.preventDefault();
     const trimmed = draftName.trim();
-    const payload = validCustom > 0 ? { customPrice: validCustom } : { priceClass: activeClass };
+    const payload =
+      validCustom > 0
+        ? { customPrice: validCustom }
+        : effPick !== null
+          ? { priceClass: effPick }
+          : !v.internal
+            ? { customPrice: v.pricePerM }
+            : { priceClass: activeClass };
     if (command('models/release', { id, ...(trimmed ? { name: trimmed } : {}), ...payload }).ok) {
       setDraftName('');
     }
@@ -151,8 +173,8 @@ export function ReleaseBox({ id }: { id: string }) {
           min="0.01"
           max="10000"
           step="any"
-          value={customInput}
-          placeholder={`Preset: ${fmt.unit('money', priceForClass(g0.content, v.area, activeClass))}/M (min $0.01)`}
+          value={effInput}
+          placeholder={`Current: ${fmt.unit('money', v.pricePerM)}/M (min $0.01)`}
           onInput={(e) => setCustomInput(e.currentTarget.value)}
           data-testid="release-custom-price"
         />

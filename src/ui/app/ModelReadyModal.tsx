@@ -144,20 +144,29 @@ export function ModelReadyModal() {
   const [customInput, setCustomInput] = useState('');
   const [draftName, setDraftName] = useState('');
   const [lastId, setLastId] = useState('');
-  const parsedCustom = customInput.trim() !== '' ? Number(customInput) : 0;
-  const validCustom = Number.isFinite(parsedCustom) && parsedCustom >= 0.01 && parsedCustom <= 10_000 ? parsedCustom : 0;
-  const json = useView((g) => JSON.stringify(reviewView(g, pickClass, validCustom)), [pickClass, validCustom]).value;
-  const v = JSON.parse(json) as ReviewView | null;
-
-  if (v && v.id !== lastId) {
-    setLastId(v.id);
+  const pendingId = useView((g) => (g.state.events.tray.length === 0 ? g.state.models.pendingReview : ''), []).value;
+  const switched = pendingId !== '' && pendingId !== lastId;
+  if (switched) {
+    setLastId(pendingId);
     setPickClass(null);
     setCustomInput('');
     setDraftName('');
   }
+  const effPick = switched ? null : pickClass;
+  const effInput = switched ? '' : customInput;
+  const parsedCustom = effInput.trim() !== '' ? Number(effInput) : 0;
+  const validCustom = Number.isFinite(parsedCustom) && parsedCustom >= 0.01 && parsedCustom <= 10_000 ? parsedCustom : 0;
+  const json = useView((g) => JSON.stringify(reviewView(g, effPick, validCustom)), [effPick, validCustom]).value;
+  const v = JSON.parse(json) as ReviewView | null;
 
   const g0 = game();
-  const activeClass = pickClass ?? v?.defaultClass ?? 'standard';
+  const activeClass = effPick ?? v?.defaultClass ?? 'standard';
+
+  const resetDraft = (): void => {
+    setPickClass(null);
+    setCustomInput('');
+    setDraftName('');
+  };
 
   const resumeIfAutoPaused = (): void => {
     if (v?.autoPaused) command('clock/setPaused', { paused: false });
@@ -165,6 +174,7 @@ export function ModelReadyModal() {
 
   const onKeepInternal = (): void => {
     if (!v) return;
+    resetDraft();
     command('models/keepInternal', { id: v.id });
     resumeIfAutoPaused();
   };
@@ -175,6 +185,7 @@ export function ModelReadyModal() {
     const trimmed = draftName.trim();
     const payload = validCustom > 0 ? { customPrice: validCustom } : { priceClass: activeClass };
     if (command('models/release', { id: v.id, ...(trimmed ? { name: trimmed } : {}), ...payload }).ok) {
+      resetDraft();
       resumeIfAutoPaused();
     }
   };
@@ -182,6 +193,7 @@ export function ModelReadyModal() {
   const onRetire = (): void => {
     if (!v) return;
     if (command('models/retire', { id: v.id }).ok) {
+      resetDraft();
       resumeIfAutoPaused();
     }
   };
@@ -290,7 +302,7 @@ export function ModelReadyModal() {
                 min="0.01"
                 max="10000"
                 step="any"
-                value={customInput}
+                value={effInput}
                 placeholder={`Preset: ${fmt.unit('money', priceForClass(g0.content, v.area, activeClass))}/M (min $0.01)`}
                 onInput={(e) => setCustomInput(e.currentTarget.value)}
                 data-testid="review-custom-price"

@@ -32,6 +32,16 @@ export function priceForClass(content: Content, area: string, tier: PriceClass):
   return Math.max(0.01, Math.round(areaRefPrice(content, area) * PRICE_CLASS_MULT[tier] * 10000) / 10000);
 }
 
+/** Direct $/M price for a live product (never lags behind `flows.market` when paused). */
+export function liveProductPrice(content: Content, p: Pick<ModelsState['products'][number], 'form' | 'price' | 'customPrice'>): number {
+  const form = content.byId.launchOptions.get(p.form);
+  if (!form || form.licence) return 0;
+  if (p.customPrice > 0) return p.customPrice;
+  const firstSeg = Object.keys(form.fit ?? {})[0];
+  const pref = (firstSeg ? content.byId.segments.get(firstSeg)?.pref : undefined) ?? 1;
+  return (content.byId.launchOptions.get(p.price)?.mult ?? 1) * pref;
+}
+
 /**
  * Effective price of a player model: live launched product price first, then
  * explicit release price if set by the player, else estimated serving price.
@@ -43,8 +53,12 @@ export function effectiveModelPrice(
   serveEff = 1,
 ): { price: number; estimated: boolean } {
   const liveProd = s.products.find((p) => p.model === m.id);
-  const liveFlow = liveProd ? s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
-  if (liveFlow) return { price: liveFlow.price, estimated: false };
+  if (liveProd) {
+    const direct = liveProductPrice(content, liveProd);
+    if (direct > 0) return { price: direct, estimated: false };
+    const liveFlow = s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0);
+    if (liveFlow) return { price: liveFlow.price, estimated: false };
+  }
   if (m.releasePrice > 0) return { price: m.releasePrice, estimated: false };
   return { price: estimatedModelPrice(content, m.area, m.size, m.focus, serveEff, m.paramsB ?? 0), estimated: true };
 }

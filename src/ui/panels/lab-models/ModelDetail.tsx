@@ -74,10 +74,10 @@ export function ModelDetail({ id }: { id: string }) {
   return (
     <div class={css['detail']} data-testid="model-detail">
       <ModelCard id={id} interactive={false} />
-      {!retired && <ReleaseBox id={id} />}
-      <RenameBox id={id} />
-      {!retired && <RlBox id={id} />}
-      {!retired && <DistillBox id={id} />}
+      {!retired && <ReleaseBox key={id} id={id} />}
+      <RenameBox key={id} id={id} />
+      {!retired && <RlBox key={id} id={id} />}
+      {!retired && <DistillBox key={id} id={id} />}
       {reports.map((r) => (
         <ReportById key={r} id={r} />
       ))}

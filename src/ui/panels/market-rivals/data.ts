@@ -6,7 +6,8 @@ import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { arenaScore, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, frontierDelta, type ParetoPoint } from '#engine/systems/models/bench.ts';
-import { effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
+import { sizeProfile } from '#engine/systems/models/params.ts';
+import { effectiveModelPrice, liveProductPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { leaderboard, rivalPrice, YOU } from '#engine/systems/models/rivals.ts';
 
 export interface BoardRowView {
@@ -136,32 +137,33 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
   for (const p of s.products) {
     const m = s.list.find((x) => x.id === p.model && !x.retired);
     const f = s.flows.market.products.find((x) => x.id === p.id);
-    if (!m || m.area !== target || !f || (pricedOnly && !(f.price > 0))) continue;
+    const livePrice = liveProductPrice(g.content, p) || f?.price || 0;
+    if (!m || m.area !== target || (!f && !(livePrice > 0)) || (pricedOnly && !(livePrice > 0))) continue;
     launchedModelIds.add(m.id);
-    const sizeDef = g.content.byId.sizes.get(m.size);
-    const speed = tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0);
-    const pc = priceClassOf(f.price > 0 ? f.price : refPrice, refPrice);
+    const sp = sizeProfile(m.size, m.paramsB ?? 0, g.content.byId.sizes);
+    const speed = tokensPerSec(1, m.base.runC, sp.serveCost, m.focus['speed'] ?? 0);
+    const pc = priceClassOf(livePrice > 0 ? livePrice : refPrice, refPrice);
     raw.push({
       id: p.id,
       modelId: m.id,
       name: p.name,
       labName: g.state.info.labName,
-      size: sizeDef?.name ?? m.size,
-      price: f.price,
+      size: sp.label,
+      price: livePrice,
       priceClass: pc,
       priceClassLabel: PRICE_CLASS_LABEL[pc],
       speed,
       ii: indexScore(t, benches, modelContender(m, methods)),
       straw: '',
       you: true,
-      share: Math.round(f.share * 1000) / 1000,
+      share: Math.round((f?.share ?? 0) * 1000) / 1000,
     });
   }
   if (!pricedOnly) {
     const serveEff = g.stat('serve.eff') || 1;
     for (const m of s.list) {
       if (m.retired || m.internal || m.area !== target || launchedModelIds.has(m.id)) continue;
-      const sizeDef = g.content.byId.sizes.get(m.size);
+      const sp = sizeProfile(m.size, m.paramsB ?? 0, g.content.byId.sizes);
       const { price: est, estimated } = effectiveModelPrice(g.content, m, s, serveEff);
       const pc = priceClassOf(est, refPrice);
       raw.push({
@@ -169,12 +171,12 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
         modelId: m.id,
         name: m.name,
         labName: g.state.info.labName,
-        size: sizeDef?.name ?? m.size,
+        size: sp.label,
         price: est,
         priceClass: pc,
         priceClassLabel: PRICE_CLASS_LABEL[pc],
         estimated,
-        speed: tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0, serveEff),
+        speed: tokensPerSec(1, m.base.runC, sp.serveCost, m.focus['speed'] ?? 0, serveEff),
         ii: indexScore(t, benches, modelContender(m, methods)),
         straw: '',
         you: true,
