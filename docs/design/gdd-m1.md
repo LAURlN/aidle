@@ -130,9 +130,10 @@ After any choice there are 30 days of grace before the crisis can fire again. Th
 
 **Pre-training run.**
 - `F` = raw FLOP accumulated from `train.used`. Normal runs spend 20 % of it on ablations; a YOLO run skips them.
-- `runC = log₁₀(F × 0.8 × algo_area × data.quality) − dataPenalty`
+- `runC = log₁₀(F × 0.8 × algo_area × data.quality) − dataPenalty + noise`
   - `algo_area` = product of research multipliers for that area, frozen at run start.
   - `data.quality` ∈ [0.8, 1.5] (§5.8).
+  - `noise`: seeded run-to-run variance drawn via `ctx.rng` when the job is queued (zero mean, σ = 0.10 C, mild right skew `0.20`; YOLO runs scale spread ×1.8). Stored on the job/model as an input; the scaling-law forecast line stays at the expected value while the planner previews a 10th–90th percentile range.
 - Data need: `D_need = sqrt(3.33 × F) × dataMult_size` tokens. Vision runs use public sets and need no Data.
   - Have = fresh + ¼ × reused (`data_seen`).
   - If have < need: `dataPenalty = 0.5 × log₁₀(need/have)`.
@@ -145,24 +146,24 @@ After any choice there are 30 days of grace before the crisis can fire again. Th
 | Term | Value |
 |---|---|
 | base | `runC + sizeOffset` (§5.5) |
-| ceiling | `base + H`; `H` = 0.8 (+0.2 per post-training paper) |
-| RL gain | `gap × (1 − e^(−eff × share))`, with `gap = methodCeiling − current`, `methodCeiling = base + H × methodShare`, and `share = F_rl / 10^runC` |
+| ceiling (hidden) | `base + H`; `H = ceiling.headroom × headroomMult`, where `ceiling.headroom` = 0.8 (+0.2 per post-training paper) and `headroomMult` is drawn per model from a lognormal distribution (mean ×2.0, spread ±40 %) and stored as an input. Never shown in the UI. |
+| RL gain | `min(gap, gap × (1 − e^(−eff × share)) × rlNoise)`, with `gap = methodCeiling − current`, `methodCeiling = base + H × methodShare`, `share = F_rl / 10^runC`, and `rlNoise` lognormal (mean 1, σ = 0.15) |
 | reward hack | `hack = gain × hackiness × (1 + 2 × closed²) × (1 − 0.5 × safety.coverage) × rl.hackMult`, where `closed = (cur − base) / H` |
 | bench capability | `base + Σ gain` (what benchmarks and leaderboards see) |
 | real capability | `base + Σ (gain − hack)` (what customers, demand and incidents see) |
 
 | RL method | Unlock | eff | methodShare | hackiness | Side effects |
 |---|---|---|---|---|---|
-| `rlhf` | `rlhf` (Era 3) | 4 | 0.5 | 0.25 | Enables the Chat and Enterprise forms. First layer: model risk × 0.6. Sycophancy +1 per layer. |
-| `rlvr` | `rlvr` (Era 3) | 3 | 1.0 | 0.40 | +0.3 focusAdj on reasoning and coding benchmarks |
+| `rlhf` | `rlhf` (Era 3) | 5 | 0.6 | 0.22 | Enables the Chat and Enterprise forms. First layer: model risk × 0.6. Sycophancy +1 per layer. |
+| `rlvr` | `rlvr` (Era 3) | 4 | 1.0 | 0.38 | +0.3 focusAdj on reasoning and coding benchmarks |
 
-RL intensity: Light 2 %, Standard 6 %, Heavy 15 % of `10^runC`. A run takes `F_rl / train.used` seconds. Only one train job runs at a time until the node `job_scheduler` allows two.
+RL intensity: Light 2 %, Standard 6 %, Heavy 15 % of `10^runC`. A run takes `F_rl / train.used` seconds. Tuned so the first 1–2 RL runs on a good base beat a comparable pre-train, then diminish; players discover each base's room from observed gains. Only one train job runs at a time until the node `job_scheduler` allows two.
 
 **Distillation (Era 3).**
 - The student must be a smaller size tier than its teacher.
-- `student base = teacher real capability + gap_size`, with gap: Pro −0.15, Mini −0.35, Nano −0.8.
+- `student base = teacher real capability + gap_size + noise` (σ = 0.06 C), with gap: Pro −0.15, Mini −0.35, Nano −0.8.
 - Cost: 3 % of the teacher's `10^runC` in compute; no data.
-- The student keeps the teacher's focus, has ceiling `base + 0.5 × H`, and does not raise lab C.
+- The student keeps the teacher's focus, has hidden ceiling `base + 0.5 × H`, and does not raise lab C.
 - This replaces the M0 stub `DISTILL_SHARE`.
 
 **Focus.** Shares over `reasoning`, `coding`, `creative`, `agentic`, `speed`.
@@ -318,16 +319,16 @@ All of these live in one system because training, products and rivals read each 
 
 | Part | State | Actions | UI |
 |---|---|---|---|
-| **Training** | `queue[] {kind: pretrain\|rl\|distill\|synth, cfg, F, F_target, endDay, yolo}` (max 3), `lastCfg`, `autopilot {repeat, rlToClosed}` | `queueRun`, `cancel`, `reorder`, `repeatLast`, `setAutopilot` | Lab › Training. Hero: the loss curve on the datacenter roof, dashed forecast, checkpoint pips and a sample bubble whose tier follows the current C. Config: area, size, focus (5 sliders), length, YOLO. Preview: forecast C, data need vs. have, ETA, bar at ETA. |
-| **Portfolio** | `list[]` as in D13, plus `traits {risk, syco}`, `internal`, `reports[]` (last 20) | `rename`, `retire` | Lab › Models: cards with a stacked bar (base plus RL layers under a dashed ceiling) and benchmark chips. Lab › Frontier: all-time C vs. year with W, rivals and promise bars. |
+| **Training** | `queue[] {kind: pretrain\|rl\|distill\|synth, cfg, F, F_target, endDay, yolo, noise, headroomMult}` (max 3), `lastCfg`, `autopilot {repeat, rlToClosed}` | `queueRun`, `cancel`, `reorder`, `repeatLast`, `setAutopilot` | Lab › Training. Hero: the loss curve on the datacenter roof, dashed expected forecast, checkpoint pips and a sample bubble whose tier follows the current C. Plan a run: run-type switcher (`Pre-train`, plus `Post-train (RL)` and `Distil` once unlocked); area picker always visible with disabled locked areas and data-driven unlock requirements; size, focus (5 sliders), length, YOLO. Previews show fuzzy C/gain ranges, data need vs. have, ETA, bar at ETA. |
+| **Portfolio** | `list[]` as in D13 (with `headroomMult` and `noise`), plus `traits {risk, syco}`, `internal`, `reports[]` (last 20) | `rename`, `retire` | Lab › Models: before RL unlocks, clean base/benchmark cards with no RL chrome; after RL unlocks, stacked bar (base plus RL layers on a fixed visual scale; hidden ceiling never shown) and benchmark chips. Model details reuse the RL and Distil planner forms as a shortcut. Lab › Frontier: all-time C vs. year with W, rivals and promise bars. |
 | **Market** | `products[] {id, model, form, segment[], priceBand, personality, announce, launchedDay, score}`, transient `flows` | `launch`, `reprice`, `unlaunch` | Market › Products: Launch Table (preview: demand, FLOP/s needed, revenue/mo, margin, incident odds), live products with served %. Market › Contracts (Era 1 licensing). |
 | **Rivals and bench** | `rivals.<area>[]` (D13), `rivalState {lab: {nextDay, lastCap}}`, `benchActive[]`, `indexVersion` | — | Market › Rivals. Hero: Pareto chart. Per-area leaderboards (rows slide; crown at #1; days at #1). |
 
 - **Publishes:** `lab.c`, `lab.bestReal.<area>`, `lab.bench.<area>`, `lab.benchGap.<area>`, `models.count`, `train.demand`, `serve.demand`, `income.market`, `income.licensing`, `users.tokens`, `risk.incidentRate`, `talent.pressure`, `bar.<area>`, `hype.launchDelta` (one-shot), `market.share.text`.
 - **Reads:** `split.alloc.*`, `algo.eff.*`, `data.quality`, `ceiling.headroom`, `cluster.cap`, `serve.eff`, `serve.internal`, `rl.hackMult`, `safety.coverage`, `heat`, `hype`.
 - **Reports:**
-  - **Run report:** runC; FLOP and average utilization; algo ×; data fresh/reused/penalty; size offset; forecast Δ; launch-style score vs. bar; rank.
-  - **RL report:** gain; hack share; % of headroom closed; next gain at the same intensity. If next gain < 0.05, the line reads "consider a new base" [NEON].
+  - **Run report:** runC; FLOP and average utilization; algo ×; data fresh/reused/penalty; size offset; forecast Δ with lucky/unlucky seed note ("+0.07 over forecast: a lucky seed" [NEON]); launch-style score vs. bar; rank.
+  - **RL report:** gain; hack share; benchmark vs. real; observed return trend against the previous run (never the hidden ceiling or % closed). When gain < 0.05, reads "the last run gained +0.04; returns are fading. Consider a new base." [NEON].
   - **Launch report** (30 days after launch): score; demand vs. capacity; frontier Δ; share; revenue/mo; hype Δ; incident odds.
 
 ### 3.8 Data (`data`, new)

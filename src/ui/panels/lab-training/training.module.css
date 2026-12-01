@@ -190,10 +190,10 @@
   gap: var(--sp-2) var(--sp-3);
 }
 
-.field fieldset {
+.field fieldset,
+.field [role='radiogroup'] {
   flex-wrap: wrap;
 }
-
 .field fieldset button {
   display: inline-flex;
   align-items: center;
@@ -202,18 +202,15 @@
   min-height: var(--tap);
   padding: 0 var(--sp-3);
 }
-
 .field fieldset button:disabled {
   color: var(--ink-3);
   opacity: 0.75;
   cursor: not-allowed;
 }
-
 .areaGroup {
   display: grid;
   gap: var(--sp-1);
 }
-
 .lockHints {
   display: flex;
   flex-wrap: wrap;
@@ -224,33 +221,25 @@
   font-size: var(--fs-xs);
   color: var(--ink-2);
 }
-
 .lockHints li {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-
 .previewNote {
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--ink-2);
 }
-
 .fieldLabel {
   min-width: 4.5rem;
   font-size: var(--fs-sm);
   font-weight: 650;
   color: var(--ink-2);
 }
-
 .nameInput {
   flex: 1 1 12rem;
   width: auto;
-}
-
-.field [role='radiogroup'] {
-  flex-wrap: wrap;
 }
 
 .focus {
