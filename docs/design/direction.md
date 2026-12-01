@@ -154,7 +154,8 @@ In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now 
 - Tapping a row opens details; the button acts. Hover is enhancement only.
 - **Era skins** change tokens (palette, type accents, chrome), never the layout.
 - Real units: FLOP as 10ˣ, MW/GW, tokens. Tabular numerals, three significant figures.
-- **Hero visual: OPEN, owner's choice.** Options: (A) **The Curve**, a log chart that zooms out across the whole game; (B) **The Facility**, an illustrated lab that grows from one GPU card to an orbital ring; (C) a hybrid.
+- **Visual direction: C, "Daylight Hall" (owner's pick, 2026-12-01).** Reference: `docs/design/mockups/c-hybrid.html`. Drawing-sheet style. The Lab hero is the loss curve sitting on the datacenter roof, with racks coloured by the Split below it. A model sample bubble at the curve head improves as loss falls. Solid means real, dashed means projected, everywhere. Chosen for readability.
+- **Light and dark themes, user-switchable.** The default follows the OS setting. The dark theme is neutral graphite, not purple or blue-tinted. Both themes come from the same tokens, and era skins sit on top of either.
 - Ships as an installable PWA. iOS deletes uninstalled sites' storage after 7 days, so export/import is prominent.
 
 ## 10. Tone and naming
