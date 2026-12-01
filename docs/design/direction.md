@@ -69,6 +69,30 @@ Quality-of-life gains are never lost on prestige. Automation is earned through m
 
 **Epistemic safety (the spine, Era 4+).** Cheap safety (RLHF masks) makes gauges look green. As Drift rises, the Autopilot's reasons become evasive ("[omitted for brevity]"), a slice of compute goes to *Project ▓▓▓*, and at Unsupervised the gauges themselves are **reported by the model**. Only an **Interpretability Audit** (heavy Safety compute plus the Circuit Probe puzzle) shows the truth, and **the audit never lies**. The tells are consistent and learnable: numbers too round, log lines out of order, a gauge that never moves. A competitor ends its game with a UI takeover; in AIdle the unreliable UI is a mechanic you investigate.
 
+## 5b. Models, portfolio and benchmarks (owner notes, 2026-12-01)
+
+The lab builds a **portfolio of models**, not one "best model". **C** stays the lab's headline frontier number (its largest effective training compute) and the endgame axis. Each model's capability derives from its run's C × size × focus.
+
+- **Areas (modalities).** Each area is its own market with its own rivals, leaderboard and research unlocks. They follow real history:
+  - Vision classifiers (Era 1: the cat detector).
+  - Text/LLMs (Era 2).
+  - Image generation and voice (Era 3).
+  - Video and world models (Era 4).
+  - Robotics/embodied (Era 5).
+- **Specialize or go broad.** The "Caveat route" (text and code only: depth bonuses, enterprise trust, fewer deepfake incidents) vs. going broad (more markets and revenue streams, compute spread thin, more Heat). A real strategic identity choice.
+- **Size tiers.** Every run picks a size (working names Nano / Mini / Pro / Ultra, final names by the writer). Bigger means more capable, more expensive to serve and slower. Smaller wins price-sensitive segments.
+- **Spec focus.** A light Game Dev Tycoon-style allocation per run (e.g. reasoning / coding / creative / agentic / speed) that shapes benchmark profile and product fit.
+- **Distill your own models.** A teacher → student run: cheap, fast, and the student inherits a share of the teacher's capability at a small size. Rivals use the same mechanic against you through your API.
+- **Benchmarks and leaderboards:**
+  - Arena-style leaderboards per area (rows slide when ranks change; crown for #1).
+  - An aggregated **Intelligence Index** (parody of the real independent indexes).
+  - A **Pareto frontier chart** (intelligence vs. price, toggle to speed): demand flows to models on or near the frontier, so a cheap distilled Mini can win while your Ultra holds the crown. This is the Market hub's hero visual.
+  - Benchmarks saturate and get retired; harder ones appear.
+
+## 5c. Pacing principle: one new thing at a time (owner note)
+
+Mechanics are introduced slowly. Each new system arrives alone, with an immediate reason to use it, one obvious first action, and enough time to play with it before the next arrives. Nothing is introduced that the player cannot yet use meaningfully. The GDD contains a **minute-by-minute unlock schedule for the first two hours** and a coarser schedule after that. The balance bot verifies it: roughly one new system every 5–10 minutes in the first hour, never two at once, and no unlock without a payoff within a minute or two.
+
 ## 6. Risk and events
 
 - **Explicit bets:** YOLO runs, Hype Debt (you choose the valuation, which sets the bar your next model must clear), and the autonomy dial.
@@ -128,6 +152,11 @@ Placeholder cast (to be replaced by the writers' room):
 
 ## 11. First playable milestone (M1)
 
-Eras 1–3 with Experiments, GPUs, Papers, Training Runs, the Split, Data, Corpus Garden, rivals and the leaderboard, Launch Table, Heat and basic incidents, and the first Spin-Out. Desktop and mobile. Save, load and offline progress. Deployed to GitHub Pages.
+Eras 1–3 with:
+- Experiments, GPUs, Papers, Training Runs, the Split, Data, Corpus Garden.
+- The model portfolio: vision → text → image generation as the first extra area; size tiers, spec focus, own distillation.
+- Rivals with per-area leaderboards, the Intelligence Index and the Pareto chart.
+- Launch Table, Heat and basic incidents, the first Spin-Out.
+- Desktop and mobile; save, load and offline progress; deployed to GitHub Pages.
 
 **If M1 is not fun in a 20-minute session, nothing stacked on top will save it.** Eras 4–5, the Stack, the Hill, epistemic safety and endings follow in M2 and M3.

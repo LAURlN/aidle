@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AIdle — Halcyon Lab (Era 3: The Facility)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Cleanroom Instrument Console Palette */
+    --bg-console: #EAEFF4;
+    --surface-panel: #F7F9FB;
+    --surface-raised: #FFFFFF;
+    --surface-subtle: #E1E8F0;
+    --border-seam: #CBD5E1;
+    --border-strong: #AEBCCB;
+
+    /* Ink (AA/AAA verified on light surfaces) */
+    --ink-primary: #141C27;
+    --ink-secondary: #425267;
+    --ink-muted: #586A80;
+
+    /* Recessed Cold-Aisle Observation Bay */
+    --bay-bg: #111923;
+    --bay-surface: #1A2433;
+    --bay-border: #28364A;
+    --bay-ink: #E6EEF8;
+    --bay-muted: #8FA3BC;
+
+    /* Hardware & Workload Accents (Okabe-Ito derived) */
+    --cobalt: #0072B2;
+    --cobalt-bright: #34A2E8;
+    --cobalt-soft: rgba(0, 114, 178, 0.11);
+
+    --teal: #008A64;
+    --teal-bright: #1EC997;
+    --teal-soft: rgba(0, 138, 100, 0.11);
+
+    --indigo: #5E4FD4;
+    --indigo-bright: #9084FA;
+
+    --sky: #2589C4;
+    --sky-bright: #56B4E9;
+
+    /* Hardware Power Warning (84% cap) */
+    --amber: #B86104;
+    --amber-bright: #F59E0B;
+    --amber-soft: rgba(217, 119, 6, 0.13);
+
+    /* DeepSeep Distillation Siphon (distinct from red gauges) */
+    --siphon: #B3317B;
+    --siphon-bright: #E855A8;
+    --siphon-soft: rgba(179, 49, 123, 0.11);
+
+    /* Red strictly reserved for Heat & Drift gauges */
+    --crimson: #C42D23;
+    --crimson-soft: rgba(196, 45, 35, 0.11);
+
+    /* Typography */
+    --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Radii */
+    --r-sm: 4px;
+    --r-md: 7px;
+    --r-bay: 10px;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-console);
+    color: var(--ink-primary);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font-family: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* =========================================================
+     APP SHELL — DESKTOP (≥1024px)
+  ========================================================= */
+  .app-shell {
+    display: grid;
+    grid-template-rows: 52px 1fr 28px;
+    grid-template-columns: 184px 1fr 312px;
+    grid-template-areas:
+      "hud hud hud"
+      "rail main inspector"
+      "ticker ticker ticker";
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* ---------- TOP HUD ---------- */
+  .hud {
+    grid-area: hud;
+    background: var(--surface-raised);
+    border-bottom: 1px solid var(--border-seam);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+    z-index: 20;
+  }
+
+  .hud-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--bay-bg);
+    display: grid;
+    place-items: center;
+    border: 1px solid #2A3A50;
+  }
+
+  .brand-name {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+
+  .brand-era {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    padding-left: 10px;
+    border-left: 1px solid var(--border-seam);
+    white-space: nowrap;
+  }
+
+  .brand-era strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--ink-primary);
+    margin-right: 4px;
+  }
+
+  .hud-resources {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .res-pill {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: var(--r-sm);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-seam);
+    white-space: nowrap;
+  }
+
+  .res-icon {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .res-icon.cash { color: var(--teal); }
+  .res-icon.compute { color: var(--cobalt); }
+  .res-icon.data { color: var(--sky); }
+  .res-icon.insight { color: var(--indigo); }
+  .res-icon.hype { color: var(--amber); }
+
+  .res-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink-primary);
+  }
+
+  .res-rate {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .hud-gauges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .gauge-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 9px;
+    border-radius: var(--r-sm);
+    background: var(--crimson-soft);
+    border: 1px solid rgba(196, 45, 35, 0.28);
+    font-size: 12px;
+    color: var(--ink-primary);
+    white-space: nowrap;
+  }
+
+  .gauge-chip.drift {
+    background: var(--surface-panel);
+    border-color: var(--border-seam);
+  }
+
+  .gauge-label {
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  .gauge-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--crimson);
+  }
+
+  .gauge-chip.drift .gauge-val {
+    color: var(--ink-primary);
+  }
+
+  .heat-bar-track {
+    width: 34px;
+    height: 6px;
+    background: rgba(196, 45, 35, 0.18);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .heat-bar-fill {
+    height: 100%;
+    width: 34%;
+    background: var(--crimson);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .drift-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--crimson);
+    opacity: 0.35;
+  }
+
+  .hud-mobile-expand {
+    display: none;
+  }
+
+  /* ---------- LEFT RAIL ---------- */
+  .rail {
+    grid-area: rail;
+    background: var(--surface-panel);
+    border-right: 1px solid var(--border-seam);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 10px;
+    overflow-y: auto;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: var(--r-md);
+    text-align: left;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nav-btn-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .nav-ico {
+    width: 18px;
+    height: 18px;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+  }
+
+  .nav-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink-primary);
+    display: block;
+    line-height: 1.15;
+  }
+
+  .nav-sub {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--ink-secondary);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .nav-btn[aria-current="page"] {
+    background: var(--surface-raised);
+    border-color: var(--border-strong);
+    box-shadow: inset 3px 0 0 var(--cobalt);
+  }
+
+  .nav-btn[aria-current="page"] .nav-ico {
+    color: var(--cobalt);
+  }
+
+  .nav-btn.is-locked {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .nav-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: var(--cobalt-soft);
+    color: var(--cobalt);
+    white-space: nowrap;
+  }
+
+  .nav-badge.amber {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+
+  .rail-footer {
+    border-top: 1px solid var(--border-seam);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .deployed-card {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-md);
+    padding: 9px 10px;
+  }
+
+  .deployed-kicker {
+    font-size: 11px;
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  .deployed-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-primary);
+    margin-top: 2px;
+  }
+
+  .deployed-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .c-badge {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--cobalt);
+    background: var(--cobalt-soft);
+    padding: 1px 6px;
+    border-radius: var(--r-sm);
+  }
+
+  .rail-util-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .util-btn {
+    flex: 1;
+    height: 32px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-sm);
+  }
+
+  /* ---------- MAIN PANE ---------- */
+  .main-pane {
+    grid-area: main;
+    padding: 12px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  /* ========== HERO: THE FACILITY OBSERVATION BAY ========== */
+  .facility-bay {
+    background: var(--bay-bg);
+    border: 1px solid #253345;
+    border-radius: var(--r-bay);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .bay-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: rgba(12, 18, 26, 0.85);
+    border-bottom: 1px solid var(--bay-border);
+    gap: 10px;
+  }
+
+  .bay-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .bay-title {
+    color: var(--bay-ink);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .zoom-ladder {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--bay-muted);
+  }
+
+  .zoom-step {
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: #5D718A;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .zoom-step.unlocked {
+    color: var(--bay-muted);
+  }
+
+  .zoom-step.active {
+    background: rgba(52, 162, 232, 0.2);
+    color: #79CAFF;
+    border: 1px solid rgba(52, 162, 232, 0.4);
+  }
+
+  .zoom-sep {
+    color: #394A60;
+    font-size: 10px;
+  }
+
+  .bay-status-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .bay-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .bay-chip.power {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #FCD34D;
+  }
+
+  .bay-chip.siphon {
+    background: rgba(232, 85, 168, 0.16);
+    border: 1px solid rgba(232, 85, 168, 0.48);
+    color: #F79AD0;
+  }
+
+  .bay-chip.siphon.clamped {
+    background: rgba(30, 201, 151, 0.14);
+    border-color: rgba(30, 201, 151, 0.4);
+    color: #6EE7C3;
+  }
+
+  .bay-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 222px;
+    background: radial-gradient(ellipse at 44% 52%, #192638 0%, #111923 76%);
+  }
+
+  .facility-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Subtle CSS animations inside Facility SVG (respects reduced motion) */
+  @keyframes busbarPulse {
+    0%, 100% { opacity: 0.78; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes packetFlow {
+    from { stroke-dashoffset: 48; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes siphonDrain {
+    from { stroke-dashoffset: 36; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .anim-busbar {
+    animation: busbarPulse 2.6s ease-in-out infinite;
+  }
+
+  .anim-ib-flow {
+    stroke-dasharray: 6 10;
+    animation: packetFlow 1.4s linear infinite;
+  }
+
+  .anim-ib-flow-slow {
+    stroke-dasharray: 4 12;
+    animation: packetFlow 2.1s linear infinite;
+  }
+
+  .anim-siphon {
+    stroke-dasharray: 7 5;
+    animation: siphonDrain 1.05s linear infinite;
+  }
+
+  .anim-siphon.clamped {
+    animation-duration: 3.4s;
+    opacity: 0.48;
+  }
+
+  /* Interactive hoverable rack banks */
+  .rack-group {
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  /* Chatterbox 4 Live Training Strip docked to Bay bottom */
+  .bay-run-dock {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 12px;
+    background: #15202E;
+    border-top: 1px solid var(--bay-border);
+  }
+
+  .run-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .run-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .run-name-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .run-title {
+    color: var(--bay-ink);
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .run-target {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #79CAFF;
+    font-weight: 500;
+  }
+
+  .run-stats {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--bay-ink);
+  }
+
+  .run-eta {
+    color: var(--bay-muted);
+  }
+
+  .run-bar-track {
+    position: relative;
+    height: 7px;
+    background: #0D141D;
+    border-radius: 4px;
+    border: 1px solid #243347;
+    overflow: hidden;
+  }
+
+  .run-bar-fill {
+    height: 100%;
+    width: 63%;
+    background: linear-gradient(90deg, #1E77B8 0%, #38B0F8 100%);
+    border-radius: 3px;
+    transition: width 0.35s linear;
+  }
+
+  .run-ckpt {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgba(230, 238, 248, 0.32);
+  }
+
+  .run-spark-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 12px;
+    border-left: 1px solid var(--bay-border);
+  }
+
+  .spark-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+
+  .spark-label {
+    font-size: 11px;
+    color: var(--bay-muted);
+    white-space: nowrap;
+  }
+
+  .spark-delta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--teal-bright);
+    white-space: nowrap;
+  }
+
+  /* ========== COMPUTE SPLIT (DRAGGABLE) ========== */
+  .split-panel {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-md);
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .split-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .split-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .section-heading {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink-primary);
+    margin: 0;
+  }
+
+  .split-hint {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .split-presets {
+    display: flex;
+    gap: 4px;
+  }
+
+  .preset-btn {
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: var(--r-sm);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-seam);
+    color: var(--ink-secondary);
+  }
+
+  .preset-btn.active {
+    background: var(--cobalt-soft);
+    border-color: var(--cobalt);
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+
+  .split-track-wrap {
+    position: relative;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .split-bar {
+    width: 100%;
+    height: 16px;
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+  }
+
+  .split-seg {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: #FFFFFF;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: width 0.04s linear;
+  }
+
+  .seg-train { background: var(--cobalt); }
+  .seg-serve { background: var(--teal); }
+  .seg-research { background: var(--indigo); }
+  .seg-safety { background: var(--sky); }
+
+  .split-handle {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    cursor: ew-resize;
+    z-index: 4;
+  }
+
+  .split-handle::after {
+    content: "";
+    width: 8px;
+    height: 22px;
+    border-radius: 3px;
+    background: #FFFFFF;
+    border: 2px solid var(--ink-primary);
+    box-shadow: 0 1px 3px rgba(20, 28, 39, 0.25);
+  }
+
+  .split-legend {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    padding: 2px 6px;
+    border-radius: var(--r-sm);
+    background: var(--surface-panel);
+  }
+
+  .legend-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .legend-pct {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  /* ========== DECISION TRAY (2 CARDS) ========== */
+  .tray-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tray-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .decision-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .decision-card {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-left: 3px solid var(--cobalt);
+    border-radius: var(--r-md);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .decision-card.siphon-card {
+    border-left-color: var(--siphon);
+  }
+
+  .decision-card.funding-card {
+    border-left-color: var(--amber);
+  }
+
+  .decision-card.dismissed {
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+  }
+
+  .dec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dec-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-primary);
+  }
+
+  .dec-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .dec-tag.siphon {
+    background: var(--siphon-soft);
+    color: var(--siphon);
+  }
+
+  .dec-tag.funding {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+
+  .dec-body {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+    line-height: 1.38;
+  }
+
+  .dec-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dec-btn {
+    flex: 1;
+    min-width: 82px;
+    min-height: 36px;
+    padding: 5px 8px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-panel);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.2;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .dec-btn-label {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink-primary);
+  }
+
+  .dec-btn-sub {
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+    margin-top: 1px;
+  }
+
+  .dec-btn.primary {
+    border-color: var(--cobalt);
+    background: var(--cobalt-soft);
+  }
+
+  .dec-btn.primary .dec-btn-label {
+    color: var(--cobalt);
+  }
+
+  .tray-empty {
+    display: none;
+    padding: 12px;
+    text-align: center;
+    background: var(--surface-panel);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--r-md);
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+  }
+
+  /* ========== LAB LIST ========== */
+  .list-section {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--surface-panel);
+    border-bottom: 1px solid var(--border-seam);
+  }
+
+  .qty-toggle {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .qty-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 3px;
+    color: var(--ink-secondary);
+  }
+
+  .qty-btn.active {
+    background: var(--surface-raised);
+    color: var(--ink-primary);
+    box-shadow: 0 1px 1px rgba(20, 28, 39, 0.12);
+  }
+
+  .lab-rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lab-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-seam);
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  .lab-row:last-child {
+    border-bottom: none;
+  }
+
+  .lab-row.selected {
+    background: var(--cobalt-soft);
+  }
+
+  .row-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .row-glyph {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--r-sm);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-seam);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--cobalt);
+  }
+
+  .row-glyph.teal { color: var(--teal); }
+  .row-glyph.indigo { color: var(--indigo); }
+  .row-glyph.sky { color: var(--sky); }
+
+  .row-text {
+    min-width: 0;
+  }
+
+  .row-name-line {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .row-name {
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .row-effect {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .row-btn {
+    min-width: 112px;
+    min-height: 34px;
+    padding: 5px 10px;
+    border-radius: var(--r-sm);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--cobalt);
+    background: var(--surface-raised);
+    color: var(--cobalt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .row-btn.harvest {
+    border-color: var(--teal);
+    background: var(--teal-soft);
+    color: var(--teal);
+  }
+
+  .row-btn.done {
+    border-color: var(--border-seam);
+    background: var(--surface-panel);
+    color: var(--ink-muted);
+    cursor: default;
+  }
+
+  /* Hub placeholder pane */
+  .hub-placeholder {
+    display: none;
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-md);
+    padding: 28px 24px;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hub-placeholder.active {
+    display: flex;
+  }
+
+  .hub-placeholder h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .hub-placeholder p {
+    margin: 0;
+    color: var(--ink-secondary);
+    max-width: 56ch;
+  }
+
+  /* ---------- RIGHT INSPECTOR & LEADERBOARD ---------- */
+  .inspector-col {
+    grid-area: inspector;
+    background: var(--surface-panel);
+    border-left: 1px solid var(--border-seam);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 12px;
+    gap: 11px;
+  }
+
+  .side-card {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .side-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    background: var(--surface-panel);
+    border-bottom: 1px solid var(--border-seam);
+  }
+
+  .side-card-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  /* Leaderboard */
+  .lb-list {
+    padding: 4px 0;
+  }
+
+  .lb-row {
+    display: grid;
+    grid-template-columns: 20px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+
+  .lb-row.is-you {
+    background: var(--cobalt-soft);
+    font-weight: 600;
+  }
+
+  .lb-rank {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .lb-row.is-you .lb-rank {
+    color: var(--cobalt);
+    font-weight: 700;
+  }
+
+  .lb-name-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .lb-name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lb-name {
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lb-siphon-pill {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--siphon);
+    background: var(--siphon-soft);
+    padding: 1px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .lb-bar-track {
+    height: 3px;
+    background: var(--surface-subtle);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .lb-bar-fill {
+    height: 100%;
+    background: #8FA1B5;
+    border-radius: 2px;
+  }
+
+  .lb-row.is-you .lb-bar-fill {
+    background: var(--cobalt);
+  }
+
+  .lb-row.is-siphon .lb-bar-fill {
+    background: var(--siphon);
+  }
+
+  .lb-score {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 12.5px;
+    text-align: right;
+    color: var(--ink-primary);
+  }
+
+  /* Inspector Details */
+  .insp-body {
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .insp-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .insp-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-primary);
+  }
+
+  .insp-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+
+  .insp-desc {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    line-height: 1.4;
+  }
+
+  .insp-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .insp-stat {
+    background: var(--surface-panel);
+    border: 1px solid var(--border-seam);
+    border-radius: var(--r-sm);
+    padding: 6px 8px;
+  }
+
+  .insp-stat-k {
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+    display: block;
+  }
+
+  .insp-stat-v {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .insp-stat-v.amber {
+    color: var(--amber);
+  }
+
+  /* Activity Log */
+  .log-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 130px;
+  }
+
+  .log-list {
+    padding: 6px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    font-size: 12px;
+  }
+
+  .log-entry {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 6px;
+    line-height: 1.35;
+  }
+
+  .log-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .log-msg {
+    color: var(--ink-secondary);
+  }
+
+  .log-msg strong {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  /* ---------- BOTTOM TICKER ---------- */
+  .ticker {
+    grid-area: ticker;
+    background: var(--bay-bg);
+    color: var(--bay-muted);
+    border-top: 1px solid #253345;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    font-size: 12px;
+    gap: 12px;
+  }
+
+  .ticker-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ticker-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #79CAFF;
+    background: rgba(52, 162, 232, 0.16);
+    padding: 1px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .ticker-text {
+    color: var(--bay-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ticker-toggle {
+    font-size: 11px;
+    color: var(--bay-muted);
+    flex-shrink: 0;
+  }
+
+  /* Toast */
+  .toast-rack {
+    position: fixed;
+    top: 62px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--bay-bg);
+    color: var(--bay-ink);
+    border: 1px solid #31445C;
+    border-left: 3px solid var(--cobalt-bright);
+    border-radius: var(--r-sm);
+    padding: 8px 12px;
+    font-size: 12.5px;
+    box-shadow: 0 6px 18px rgba(10, 15, 22, 0.28);
+    pointer-events: auto;
+  }
+
+  /* Mobile bottom nav & sheets (hidden on desktop) */
+  .mobile-nav { display: none; }
+  .mobile-lb-card { display: none; }
+  .mobile-sheet-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 18, 26, 0.52);
+    z-index: 70;
+    align-items: flex-end;
+  }
+  .mobile-sheet-backdrop.open { display: flex; }
+  .mobile-sheet {
+    width: 100%;
+    background: var(--surface-raised);
+    border-radius: 14px 14px 0 0;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+    max-height: 75dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sheet-grab {
+    width: 38px;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    margin: 0 auto 4px;
+  }
+
+  /* Hover enhancements only on fine pointers */
+  @media (hover: hover) and (pointer: fine) {
+    .nav-btn:not(.is-locked):hover { background: var(--surface-raised); }
+    .lab-row:hover { background: #F0F5FA; }
+    .lab-row.selected:hover { background: rgba(0, 114, 178, 0.14); }
+    .row-btn:not(.done):hover { background: var(--cobalt); color: #FFFFFF; }
+    .row-btn.harvest:hover { background: var(--teal); color: #FFFFFF; }
+    .dec-btn:hover { border-color: var(--cobalt); background: #EEF5FB; }
+    .preset-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+  }
+
+  /* =========================================================
+     TABLET / COMPACT DESKTOP (600px–1023px)
+  ========================================================= */
+  @media (max-width: 1023px) and (min-width: 600px) {
+    .app-shell {
+      grid-template-columns: 72px 1fr;
+      grid-template-areas:
+        "hud hud"
+        "rail main"
+        "ticker ticker";
+    }
+    .inspector-col { display: none; }
+    .nav-title, .nav-sub, .rail-footer, .brand-era { display: none; }
+    .nav-btn { justify-content: center; padding: 10px 6px; position: relative; }
+    .nav-badge { position: absolute; top: 4px; right: 4px; font-size: 9px; padding: 1px 4px; }
+    .mobile-lb-card { display: block; }
+  }
+
+  /* =========================================================
+     MOBILE PORTRAIT (<600px) — ONE-THUMB, FACILITY HERO FIRST
+  ========================================================= */
+  @media (max-width: 599px) {
+    .app-shell {
+      grid-template-rows: auto 1fr 62px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "hud"
+        "main"
+        "mobilenav";
+      height: 100dvh;
+    }
+
+    .rail, .inspector-col, .ticker {
+      display: none;
+    }
+
+    .hud {
+      padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+    }
+
+    .hud-top-mobile-row {
+      display: contents;
+    }
+
+    .hud-brand {
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+    }
+
+    .brand-name {
+      font-size: 14px;
+    }
+
+    .brand-era {
+      font-size: 11px;
+      padding-left: 8px;
+    }
+
+    .hud-resources {
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    /* Pin 3 core metrics in mobile HUD: Cash, Compute, Heat/Drift */
+    .res-pill[data-mobile-hide="true"] {
+      display: none;
+    }
+
+    .res-pill {
+      padding: 4px 7px;
+      gap: 4px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .res-val { font-size: 12px; }
+    .res-rate { font-size: 10px; }
+
+    .hud-gauges {
+      position: static;
+      gap: 5px;
+    }
+
+    .gauge-chip {
+      padding: 3px 7px;
+      font-size: 11px;
+      gap: 5px;
+    }
+
+    .gauge-chip.drift { display: none; }
+    .heat-bar-track { width: 22px; }
+
+    .hud-mobile-expand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      height: 44px;
+      border-radius: var(--r-sm);
+      background: var(--surface-panel);
+      border: 1px solid var(--border-seam);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    /* Compact Mobile HUD: row 1 brand + heat gauge, row 2 Cash / Compute / more */
+    .hud {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      row-gap: 5px;
+      column-gap: 6px;
+      align-items: center;
+      min-width: 0;
+    }
+    .hud-brand {
+      grid-column: 1;
+      grid-row: 1;
+      justify-content: flex-start;
+      min-width: 0;
+    }
+    .hud-brand .brand-era {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hud-gauges {
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: flex-end;
+    }
+    .hud-resources {
+      grid-column: 1 / 3;
+      grid-row: 2;
+      min-width: 0;
+    }
+
+    /* Main pane spacing tuned so Facility + Split + Both Decisions sit cleanly in 390x844 */
+    .main-pane {
+      padding: 8px 10px 14px;
+      gap: 8px;
+    }
+
+    .bay-topbar {
+      padding: 5px 9px;
+      flex-wrap: wrap;
+      row-gap: 5px;
+    }
+
+    .bay-status-chips {
+      flex-wrap: wrap;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    .bay-title {
+      font-size: 12px;
+    }
+
+    .zoom-ladder {
+      display: none;
+    }
+
+    .bay-chip {
+      font-size: 10px;
+      padding: 2px 6px;
+    }
+
+    /* Facility drawing scales to the phone width (viewBox 840x236) */
+    .bay-canvas-wrap {
+      height: auto;
+    }
+    .facility-svg {
+      height: auto;
+      aspect-ratio: 840 / 236;
+    }
+
+    .bay-run-dock {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 6px 9px;
+      gap: 8px;
+    }
+
+    .run-info { min-width: 0; }
+    .run-head { gap: 4px 8px; }
+    .run-name-wrap { flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+    .run-title { font-size: 12px; }
+    .run-target { font-size: 11px; }
+    .run-stats { font-size: 11px; gap: 6px; }
+    .run-spark-box {
+      padding: 6px 0 0;
+      gap: 6px;
+      border-left: none;
+      border-top: 1px solid var(--bay-border);
+      justify-content: space-between;
+    }
+    .spark-label { display: none; }
+
+    /* Split compact on mobile */
+    .split-panel {
+      padding: 7px 9px;
+      gap: 5px;
+    }
+
+    .split-hint { display: none; }
+    .split-presets {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: 100%;
+      gap: 4px;
+    }
+    .preset-btn {
+      min-height: 44px;
+      padding: 0 4px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .split-track-wrap { height: 24px; }
+    .split-bar { height: 14px; }
+    .split-handle { width: 44px; height: 44px; }
+    .split-handle::after { width: 7px; height: 19px; }
+
+    .split-legend {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .legend-item {
+      padding: 2px 4px;
+      font-size: 10.5px;
+    }
+
+    .legend-left { gap: 4px; }
+
+    /* Decision cards: both visible cleanly above the fold on 390x844 */
+    .decision-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 7px;
+    }
+
+    .decision-card {
+      padding: 8px 10px;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .dec-title { font-size: 13px; }
+    .dec-body { font-size: 12px; line-height: 1.32; }
+
+    /* Choice buttons stack vertically, full width, >=44px tall */
+    .dec-actions {
+      flex-direction: column;
+      gap: 5px;
+    }
+    .dec-btn {
+      flex: none;
+      width: 100%;
+      min-height: 44px;
+      min-width: 0;
+      padding: 5px 8px;
+    }
+    .dec-btn-label { font-size: 11.5px; }
+    .dec-btn-sub { font-size: 10px; }
+
+    /* Lab list below fold */
+    .list-head {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .qty-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+    .lab-row {
+      padding: 9px 10px;
+      gap: 8px;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .row-btn {
+      min-width: 88px;
+      min-height: 40px;
+      font-size: 11.5px;
+    }
+
+    .mobile-lb-card {
+      display: block;
+    }
+
+    /* Fixed 5-tab mobile bottom nav */
+    .mobile-nav {
+      grid-area: mobilenav;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--surface-raised);
+      border-top: 1px solid var(--border-seam);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 30;
+    }
+
+    .mnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 52px;
+      position: relative;
+      color: var(--ink-secondary);
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+
+    .mnav-btn[aria-current="page"] {
+      color: var(--cobalt);
+      font-weight: 700;
+    }
+
+    .mnav-btn[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20%;
+      right: 20%;
+      height: 2.5px;
+      background: var(--cobalt);
+      border-radius: 0 0 2px 2px;
+    }
+
+    .mnav-btn.is-locked {
+      opacity: 0.44;
+    }
+
+    .mnav-pip {
+      position: absolute;
+      top: 5px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    .mnav-pip.amber {
+      background: var(--amber);
+    }
+
+    .toast-rack {
+      top: 84px;
+      left: 10px;
+      right: 10px;
+    }
+  }
+
+  /* =========================================================
+     REDUCED MOTION
+  ========================================================= */
+  @media (prefers-reduced-motion: reduce) {
+    .anim-busbar, .anim-ib-flow, .anim-ib-flow-slow, .anim-siphon {
+      animation: none !important;
+    }
+    * {
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ==================== TOP HUD ==================== -->
+  <header class="hud" aria-label="Lab telemetry">
+    <div class="hud-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="2" width="4.5" height="12" rx="1" fill="#34A2E8"/>
+          <rect x="9.5" y="2" width="4.5" height="12" rx="1" fill="#1EC997"/>
+          <rect x="6.5" y="6.5" width="3" height="3" fill="#E6EEF8"/>
+        </svg>
+      </div>
+      <span class="brand-name">Halcyon</span>
+      <span class="brand-era"><strong>2022 Q4</strong> Era 3 · Chat Window</span>
+    </div>
+
+    <div class="hud-resources" role="group" aria-label="Resources">
+      <div class="res-pill" title="Cash and net revenue rate">
+        <span class="res-icon cash" aria-hidden="true">$</span>
+        <span class="res-val" id="hud-cash">$48.2M</span>
+        <span class="res-rate" id="hud-cash-rate">+$310K/s</span>
+      </div>
+
+      <div class="res-pill" title="Total cluster compute capacity">
+        <span class="res-icon compute" aria-hidden="true">▣</span>
+        <span class="res-val" id="hud-compute">2.40 EFLOP/s</span>
+      </div>
+
+      <div class="res-pill" data-mobile-hide="true" title="Training corpus tokens">
+        <span class="res-icon data" aria-hidden="true">◆</span>
+        <span class="res-val" id="hud-data">1.80T tok</span>
+        <span class="res-rate" id="hud-data-rate">+4.1B/s</span>
+      </div>
+
+      <div class="res-pill" data-mobile-hide="true" title="Research insight">
+        <span class="res-icon insight" aria-hidden="true">✦</span>
+        <span class="res-val" id="hud-insight">3,420</span>
+        <span class="res-rate" id="hud-insight-rate">+12/s</span>
+      </div>
+
+      <div class="res-pill" data-mobile-hide="true" title="Era 3 Hype">
+        <span class="res-icon hype" aria-hidden="true">▲</span>
+        <span class="res-val" id="hud-hype">61</span>
+        <span class="res-rate">Hype</span>
+      </div>
+
+      <button class="hud-mobile-expand" id="btn-mobile-resources" aria-label="Show all resources and leaderboard">▾</button>
+    </div>
+
+    <div class="hud-gauges" role="group" aria-label="Risk gauges">
+      <div class="gauge-chip" title="External scrutiny rising slowly">
+        <span class="gauge-label">Heat</span>
+        <span class="gauge-val" id="hud-heat">34% ▲</span>
+        <span class="heat-bar-track" aria-hidden="true"><span class="heat-bar-fill" id="hud-heat-fill"></span></span>
+      </div>
+      <div class="gauge-chip drift" title="Model behavior drift (Era 3 estimate)">
+        <span class="drift-dot" aria-hidden="true"></span>
+        <span class="gauge-label">Drift</span>
+        <span class="gauge-val">low</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== LEFT RAIL (DESKTOP) ==================== -->
+  <nav class="rail" aria-label="Hubs">
+    <div class="nav-list">
+      <button class="nav-btn" data-hub="lab" aria-current="page">
+        <span class="nav-btn-left">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect x="3" y="3" width="6" height="14" rx="1"/>
+            <rect x="11" y="3" width="6" height="14" rx="1"/>
+            <path d="M5 7h2M5 10h2M13 7h2M13 10h2"/>
+          </svg>
+          <span>
+            <span class="nav-title">Lab</span>
+            <span class="nav-sub" id="rail-lab-sub">CB-4 · 63%</span>
+          </span>
+        </span>
+      </button>
+
+      <button class="nav-btn" data-hub="research">
+        <span class="nav-btn-left">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="5" cy="10" r="2.2"/>
+            <circle cx="15" cy="5.5" r="2.2"/>
+            <circle cx="15" cy="14.5" r="2.2"/>
+            <path d="M7.1 9.1L12.9 6.4M7.1 10.9L12.9 13.6"/>
+          </svg>
+          <span>
+            <span class="nav-title">Research</span>
+            <span class="nav-sub">Papers ready</span>
+          </span>
+        </span>
+        <span class="nav-badge">2</span>
+      </button>
+
+      <button class="nav-btn" data-hub="market">
+        <span class="nav-btn-left">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M3 15l4.5-4.5 3 2.5L17 5"/>
+            <path d="M13 5h4v4"/>
+          </svg>
+          <span>
+            <span class="nav-title">Market</span>
+            <span class="nav-sub">#2 · C 23.4</span>
+          </span>
+        </span>
+      </button>
+
+      <button class="nav-btn" data-hub="infra">
+        <span class="nav-btn-left">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M11 2L5 11h5l-1 7 6-9h-5l1-7z"/>
+          </svg>
+          <span>
+            <span class="nav-title">Infra</span>
+            <span class="nav-sub">Power cap</span>
+          </span>
+        </span>
+        <span class="nav-badge amber">84%</span>
+      </button>
+
+      <button class="nav-btn is-locked" data-hub="world" aria-disabled="true" title="Unlocks in Era 4: Gigawatts">
+        <span class="nav-btn-left">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="10" cy="10" r="7"/>
+            <path d="M3.5 10h13M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14"/>
+          </svg>
+          <span>
+            <span class="nav-title">World</span>
+            <span class="nav-sub">Unlocks Era 4</span>
+          </span>
+        </span>
+      </button>
+    </div>
+
+    <div class="rail-footer">
+      <div class="deployed-card">
+        <div class="deployed-kicker">Deployed flagship</div>
+        <div class="deployed-name">Chatterbox 3</div>
+        <div class="deployed-meta">
+          <span>Serving API</span>
+          <span class="c-badge">C 23.4</span>
+        </div>
+      </div>
+      <div class="rail-util-row">
+        <button class="util-btn" id="btn-save">Saved 9s</button>
+        <button class="util-btn" id="btn-codex">Codex</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN PANE ==================== -->
+  <main class="main-pane" id="main-pane">
+    <!-- LAB HUB VIEW -->
+    <div id="view-lab" style="display:flex; flex-direction:column; gap:inherit;">
+
+      <!-- 1. HERO: THE FACILITY (DATACENTER HALL) -->
+      <section class="facility-bay" aria-label="Halcyon Datacenter Hall 03">
+        <div class="bay-topbar">
+          <div class="bay-title-group">
+            <span class="bay-title">Hall 03 — 184 A100 nodes</span>
+            <div class="zoom-ladder" aria-label="Facility scale zoom">
+              <button class="zoom-step unlocked" data-zoom="Card">Card</button>
+              <span class="zoom-sep">›</span>
+              <button class="zoom-step unlocked" data-zoom="Rack">Rack</button>
+              <span class="zoom-sep">›</span>
+              <button class="zoom-step active" data-zoom="Hall" aria-current="true">Hall</button>
+              <span class="zoom-sep">›</span>
+              <button class="zoom-step" data-zoom="Campus (Era 4)">Campus</button>
+              <span class="zoom-sep">›</span>
+              <button class="zoom-step" data-zoom="Orbital (Era 5)">Orbital</button>
+            </div>
+          </div>
+
+          <div class="bay-status-chips">
+            <span class="bay-chip power" id="bay-power-chip" title="Cluster electrical load near 20 MW cap">⚡ 84% power cap</span>
+            <span class="bay-chip siphon" id="bay-siphon-chip" title="DeepSeep is siphoning outputs via API">◄ DeepSeep siphon</span>
+          </div>
+        </div>
+
+        <!-- Living Architectural SVG Cutaway of the Datacenter Hall -->
+        <div class="bay-canvas-wrap">
+          <svg class="facility-svg" id="facility-svg" viewBox="0 0 840 236" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Illustrated datacenter hall showing 12 server racks lit by Train, Serve, Research, and Safety allocations, an amber 84 percent power busbar overhead, InfiniBand pulses across training racks, and a magenta DeepSeep siphon pulling from the serving racks.">
+            <defs>
+              <!-- Subtle floor grid pattern -->
+              <pattern id="floorGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E2C3E" stroke-width="0.8"/>
+              </pattern>
+
+              <!-- Overhead amber power glow gradient -->
+              <linearGradient id="busAmberGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#D97706"/>
+                <stop offset="78%" stop-color="#F59E0B"/>
+                <stop offset="100%" stop-color="#FDE047"/>
+              </linearGradient>
+
+              <linearGradient id="amberHaze" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+              </linearGradient>
+
+              <!-- Siphon beam gradient -->
+              <linearGradient id="siphonGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#1EC997"/>
+                <stop offset="28%" stop-color="#E855A8"/>
+                <stop offset="100%" stop-color="#B3317B"/>
+              </linearGradient>
+
+              <!-- Cold aisle floor wash -->
+              <linearGradient id="coldAisleGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#2998E0" stop-opacity="0.06"/>
+                <stop offset="50%" stop-color="#2998E0" stop-opacity="0.14"/>
+                <stop offset="100%" stop-color="#1EC997" stop-opacity="0.08"/>
+              </linearGradient>
+
+              <!-- Soft glow filter for LEDs/busbar (static, not animated) -->
+              <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Architectural Hall Shell & Raised Floor -->
+            <polygon points="48,194 708,194 748,224 20,224" fill="url(#floorGrid)" stroke="#24354A" stroke-width="1"/>
+            <polygon points="48,194 708,194 736,216 32,216" fill="url(#coldAisleGrad)"/>
+
+            <!-- Cold Aisle Perforated Floor Vents -->
+            <g opacity="0.45" stroke="#56B4E9" stroke-width="1">
+              <line x1="115" y1="205" x2="155" y2="205" stroke-dasharray="3 3"/>
+              <line x1="255" y1="205" x2="295" y2="205" stroke-dasharray="3 3"/>
+              <line x1="395" y1="205" x2="435" y2="205" stroke-dasharray="3 3"/>
+              <line x1="535" y1="205" x2="575" y2="205" stroke-dasharray="3 3"/>
+            </g>
+            <text x="64" y="216" fill="#5D748E" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="0.04em">COLD AISLE 18.4°C · RAISED PLENUM</text>
+            <text x="530" y="216" fill="#5D748E" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="0.04em">RACKS 01–12 · 184 / 192 SLOTS</text>
+
+            <!-- Back Hall Wall & Acoustic Panels -->
+            <rect x="48" y="22" width="660" height="172" fill="#131D29" stroke="#223043" stroke-width="1"/>
+            <line x1="48" y1="62" x2="708" y2="62" stroke="#1E2C3E" stroke-width="1"/>
+
+            <!-- ==================== OVERHEAD POWER BUSBAR (84% AMBER CAP) ==================== -->
+            <g id="power-busbar-group" class="rack-group" data-inspect="power">
+              <!-- Ambient amber heat wash below loaded portion -->
+              <rect x="74" y="34" width="496" height="24" fill="url(#amberHaze)" class="anim-busbar"/>
+
+              <!-- Left PDU Transformer Unit -->
+              <rect x="52" y="25" width="24" height="32" rx="2" fill="#232D3B" stroke="#F59E0B" stroke-width="1.1"/>
+              <rect x="56" y="30" width="16" height="5" rx="1" fill="#F59E0B" class="anim-busbar"/>
+              <line x1="57" y1="40" x2="71" y2="40" stroke="#64748B" stroke-width="1"/>
+              <line x1="57" y1="44" x2="71" y2="44" stroke="#64748B" stroke-width="1"/>
+              <line x1="57" y1="48" x2="71" y2="48" stroke="#64748B" stroke-width="1"/>
+
+              <!-- Busbar Housing Track (100% capacity = 590px from x=80 to x=670) -->
+              <rect x="80" y="29" width="590" height="12" rx="2" fill="#0D141E" stroke="#36465C" stroke-width="1"/>
+
+              <!-- 84% Filled Amber Live Power Load (84% of 590 = 495.6px) -->
+              <rect x="82" y="31" width="494" height="8" rx="1.5" fill="url(#busAmberGrad)" filter="url(#softGlow)" class="anim-busbar"/>
+
+              <!-- Capacity tick marks at 50%, 75%, 90% -->
+              <line x1="375" y1="28" x2="375" y2="42" stroke="#111923" stroke-width="1.2"/>
+              <line x1="522" y1="28" x2="522" y2="42" stroke="#111923" stroke-width="1.2"/>
+              <line x1="611" y1="27" x2="611" y2="43" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="2 2"/>
+
+              <!-- Busbar Stencil Readout -->
+              <text x="86" y="24" fill="#FCD34D" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600">PDU BUSWAY · 16.8 / 20.0 MW (84% CAP)</text>
+              <text x="615" y="24" fill="#94A3B8" font-family="IBM Plex Mono, monospace" font-size="8.5">LIMIT</text>
+            </g>
+
+            <!-- ==================== INFINIBAND OPTICAL SPINE BRIDGE ==================== -->
+            <g id="ib-spine-group">
+              <!-- Fiber tray beam -->
+              <rect x="80" y="51" width="590" height="6" rx="1.5" fill="#182536" stroke="#2B405A" stroke-width="0.9"/>
+              <!-- Central All-Reduce Spine Switch -->
+              <rect x="206" y="45" width="94" height="16" rx="2.5" fill="#17283D" stroke="#34A2E8" stroke-width="1.1"/>
+              <text x="253" y="56" text-anchor="middle" fill="#93D4FF" font-family="IBM Plex Mono, monospace" font-size="8" font-weight="600">IB-400G SPINE</text>
+
+              <!-- Animated Training Optical Pulses (dynamically sized to Train rack span) -->
+              <path id="ib-pulse-main" d="M 96 74 L 96 54 L 352 54 L 352 74" fill="none" stroke="#38B6FF" stroke-width="2" class="anim-ib-flow" filter="url(#softGlow)"/>
+              <path id="ib-pulse-sub" d="M 148 74 L 148 54 L 300 54 L 300 74" fill="none" stroke="#7AD3FF" stroke-width="1.4" class="anim-ib-flow-slow"/>
+            </g>
+
+            <!-- ==================== 12 SERVER RACKS (GENERATED BY JS FOR LIVE SPLIT REACTIVITY) ==================== -->
+            <g id="racks-layer"></g>
+
+            <!-- Workload Bracket Labels below the racks -->
+            <g id="rack-brackets-layer" font-family="IBM Plex Mono, monospace" font-size="8.5"></g>
+
+            <!-- ==================== DEEPSEEP DISTILLATION SIPHON (RIGHT WALL) ==================== -->
+            <g id="siphon-group" class="rack-group" data-inspect="siphon">
+              <!-- Hall Exterior API Gateway Box -->
+              <rect x="698" y="96" width="22" height="44" rx="2" fill="#192838" stroke="#1EC997" stroke-width="1.1"/>
+              <text x="709" y="114" text-anchor="middle" fill="#6EE7C3" font-family="IBM Plex Mono, monospace" font-size="7" font-weight="600">API</text>
+              <text x="709" y="125" text-anchor="middle" fill="#6EE7C3" font-family="IBM Plex Mono, monospace" font-size="7">GW</text>
+
+              <!-- Normal Serve Egress Line (upward clean teal) -->
+              <path d="M 709 96 L 709 64 L 748 64" fill="none" stroke="#1EC997" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.65"/>
+              <text x="752" y="67" fill="#6EE7C3" font-family="IBM Plex Mono, monospace" font-size="8">USERS</text>
+
+              <!-- Parasitic Siphon Tether pulling directly from Serve Bank → API GW → DeepSeep -->
+              <path id="siphon-path-bg" d="M 520 124 C 590 124, 632 118, 698 118 C 728 118, 738 148, 766 148" fill="none" stroke="#E855A8" stroke-width="5" opacity="0.22"/>
+              <path id="siphon-path-live" d="M 520 124 C 590 124, 632 118, 698 118 C 728 118, 738 148, 766 148" fill="none" stroke="url(#siphonGrad)" stroke-width="2.4" class="anim-siphon" filter="url(#softGlow)"/>
+
+              <!-- Tap / Clamp node on the tether -->
+              <circle cx="718" cy="122" r="4.5" fill="#111923" stroke="#E855A8" stroke-width="1.6" id="siphon-node"/>
+
+              <!-- Off-site DeepSeep Receiver Module -->
+              <rect x="754" y="130" width="78" height="44" rx="4" fill="#231424" stroke="#E855A8" stroke-width="1.2" id="siphon-box"/>
+              <text x="793" y="146" text-anchor="middle" fill="#F8A5D4" font-family="Space Grotesk, sans-serif" font-size="10.5" font-weight="700">DeepSeep</text>
+              <text x="793" y="158" text-anchor="middle" fill="#E855A8" font-family="IBM Plex Mono, monospace" font-size="8.5" id="siphon-status-svg">DISTILLING</text>
+              <text x="793" y="169" text-anchor="middle" fill="#9E7B96" font-family="IBM Plex Mono, monospace" font-size="8">C 22.1 ◄ API</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Integrated Live Training Run Bar + Compact Loss Sparkline -->
+        <div class="bay-run-dock">
+          <div class="run-info">
+            <div class="run-head">
+              <div class="run-name-wrap">
+                <span class="run-title">Training: Chatterbox 4</span>
+                <span class="run-target">Target C 24.1</span>
+              </div>
+              <div class="run-stats">
+                <strong id="run-pct">63.0%</strong>
+                <span class="run-eta" id="run-eta">ETA 4m 12s</span>
+              </div>
+            </div>
+            <div class="run-bar-track" role="progressbar" aria-valuenow="63" aria-valuemin="0" aria-valuemax="100" aria-label="Chatterbox 4 training progress">
+              <div class="run-bar-fill" id="run-bar-fill" style="width: 63%;"></div>
+              <span class="run-ckpt" style="left: 25%;" title="Checkpoint 1"></span>
+              <span class="run-ckpt" style="left: 50%;" title="Checkpoint 2"></span>
+              <span class="run-ckpt" style="left: 75%;" title="Checkpoint 3"></span>
+            </div>
+          </div>
+
+          <div class="run-spark-box" title="Live training loss vs dashed scaling-law forecast">
+            <div class="spark-meta">
+              <span class="spark-label">Loss vs forecast</span>
+              <span class="spark-delta" id="spark-delta">−2.4% below law</span>
+            </div>
+            <svg width="118" height="34" viewBox="0 0 118 34" aria-label="Loss curve tracking below dashed scaling-law forecast">
+              <!-- Subtle log guide grid -->
+              <line x1="2" y1="8" x2="116" y2="8" stroke="#223145" stroke-width="0.7"/>
+              <line x1="2" y1="20" x2="116" y2="20" stroke="#223145" stroke-width="0.7"/>
+              <!-- Dashed scaling-law forecast -->
+              <path d="M 4 5 Q 34 12, 68 18 T 114 23" fill="none" stroke="#7E94AE" stroke-width="1.3" stroke-dasharray="3.5 2.5"/>
+              <!-- Actual Chatterbox 4 loss (tracking slightly below forecast = good!) -->
+              <path id="loss-curve-path" d="M 4 6 Q 26 14, 52 20 T 76 24.5" fill="none" stroke="#34A2E8" stroke-width="2" stroke-linecap="round"/>
+              <!-- Live frontier dot -->
+              <circle id="loss-dot" cx="76" cy="24.5" r="2.8" fill="#1EC997" stroke="#111923" stroke-width="1"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DRAGGABLE COMPUTE SPLIT -->
+      <section class="split-panel" aria-label="Compute allocation split">
+        <div class="split-header">
+          <div class="split-title-group">
+            <h2 class="section-heading">Compute split</h2>
+            <span class="split-hint">Drag dividers to reallocate racks in real time</span>
+          </div>
+          <div class="split-presets" role="group" aria-label="Split presets">
+            <button class="preset-btn active" data-preset="45,35,15,5">Current</button>
+            <button class="preset-btn" data-preset="65,20,10,5">Sprint</button>
+            <button class="preset-btn" data-preset="25,55,15,5">Revenue</button>
+            <button class="preset-btn" data-preset="35,30,15,20">Audit</button>
+          </div>
+        </div>
+
+        <div class="split-track-wrap" id="split-track">
+          <div class="split-bar">
+            <div class="split-seg seg-train" id="seg-train" style="width: 45%;">45%</div>
+            <div class="split-seg seg-serve" id="seg-serve" style="width: 35%;">35%</div>
+            <div class="split-seg seg-research" id="seg-research" style="width: 15%;">15%</div>
+            <div class="split-seg seg-safety" id="seg-safety" style="width: 5%;"></div>
+          </div>
+          <div class="split-handle" id="handle-0" role="slider" tabindex="0" aria-label="Train and Serve divider" aria-valuemin="10" aria-valuemax="85" aria-valuenow="45" style="left: 45%;"></div>
+          <div class="split-handle" id="handle-1" role="slider" tabindex="0" aria-label="Serve and Research divider" aria-valuemin="20" aria-valuemax="92" aria-valuenow="80" style="left: 80%;"></div>
+          <div class="split-handle" id="handle-2" role="slider" tabindex="0" aria-label="Research and Safety divider" aria-valuemin="30" aria-valuemax="97" aria-valuenow="95" style="left: 95%;"></div>
+        </div>
+
+        <div class="split-legend">
+          <div class="legend-item">
+            <span class="legend-left"><span class="swatch" style="background:var(--cobalt)"></span>Train</span>
+            <span class="legend-pct" id="pct-train">45%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-left"><span class="swatch" style="background:var(--teal)"></span>Serve</span>
+            <span class="legend-pct" id="pct-serve">35%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-left"><span class="swatch" style="background:var(--indigo)"></span>Research</span>
+            <span class="legend-pct" id="pct-research">15%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-left"><span class="swatch" style="background:var(--sky)"></span>Safety</span>
+            <span class="legend-pct" id="pct-safety">5%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. DECISION TRAY (2 ACTIVE CARDS) -->
+      <section class="tray-section" aria-label="Decision tray">
+        <div class="section-bar">
+          <h2 class="section-heading">Decision tray</h2>
+          <span class="tray-count" id="tray-count">2 pending</span>
+        </div>
+
+        <div class="decision-grid" id="decision-grid">
+          <!-- Decision 1: Familiar refusal -->
+          <article class="decision-card siphon-card" id="card-refusal">
+            <div>
+              <div class="dec-head">
+                <span class="dec-title">Familiar refusal.</span>
+                <span class="dec-tag siphon">Distillation</span>
+              </div>
+              <p class="dec-body">DeepSeep's new model answers "As a model trained by Halcyon…"</p>
+            </div>
+            <div class="dec-actions">
+              <button class="dec-btn primary" data-decision="refusal" data-choice="ratelimit">
+                <span class="dec-btn-label">Rate-limit API</span>
+                <span class="dec-btn-sub">−8% Serve rev</span>
+              </button>
+              <button class="dec-btn" data-decision="refusal" data-choice="sue">
+                <span class="dec-btn-label">Sue</span>
+                <span class="dec-btn-sub">Influence later; slows</span>
+              </button>
+              <button class="dec-btn" data-decision="refusal" data-choice="slide">
+                <span class="dec-btn-label">Let it slide</span>
+                <span class="dec-btn-sub">No immediate cost</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Decision 2: Series C -->
+          <article class="decision-card funding-card" id="card-seriesc">
+            <div>
+              <div class="dec-head">
+                <span class="dec-title">Series C.</span>
+                <span class="dec-tag funding">Funding · Hype Debt</span>
+              </div>
+              <p class="dec-body">Pick your valuation: higher brings more cash now and raises the bar your next model must clear.</p>
+            </div>
+            <div class="dec-actions">
+              <button class="dec-btn" data-decision="seriesc" data-choice="low">
+                <span class="dec-btn-label">$1.2B</span>
+                <span class="dec-btn-sub">+$35M · modest bar</span>
+              </button>
+              <button class="dec-btn primary" data-decision="seriesc" data-choice="mid">
+                <span class="dec-btn-label">$2.4B</span>
+                <span class="dec-btn-sub">+$70M · C 24.3 bar</span>
+              </button>
+              <button class="dec-btn" data-decision="seriesc" data-choice="high">
+                <span class="dec-btn-label">$4.0B</span>
+                <span class="dec-btn-sub">+$120M · steep debt</span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="tray-empty" id="tray-empty">
+          All pending decisions resolved. Standing orders active.
+        </div>
+      </section>
+
+      <!-- 4. LAB ASSETS & OPERATIONS LIST -->
+      <section class="list-section" aria-label="Lab assets and operations">
+        <div class="list-head">
+          <h2 class="section-heading">Lab hardware &amp; operations</h2>
+          <div class="qty-toggle" role="group" aria-label="Purchase quantity">
+            <button class="qty-btn active" data-qty="1">×1</button>
+            <button class="qty-btn" data-qty="10">×10</button>
+            <button class="qty-btn" data-qty="max">Max</button>
+          </div>
+        </div>
+
+        <div class="lab-rows" id="lab-rows">
+          <div class="lab-row selected" data-item="a100" tabindex="0">
+            <div class="row-main">
+              <div class="row-glyph" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="2.5" y="3" width="11" height="10" rx="1.5"/>
+                  <path d="M5.5 6h5M5.5 10h5"/>
+                </svg>
+              </div>
+              <div class="row-text">
+                <div class="row-name-line">
+                  <span class="row-name">A100 nodes</span>
+                  <span class="row-count" id="count-a100">×184</span>
+                </div>
+                <div class="row-effect">+5 PFLOP/s each · adds slot glow in Hall 03</div>
+              </div>
+            </div>
+            <button class="row-btn" data-buy="a100" id="btn-buy-a100">$1.9M ✓</button>
+          </div>
+
+          <div class="lab-row" data-item="infiniband" tabindex="0">
+            <div class="row-main">
+              <div class="row-glyph sky" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M2 8h12M6 4l4 4-4 4"/>
+                </svg>
+              </div>
+              <div class="row-text">
+                <div class="row-name-line">
+                  <span class="row-name">InfiniBand fabric upgrade</span>
+                  <span class="row-count" id="count-ib">Gen 4</span>
+                </div>
+                <div class="row-effect">−14% all-reduce overhead on Chatterbox 4</div>
+              </div>
+            </div>
+            <button class="row-btn" data-buy="infiniband" id="btn-buy-ib">$14.5M ✓</button>
+          </div>
+
+          <div class="lab-row" data-item="engineers" tabindex="0">
+            <div class="row-main">
+              <div class="row-glyph indigo" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="8" cy="5.5" r="2.5"/>
+                  <path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5"/>
+                </svg>
+              </div>
+              <div class="row-text">
+                <div class="row-name-line">
+                  <span class="row-name">Research engineers</span>
+                  <span class="row-count" id="count-eng">×41</span>
+                </div>
+                <div class="row-effect">+0.35 Insight/s each · lowers scaling-law loss</div>
+              </div>
+            </div>
+            <button class="row-btn" data-buy="engineers" id="btn-buy-eng">$2.4M ✓</button>
+          </div>
+
+          <div class="lab-row" data-item="garden" tabindex="0">
+            <div class="row-main">
+              <div class="row-glyph teal" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="0.8"/>
+                  <rect x="9" y="2.5" width="4.5" height="4.5" rx="0.8"/>
+                  <rect x="2.5" y="9" width="4.5" height="4.5" rx="0.8"/>
+                  <rect x="9" y="9" width="4.5" height="4.5" rx="0.8"/>
+                </svg>
+              </div>
+              <div class="row-text">
+                <div class="row-name-line">
+                  <span class="row-name">Corpus Garden</span>
+                  <span class="row-count" id="count-garden" style="color:var(--teal);">3 plots ready</span>
+                </div>
+                <div class="row-effect">Curated code &amp; textbook tokens ready to harvest</div>
+              </div>
+            </div>
+            <button class="row-btn harvest" data-buy="garden" id="btn-buy-garden">Harvest</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOBILE-ONLY LEADERBOARD (below Lab list so above-the-fold stays clean) -->
+      <section class="side-card mobile-lb-card" aria-label="Frontier leaderboard">
+        <div class="side-card-head">
+          <h2 class="section-heading">Frontier leaderboard</h2>
+          <span class="side-card-sub">Effective C</span>
+        </div>
+        <div class="lb-list" id="lb-list-mobile"></div>
+      </section>
+    </div>
+
+    <!-- PLACEHOLDER VIEWS FOR OTHER HUBS -->
+    <section class="hub-placeholder" id="view-research">
+      <h2>Research hub — 2 papers ready</h2>
+      <p>Insight balance is ready to fund <strong>FlashAttention v2</strong> (+18% effective training FLOP) and <strong>Constitutional Red-Teaming</strong> (−22% incident odds). Choose whether to publish for Reputation or hoard for lead time.</p>
+      <div><button class="row-btn" data-return-lab>Return to Lab</button></div>
+    </section>
+
+    <section class="hub-placeholder" id="view-market">
+      <h2>Market hub — Chatterbox 3 (#2, C 23.4)</h2>
+      <p>API and Chat Window subscriptions generate <strong>+$310K/s</strong> at 35% Serve allocation. Ajar leads the frontier at C 23.9; DeepSeep is actively distilling your API output.</p>
+      <div><button class="row-btn" data-return-lab>Return to Lab</button></div>
+    </section>
+
+    <section class="hub-placeholder" id="view-infra">
+      <h2>Infra hub — Power at 84% of cap</h2>
+      <p>Hall 03 draws <strong>16.8 MW of 20.0 MW</strong> contracted substation capacity. Adding more than ~32 A100 nodes without expanding power will trigger thermal throttling.</p>
+      <div><button class="row-btn" data-return-lab>Return to Lab</button></div>
+    </section>
+  </main>
+
+  <!-- ==================== RIGHT INSPECTOR & LEADERBOARD (DESKTOP) ==================== -->
+  <aside class="inspector-col" aria-label="Leaderboard, inspector, and activity log">
+    <!-- Frontier Leaderboard -->
+    <section class="side-card" aria-label="Frontier leaderboard">
+      <div class="side-card-head">
+        <h2 class="section-heading">Frontier leaderboard</h2>
+        <span class="side-card-sub">Log₁₀ FLOP (C)</span>
+      </div>
+      <div class="lb-list" id="lb-list-desktop"></div>
+    </section>
+
+    <!-- Selected Item Inspector -->
+    <section class="side-card" aria-label="Inspector">
+      <div class="side-card-head">
+        <h2 class="section-heading">Inspector</h2>
+        <span class="side-card-sub" id="insp-category">Hardware</span>
+      </div>
+      <div class="insp-body" id="insp-body"></div>
+    </section>
+
+    <!-- Live Lab Log -->
+    <section class="side-card log-card" aria-label="Lab event log">
+      <div class="side-card-head">
+        <h2 class="section-heading">Lab log</h2>
+        <span class="side-card-sub">Live</span>
+      </div>
+      <div class="log-list" id="log-list" aria-live="polite">
+        <div class="log-entry">
+          <span class="log-time">14:11</span>
+          <span class="log-msg"><strong>Chatterbox 4</strong> crossed 60% — loss 2.4% below forecast.</span>
+        </div>
+        <div class="log-entry">
+          <span class="log-time">14:07</span>
+          <span class="log-msg"><strong>Alert:</strong> DeepSeep API pattern matches Halcyon refusal strings.</span>
+        </div>
+        <div class="log-entry">
+          <span class="log-time">14:02</span>
+          <span class="log-msg"><strong>Infra:</strong> Hall 03 busway crossed 84% power load.</span>
+        </div>
+        <div class="log-entry">
+          <span class="log-time">13:55</span>
+          <span class="log-msg"><strong>Corpus Garden:</strong> 3 clean plots ready for harvest.</span>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ==================== BOTTOM NEWS TICKER (DESKTOP) ==================== -->
+  <footer class="ticker" id="ticker-bar" aria-label="Industry news wire">
+    <div class="ticker-left">
+      <span class="ticker-tag">WIRE</span>
+      <span class="ticker-text" id="ticker-text">Ajar's demo video was "lightly edited," Ajar confirms.</span>
+    </div>
+    <button class="ticker-toggle" id="btn-ticker-toggle">Hide wire</button>
+  </footer>
+
+  <!-- ==================== MOBILE BOTTOM 5-TAB NAV ==================== -->
+  <nav class="mobile-nav" aria-label="Hubs">
+    <button class="mnav-btn" data-hub="lab" aria-current="page">
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="3" y="3" width="6" height="14" rx="1"/>
+        <rect x="11" y="3" width="6" height="14" rx="1"/>
+      </svg>
+      <span>Lab</span>
+    </button>
+    <button class="mnav-btn" data-hub="research">
+      <span class="mnav-pip">2</span>
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="5" cy="10" r="2.2"/><circle cx="15" cy="5.5" r="2.2"/><circle cx="15" cy="14.5" r="2.2"/>
+        <path d="M7.1 9.1L12.9 6.4M7.1 10.9L12.9 13.6"/>
+      </svg>
+      <span>Research</span>
+    </button>
+    <button class="mnav-btn" data-hub="market">
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M3 15l4.5-4.5 3 2.5L17 5"/><path d="M13 5h4v4"/>
+      </svg>
+      <span>Market</span>
+    </button>
+    <button class="mnav-btn" data-hub="infra">
+      <span class="mnav-pip amber">84%</span>
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M11 2L5 11h5l-1 7 6-9h-5l1-7z"/>
+      </svg>
+      <span>Infra</span>
+    </button>
+    <button class="mnav-btn is-locked" data-hub="world" aria-disabled="true">
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="10" cy="10" r="7"/><path d="M3.5 10h13"/>
+      </svg>
+      <span>World</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Mobile Bottom Sheet (for all resources or row inspector) -->
+<div class="mobile-sheet-backdrop" id="mobile-sheet-backdrop" role="dialog" aria-modal="true" aria-label="Details sheet">
+  <div class="mobile-sheet" id="mobile-sheet">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div id="mobile-sheet-content"></div>
+    <button class="util-btn" id="btn-close-sheet" style="height:40px; width:100%;">Close</button>
+  </div>
+</div>
+
+<!-- Toast Rack -->
+<div class="toast-rack" id="toast-rack" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =========================================================
+     GAME STATE (SHARED SCENARIO)
+  ========================================================= */
+  const state = {
+    cashM: 48.2,         // $48.2M
+    baseCashRateK: 310,  // +$310K/s at 35% Serve
+    serveRevMult: 1.0,
+    computeEF: 2.40,     // 2.40 EFLOP/s
+    dataT: 1.80,         // 1.80T tokens
+    dataRateB: 4.1,      // +4.1B/s
+    insight: 3420,
+    baseInsightRate: 12, // +12/s at 15% Research
+    hype: 61,
+    heat: 34.0,
+    powerPct: 84,
+    runPct: 63.0,
+    runEtaSec: 252,      // 4m 12s
+    split: [45, 35, 15, 5], // Train, Serve, Research, Safety
+    qty: '1',
+    siphonState: 'active', // active | clamped | sued
+    a100Count: 184,
+    engCount: 41,
+    ibUpgraded: false,
+    gardenPlots: 3,
+    selectedItem: 'a100',
+    pendingDecisions: 2,
+    tickerHidden: false,
+    tickerIdx: 0
+  };
+
+  const LEADERBOARD = [
+    { name: 'Ajar', c: 23.9, you: false, siphon: false },
+    { name: 'Halcyon', c: 23.4, you: true, siphon: false },
+    { name: 'PondMind', c: 23.2, you: false, siphon: false },
+    { name: 'Caveat Labs', c: 22.8, you: false, siphon: false },
+    { name: 'Para Platforms', c: 22.5, you: false, siphon: false },
+    { name: 'DeepSeep', c: 22.1, you: false, siphon: true }
+  ];
+
+  const TICKER_HEADLINES = [
+    'Ajar\'s demo video was "lightly edited," Ajar confirms.',
+    'Envidia allocates 90% of Q1 Hopper supply to three unnamed hyperscalers.',
+    'Hacker Gnus top thread: "Is anyone else\'s API returning Halcyon refusals from DeepSeep?"',
+    'Local substation engineers request meeting regarding Hall 03 peak evening draw.'
+  ];
+
+  const INSPECT_DATA = {
+    a100: () => ({
+      cat: 'Hardware',
+      name: 'A100 8-GPU nodes',
+      count: `×${state.a100Count}`,
+      desc: 'Workhorse liquid-assisted training blades occupying Hall 03. Each purchase populates an empty rack slot and increases substation draw.',
+      stats: [
+        { k: 'Output / node', v: '+5.0 PFLOP/s' },
+        { k: 'Cluster total', v: `${state.computeEF.toFixed(2)} EFLOP/s` },
+        { k: 'Power headroom', v: `${state.powerPct}% of 20 MW`, cls: 'amber' },
+        { k: 'Unit cost', v: '$1.9M' }
+      ]
+    }),
+    infiniband: () => ({
+      cat: 'Fabric',
+      name: 'InfiniBand fabric upgrade',
+      count: state.ibUpgraded ? 'Gen 5 ✓' : 'Gen 4',
+      desc: 'Upgrades the overhead optical spine switch to 400G non-blocking rails, cutting gradient all-reduce stalls during Chatterbox 4.',
+      stats: [
+        { k: 'Sync overhead', v: state.ibUpgraded ? '−14% active' : '−14% on buy' },
+        { k: 'Run ETA impact', v: '−35s faster' },
+        { k: 'Power delta', v: '+0.2 MW' },
+        { k: 'Cost', v: state.ibUpgraded ? 'Installed' : '$14.5M' }
+      ]
+    }),
+    engineers: () => ({
+      cat: 'Talent',
+      name: 'Research engineers',
+      count: `×${state.engCount}`,
+      desc: 'Runs ablations on the Research rack bank, generating Insight for Papers and pushing training loss below the scaling-law forecast.',
+      stats: [
+        { k: 'Insight / hire', v: '+0.35 /s' },
+        { k: 'Current net rate', v: `+${getInsightRate().toFixed(1)} /s` },
+        { k: 'Loss advantage', v: '−2.4% vs law' },
+        { k: 'Hiring cost', v: '$2.4M' }
+      ]
+    }),
+    garden: () => ({
+      cat: 'Data · Corpus Garden',
+      name: 'Corpus Garden plots',
+      count: `${state.gardenPlots} ready`,
+      desc: 'Curated code, math, and textbook plots cross-pollinate into high-efficiency tokens. Keep synthetic plots separated to avoid Model Collapse weeds.',
+      stats: [
+        { k: 'Ready yield', v: state.gardenPlots > 0 ? '+0.18T tok' : 'Growing…' },
+        { k: 'Corpus balance', v: `${state.dataT.toFixed(2)}T tok` },
+        { k: 'Passive ingest', v: `+${state.dataRateB.toFixed(1)}B/s` },
+        { k: 'Collapse risk', v: '0% (clean)' }
+      ]
+    }),
+    power: () => ({
+      cat: 'Infra · Substation',
+      name: 'Hall 03 power busway',
+      count: `${state.powerPct}% cap`,
+      desc: 'Redundant overhead copper busbar feeding all 12 racks. Above 90%, thermal throttling slows active training runs.',
+      stats: [
+        { k: 'Current draw', v: `${(20 * state.powerPct / 100).toFixed(1)} / 20.0 MW`, cls: 'amber' },
+        { k: 'Cold aisle', v: '18.4°C' },
+        { k: 'PUE', v: '1.16' },
+        { k: 'Next upgrade', v: 'Infra hub' }
+      ]
+    }),
+    siphon: () => ({
+      cat: 'Threat · Distillation',
+      name: 'DeepSeep API siphon',
+      count: state.siphonState === 'active' ? 'Active' : state.siphonState === 'clamped' ? 'Throttled' : 'In litigation',
+      desc: 'Automated query clusters are scraping Chatterbox 3 reasoning traces from your Serving bank to train DeepSeep (C 22.1) at a fraction of your compute cost.',
+      stats: [
+        { k: 'Target bank', v: 'Serve racks' },
+        { k: 'Leak signature', v: 'Refusal match' },
+        { k: 'DeepSeep C', v: '22.1 (#6)' },
+        { k: 'Counter', v: 'Decision tray' }
+      ]
+    })
+  };
+
+  /* =========================================================
+     DERIVED RATES
+  ========================================================= */
+  function getCashRateK() {
+    return state.baseCashRateK * (state.split[1] / 35) * state.serveRevMult;
+  }
+
+  function getInsightRate() {
+    return state.baseInsightRate * (state.split[2] / 15) * (state.engCount / 41);
+  }
+
+  function getTrainSpeedMult() {
+    return (state.split[0] / 45) * (state.ibUpgraded ? 1.16 : 1.0);
+  }
+
+  /* =========================================================
+     BUILD & UPDATE THE 12 SERVER RACKS IN THE FACILITY SVG
+  ========================================================= */
+  const RACK_COUNT = 12;
+  const SLOTS_PER_RACK = 16; // 12 * 16 = 192 total slots; 184 filled!
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const BANK_COLORS = {
+    train:    { on: '#34A2E8', dim: '#183C5C', frame: '#2B567D', label: 'TRAIN' },
+    serve:    { on: '#1EC997', dim: '#13473C', frame: '#216153', label: 'SERVE' },
+    research: { on: '#9084FA', dim: '#2E2861', frame: '#483F8C', label: 'RESEARCH' },
+    safety:   { on: '#56B4E9', dim: '#1C4159', frame: '#2F6585', label: 'SAFETY' }
+  };
+
+  let slotRects = []; // cached SVG slot elements for zero-alloc live pulsing
+
+  function assignSlotRoles() {
+    const totalActive = Math.min(state.a100Count, RACK_COUNT * SLOTS_PER_RACK);
+    const [tPct, sPct, rPct] = state.split;
+    const tCount = Math.round(totalActive * (tPct / 100));
+    const sCount = Math.round(totalActive * (sPct / 100));
+    const rCount = Math.round(totalActive * (rPct / 100));
+    const roles = [];
+    for (let i = 0; i < RACK_COUNT * SLOTS_PER_RACK; i++) {
+      if (i >= totalActive) roles.push('empty');
+      else if (i < tCount) roles.push('train');
+      else if (i < tCount + sCount) roles.push('serve');
+      else if (i < tCount + sCount + rCount) roles.push('research');
+      else roles.push('safety');
+    }
+    return roles;
+  }
+
+  function buildFacilityRacks() {
+    const racksLayer = document.getElementById('racks-layer');
+    const bracketsLayer = document.getElementById('rack-brackets-layer');
+    racksLayer.innerHTML = '';
+    bracketsLayer.innerHTML = '';
+    slotRects = [];
+
+    const roles = assignSlotRoles();
+    const startX = 76;
+    const rackW = 42;
+    const rackGap = 10;
+    const rackY = 74;
+    const rackH = 114;
+
+    // Track column ranges per role for clean architectural brackets
+    const spans = { train: [], serve: [], research: [], safety: [] };
+
+    for (let r = 0; r < RACK_COUNT; r++) {
+      const x = startX + r * (rackW + rackGap);
+
+      // Dominant role of this rack (for chassis accent and power whip)
+      const rackRoles = roles.slice(r * SLOTS_PER_RACK, (r + 1) * SLOTS_PER_RACK);
+      const dominant = rackRoles.find(role => role !== 'empty') || 'train';
+      if (spans[dominant]) spans[dominant].push(r);
+
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.setAttribute('class', 'rack-group');
+      g.dataset.inspect = dominant === 'serve' ? 'siphon' : 'a100';
+
+      // Overhead Power Drop Whip from Busbar (y=41 to y=74)
+      const whip = document.createElementNS(SVG_NS, 'line');
+      whip.setAttribute('x1', x + 10);
+      whip.setAttribute('y1', 41);
+      whip.setAttribute('x2', x + 10);
+      whip.setAttribute('y2', rackY);
+      whip.setAttribute('stroke', r < 10 ? '#B46B0E' : '#41536B');
+      whip.setAttribute('stroke-width', '1.4');
+      g.appendChild(whip);
+
+      // Fiber uplink to IB Spine (y=57 to y=74)
+      const fiber = document.createElementNS(SVG_NS, 'line');
+      fiber.setAttribute('x1', x + 28);
+      fiber.setAttribute('y1', 57);
+      fiber.setAttribute('x2', x + 28);
+      fiber.setAttribute('y2', rackY);
+      fiber.setAttribute('stroke', dominant === 'train' ? '#34A2E8' : '#2E435C');
+      fiber.setAttribute('stroke-width', dominant === 'train' ? '1.6' : '1.1');
+      g.appendChild(fiber);
+
+      // Isometric 3D Top Bevel of Rack
+      const topPoly = document.createElementNS(SVG_NS, 'polygon');
+      topPoly.setAttribute('points', `${x},${rackY} ${x + 6},${rackY - 6} ${x + rackW + 6},${rackY - 6} ${x + rackW},${rackY}`);
+      topPoly.setAttribute('fill', '#223044');
+      topPoly.setAttribute('stroke', '#32455F');
+      topPoly.setAttribute('stroke-width', '0.8');
+      g.appendChild(topPoly);
+
+      // Isometric 3D Right Side Panel
+      const sidePoly = document.createElementNS(SVG_NS, 'polygon');
+      sidePoly.setAttribute('points', `${x + rackW},${rackY} ${x + rackW + 6},${rackY - 6} ${x + rackW + 6},${rackY + rackH - 6} ${x + rackW},${rackY + rackH}`);
+      sidePoly.setAttribute('fill', '#131C28');
+      sidePoly.setAttribute('stroke', '#28384D');
+      sidePoly.setAttribute('stroke-width', '0.8');
+      g.appendChild(sidePoly);
+
+      // Front Face Chassis
+      const body = document.createElementNS(SVG_NS, 'rect');
+      body.setAttribute('x', x);
+      body.setAttribute('y', rackY);
+      body.setAttribute('width', rackW);
+      body.setAttribute('height', rackH);
+      body.setAttribute('rx', '2');
+      body.setAttribute('fill', '#192433');
+      body.setAttribute('stroke', BANK_COLORS[dominant].frame);
+      body.setAttribute('stroke-width', '1.1');
+      g.appendChild(body);
+
+      // Rack stencil ID
+      const stencil = document.createElementNS(SVG_NS, 'text');
+      stencil.setAttribute('x', x + rackW / 2);
+      stencil.setAttribute('y', rackY + 9.5);
+      stencil.setAttribute('text-anchor', 'middle');
+      stencil.setAttribute('fill', '#7A90AA');
+      stencil.setAttribute('font-family', 'IBM Plex Mono, monospace');
+      stencil.setAttribute('font-size', '6.5');
+      stencil.textContent = `R${String(r + 1).padStart(2, '0')}`;
+      g.appendChild(stencil);
+
+      // 8 rows × 2 columns = 16 GPU blade slots per rack
+      for (let s = 0; s < SLOTS_PER_RACK; s++) {
+        const row = Math.floor(s / 2);
+        const col = s % 2;
+        const globalIdx = r * SLOTS_PER_RACK + s;
+        const role = roles[globalIdx];
+
+        const sx = x + 4.5 + col * 17.5;
+        const sy = rackY + 14 + row * 12;
+
+        // Blade housing recess
+        const tray = document.createElementNS(SVG_NS, 'rect');
+        tray.setAttribute('x', sx);
+        tray.setAttribute('y', sy);
+        tray.setAttribute('width', 15.5);
+        tray.setAttribute('height', 8.5);
+        tray.setAttribute('rx', '1.2');
+        tray.setAttribute('fill', role === 'empty' ? '#101722' : BANK_COLORS[role].dim);
+        tray.setAttribute('stroke', role === 'empty' ? '#243144' : 'none');
+        tray.setAttribute('stroke-width', '0.6');
+        g.appendChild(tray);
+
+        if (role !== 'empty') {
+          // Active utilization LED bar inside blade
+          const led = document.createElementNS(SVG_NS, 'rect');
+          const initW = role === 'train' ? 12.5 : role === 'serve' ? 10.5 : 9;
+          led.setAttribute('x', sx + 1.5);
+          led.setAttribute('y', sy + 2.2);
+          led.setAttribute('width', initW);
+          led.setAttribute('height', 4);
+          led.setAttribute('rx', '0.8');
+          led.setAttribute('fill', BANK_COLORS[role].on);
+          led.setAttribute('opacity', '0.92');
+          g.appendChild(led);
+          slotRects.push({ el: led, role, phase: (r * 0.7 + s * 0.43) });
+        }
+      }
+
+      racksLayer.appendChild(g);
+    }
+
+    // Update InfiniBand pulse path to span Training racks cleanly
+    const trainRacks = spans.train;
+    const tFirst = trainRacks.length ? startX + trainRacks[0] * (rackW + rackGap) + 28 : startX + 28;
+    const tLast = trainRacks.length ? startX + trainRacks[trainRacks.length - 1] * (rackW + rackGap) + 28 : startX + 120;
+    const ibMain = document.getElementById('ib-pulse-main');
+    const ibSub = document.getElementById('ib-pulse-sub');
+    if (ibMain && ibSub) {
+      ibMain.setAttribute('d', `M ${tFirst} 74 L ${tFirst} 54 L ${tLast} 54 L ${tLast} 74`);
+      const midL = tFirst + (tLast - tFirst) * 0.25;
+      const midR = tFirst + (tLast - tFirst) * 0.75;
+      ibSub.setAttribute('d', `M ${midL} 74 L ${midL} 54 L ${midR} 54 L ${midR} 74`);
+    }
+
+    // Update Siphon source X to anchor on the Serve bank!
+    const serveRacks = spans.serve;
+    const serveAnchorX = serveRacks.length
+      ? startX + serveRacks[serveRacks.length - 1] * (rackW + rackGap) + rackW
+      : 520;
+    const siphonD = `M ${serveAnchorX} 124 C ${serveAnchorX + 52} 124, 636 118, 698 118 C 728 118, 738 148, 754 148`;
+    document.getElementById('siphon-path-bg').setAttribute('d', siphonD);
+    document.getElementById('siphon-path-live').setAttribute('d', siphonD);
+
+    // Draw clean architectural zone labels directly under rack banks
+    const zoneOrder = [
+      { key: 'train', pct: state.split[0], color: '#79CAFF' },
+      { key: 'serve', pct: state.split[1], color: '#5AE3BA' },
+      { key: 'research', pct: state.split[2], color: '#B8B0FF' },
+      { key: 'safety', pct: state.split[3], color: '#8ED2F5' }
+    ];
+
+    zoneOrder.forEach(z => {
+      const list = spans[z.key];
+      if (!list.length) return;
+      const x1 = startX + list[0] * (rackW + rackGap);
+      const x2 = startX + list[list.length - 1] * (rackW + rackGap) + rackW;
+      const cx = (x1 + x2) / 2;
+
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', x1 + 2);
+      line.setAttribute('y1', 193);
+      line.setAttribute('x2', x2 - 2);
+      line.setAttribute('y2', 193);
+      line.setAttribute('stroke', z.color);
+      line.setAttribute('stroke-width', '2');
+      line.setAttribute('opacity', '0.78');
+      bracketsLayer.appendChild(line);
+
+      const txt = document.createElementNS(SVG_NS, 'text');
+      txt.setAttribute('x', cx);
+      txt.setAttribute('y', 202.5);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', z.color);
+      txt.setAttribute('font-weight', '600');
+      txt.textContent = (x2 - x1) < 55 ? `${z.pct}%` : `${BANK_COLORS[z.key].label} ${z.pct}%`;
+      bracketsLayer.appendChild(txt);
+    });
+  }
+
+  /* =========================================================
+     RENDER LEADERBOARD, INSPECTOR, HUD
+  ========================================================= */
+  function renderLeaderboard() {
+    const html = LEADERBOARD.map((row, idx) => {
+      const pct = Math.max(12, Math.min(100, ((row.c - 21.5) / 2.6) * 100));
+      const classes = `lb-row${row.you ? ' is-you' : ''}${row.siphon ? ' is-siphon' : ''}`;
+      const siphonLabel = row.siphon
+        ? (state.siphonState === 'active' ? 'distilling' : state.siphonState === 'clamped' ? 'throttled' : 'sued')
+        : '';
+      return `
+        <div class="${classes}">
+          <span class="lb-rank">${idx + 1}</span>
+          <div class="lb-name-col">
+            <div class="lb-name-line">
+              <span class="lb-name">${row.name}</span>
+              ${row.siphon ? `<span class="lb-siphon-pill">${siphonLabel}</span>` : ''}
+            </div>
+            <div class="lb-bar-track"><div class="lb-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+          </div>
+          <span class="lb-score">${row.c.toFixed(1)}</span>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('lb-list-desktop').innerHTML = html;
+    document.getElementById('lb-list-mobile').innerHTML = html;
+  }
+
+  function renderInspector(itemKey) {
+    state.selectedItem = itemKey;
+    const data = INSPECT_DATA[itemKey]();
+    document.getElementById('insp-category').textContent = data.cat;
+    const bodyHtml = `
+      <div class="insp-title-row">
+        <span class="insp-name">${data.name}</span>
+        <span class="insp-count">${data.count}</span>
+      </div>
+      <p class="insp-desc">${data.desc}</p>
+      <div class="insp-stats">
+        ${data.stats.map(s => `
+          <div class="insp-stat">
+            <span class="insp-stat-k">${s.k}</span>
+            <span class="insp-stat-v ${s.cls || ''}">${s.v}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    document.getElementById('insp-body').innerHTML = bodyHtml;
+
+    document.querySelectorAll('.lab-row').forEach(r => {
+      r.classList.toggle('selected', r.dataset.item === itemKey);
+    });
+    return bodyHtml;
+  }
+
+  function updateBuyButtons() {
+    const mult = state.qty === 'max' ? Math.max(1, Math.floor(state.cashM / 1.9)) : Number(state.qty);
+    const a100Cost = (1.9 * mult).toFixed(1);
+    document.getElementById('btn-buy-a100').textContent = state.qty === '1' ? `$1.9M ✓` : `×${mult} · $${a100Cost}M`;
+
+    const engMult = state.qty === 'max' ? Math.max(1, Math.floor(state.cashM / 2.4)) : Number(state.qty);
+    const engCost = (2.4 * engMult).toFixed(1);
+    document.getElementById('btn-buy-eng').textContent = state.qty === '1' ? `$2.4M ✓` : `×${engMult} · $${engCost}M`;
+
+    const ibBtn = document.getElementById('btn-buy-ib');
+    if (state.ibUpgraded) {
+      ibBtn.textContent = 'Installed ✓';
+      ibBtn.classList.add('done');
+    }
+
+    const gBtn = document.getElementById('btn-buy-garden');
+    if (state.gardenPlots === 0) {
+      gBtn.textContent = 'Growing…';
+      gBtn.classList.remove('harvest');
+      gBtn.classList.add('done');
+    }
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.round(sec));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}m ${String(rem).padStart(2, '0')}s`;
+  }
+
+  function renderHudAndRun() {
+    document.getElementById('hud-cash').textContent = `$${state.cashM.toFixed(1)}M`;
+    document.getElementById('hud-cash-rate').textContent = `+$${Math.round(getCashRateK())}K/s`;
+    document.getElementById('hud-compute').textContent = `${state.computeEF.toFixed(2)} EFLOP/s`;
+    document.getElementById('hud-data').textContent = `${state.dataT.toFixed(2)}T tok`;
+    document.getElementById('hud-data-rate').textContent = `+${state.dataRateB.toFixed(1)}B/s`;
+    document.getElementById('hud-insight').textContent = Math.floor(state.insight).toLocaleString();
+    document.getElementById('hud-insight-rate').textContent = `+${Math.round(getInsightRate())}/s`;
+    document.getElementById('hud-hype').textContent = Math.round(state.hype);
+
+    document.getElementById('hud-heat').textContent = `${Math.floor(state.heat)}% ▲`;
+    document.getElementById('hud-heat-fill').style.width = `${Math.min(100, state.heat)}%`;
+
+    const pctStr = `${state.runPct.toFixed(1)}%`;
+    document.getElementById('run-pct').textContent = pctStr;
+    document.getElementById('run-eta').textContent = `ETA ${formatDuration(state.runEtaSec)}`;
+    document.getElementById('run-bar-fill').style.width = `${state.runPct}%`;
+    document.getElementById('rail-lab-sub').textContent = `CB-4 · ${Math.floor(state.runPct)}%`;
+
+    document.getElementById('bay-power-chip').textContent = `⚡ ${state.powerPct}% power cap`;
+
+    // Advance live loss curve endpoint smoothly with runPct (between 63% and 99%)
+    const t = Math.min(1, state.runPct / 100);
+    const endX = 4 + t * 110;
+    const endY = 6 + 21.5 * Math.pow(t, 0.72);
+    const midX = 4 + (endX - 4) * 0.45;
+    const midY = 6 + (endY - 6) * 0.62;
+    document.getElementById('loss-curve-path').setAttribute('d', `M 4 6 Q ${midX.toFixed(1)} ${midY.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`);
+    document.getElementById('loss-dot').setAttribute('cx', endX.toFixed(1));
+    document.getElementById('loss-dot').setAttribute('cy', endY.toFixed(1));
+  }
+
+  /* =========================================================
+     DRAGGABLE COMPUTE SPLIT
+  ========================================================= */
+  function applySplit(newSplit, clearPreset = true) {
+    state.split = newSplit;
+    const [t, s, r, sf] = newSplit;
+
+    document.getElementById('seg-train').style.width = `${t}%`;
+    document.getElementById('seg-train').textContent = t >= 12 ? `${t}%` : '';
+    document.getElementById('seg-serve').style.width = `${s}%`;
+    document.getElementById('seg-serve').textContent = s >= 12 ? `${s}%` : '';
+    document.getElementById('seg-research').style.width = `${r}%`;
+    document.getElementById('seg-research').textContent = r >= 12 ? `${r}%` : '';
+    document.getElementById('seg-safety').style.width = `${sf}%`;
+    document.getElementById('seg-safety').textContent = sf >= 12 ? `${sf}%` : '';
+
+    document.getElementById('handle-0').style.left = `${t}%`;
+    document.getElementById('handle-1').style.left = `${t + s}%`;
+    document.getElementById('handle-2').style.left = `${t + s + r}%`;
+
+    document.getElementById('handle-0').setAttribute('aria-valuenow', t);
+    document.getElementById('handle-1').setAttribute('aria-valuenow', t + s);
+    document.getElementById('handle-2').setAttribute('aria-valuenow', t + s + r);
+
+    document.getElementById('pct-train').textContent = `${t}%`;
+    document.getElementById('pct-serve').textContent = `${s}%`;
+    document.getElementById('pct-research').textContent = `${r}%`;
+    document.getElementById('pct-safety').textContent = `${sf}%`;
+
+    if (clearPreset) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    buildFacilityRacks();
+    renderHudAndRun();
+  }
+
+  function initSplitDrag() {
+    const track = document.getElementById('split-track');
+    const handles = [0, 1, 2].map(i => document.getElementById(`handle-${i}`));
+    const MIN = 5;
+
+    handles.forEach((handle, idx) => {
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+
+        const onMove = (ev) => {
+          const rect = track.getBoundingClientRect();
+          const rawPct = Math.round(((ev.clientX - rect.left) / rect.width) * 100);
+          let [t, s, r, sf] = state.split;
+          const b0 = t;
+          const b1 = t + s;
+          const b2 = t + s + r;
+
+          if (idx === 0) {
+            const clamped = Math.max(MIN, Math.min(b1 - MIN, rawPct));
+            t = clamped;
+            s = b1 - clamped;
+          } else if (idx === 1) {
+            const clamped = Math.max(b0 + MIN, Math.min(b2 - MIN, rawPct));
+            s = clamped - b0;
+            r = b2 - clamped;
+          } else {
+            const clamped = Math.max(b1 + MIN, Math.min(100 - MIN, rawPct));
+            r = clamped - b1;
+            sf = 100 - clamped;
+          }
+          applySplit([t, s, r, sf], true);
+        };
+
+        const onUp = () => {
+          handle.removeEventListener('pointermove', onMove);
+          handle.removeEventListener('pointerup', onUp);
+          handle.removeEventListener('pointercancel', onUp);
+        };
+
+        handle.addEventListener('pointermove', onMove);
+        handle.addEventListener('pointerup', onUp);
+        handle.addEventListener('pointercancel', onUp);
+      });
+
+      // Keyboard accessibility for sliders
+      handle.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const step = e.key === 'ArrowRight' ? 5 : -5;
+        let [t, s, r, sf] = state.split;
+        if (idx === 0 && t + step >= MIN && s - step >= MIN) { t += step; s -= step; }
+        if (idx === 1 && s + step >= MIN && r - step >= MIN) { s += step; r -= step; }
+        if (idx === 2 && r + step >= MIN && sf - step >= MIN) { r += step; sf -= step; }
+        applySplit([t, s, r, sf], true);
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const vals = btn.dataset.preset.split(',').map(Number);
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applySplit(vals, false);
+      });
+    });
+  }
+
+  /* =========================================================
+     TOASTS & LOGGING
+  ========================================================= */
+  function pushLog(html) {
+    const list = document.getElementById('log-list');
+    const now = new Date();
+    const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    div.innerHTML = `<span class="log-time">${ts}</span><span class="log-msg">${html}</span>`;
+    list.prepend(div);
+    while (list.children.length > 16) list.lastElementChild.remove();
+  }
+
+  function showToast(text) {
+    const rack = document.getElementById('toast-rack');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    rack.appendChild(el);
+    while (rack.children.length > 3) rack.firstElementChild.remove();
+    setTimeout(() => { el.remove(); }, 3800);
+  }
+
+  /* =========================================================
+     INTERACTIONS: HUBS, DECISIONS, BUYS, MOBILE SHEETS
+  ========================================================= */
+  function switchHub(hub) {
+    if (hub === 'world') {
+      showToast('World hub unlocks in Era 4 (Gigawatts).');
+      return;
+    }
+    document.querySelectorAll('[data-hub]').forEach(btn => {
+      if (btn.dataset.hub === hub) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+
+    document.getElementById('view-lab').style.display = hub === 'lab' ? 'flex' : 'none';
+    ['research', 'market', 'infra'].forEach(id => {
+      document.getElementById(`view-${id}`).classList.toggle('active', hub === id);
+    });
+  }
+
+  document.querySelectorAll('[data-hub]').forEach(btn => {
+    btn.addEventListener('click', () => switchHub(btn.dataset.hub));
+  });
+
+  document.querySelectorAll('[data-return-lab]').forEach(btn => {
+    btn.addEventListener('click', () => switchHub('lab'));
+  });
+
+  // Decision tray buttons
+  document.querySelectorAll('[data-decision]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dec = btn.dataset.decision;
+      const choice = btn.dataset.choice;
+      const card = document.getElementById(`card-${dec}`);
+      if (!card || card.classList.contains('dismissed')) return;
+
+      if (dec === 'refusal') {
+        const chip = document.getElementById('bay-siphon-chip');
+        const svgPath = document.getElementById('siphon-path-live');
+        const svgStatus = document.getElementById('siphon-status-svg');
+
+        if (choice === 'ratelimit') {
+          state.serveRevMult = 0.92;
+          state.siphonState = 'clamped';
+          chip.textContent = '✓ Siphon throttled';
+          chip.classList.add('clamped');
+          svgPath.classList.add('clamped');
+          svgStatus.textContent = 'THROTTLED';
+          pushLog('<strong>Rate-limited API:</strong> DeepSeep siphon throttled (−8% Serve rev).');
+          showToast('API rate-limited — DeepSeep siphon throttled.');
+        } else if (choice === 'sue') {
+          state.siphonState = 'sued';
+          chip.textContent = '⚖ DeepSeep sued';
+          svgPath.classList.add('clamped');
+          svgStatus.textContent = 'LITIGATED';
+          pushLog('<strong>Lawsuit filed:</strong> DeepSeep distillation slowed (Influence cost later).');
+          showToast('Lawsuit filed against DeepSeep.');
+        } else {
+          pushLog('<strong>Let it slide:</strong> DeepSeep continues distilling Chatterbox 3.');
+          showToast('Decision logged — no API changes.');
+        }
+        renderLeaderboard();
+      } else if (dec === 'seriesc') {
+        const map = {
+          low:  { cash: 35,  hype: 4,  label: '$1.2B valuation (+$35M cash)' },
+          mid:  { cash: 70,  hype: 10, label: '$2.4B valuation (+$70M cash, C 24.3 bar)' },
+          high: { cash: 120, hype: 18, label: '$4.0B valuation (+$120M cash, steep Hype Debt)' }
+        };
+        const res = map[choice];
+        state.cashM += res.cash;
+        state.hype += res.hype;
+        pushLog(`<strong>Series C closed:</strong> ${res.label}.`);
+        showToast(`Series C closed — +$${res.cash}M.`);
+      }
+
+      card.classList.add('dismissed');
+      state.pendingDecisions = Math.max(0, state.pendingDecisions - 1);
+      document.getElementById('tray-count').textContent = state.pendingDecisions === 0 ? 'All clear' : `${state.pendingDecisions} pending`;
+      setTimeout(() => {
+        card.style.display = 'none';
+        if (state.pendingDecisions === 0) {
+          document.getElementById('tray-empty').style.display = 'block';
+        }
+      }, 220);
+
+      renderHudAndRun();
+      renderInspector(state.selectedItem);
+    });
+  });
+
+  // Quantity toggle
+  document.querySelectorAll('.qty-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.qty-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.qty = btn.dataset.qty;
+      updateBuyButtons();
+    });
+  });
+
+  // Lab rows: row tap inspects; button buys
+  document.querySelectorAll('.lab-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const html = renderInspector(row.dataset.item);
+      if (window.innerWidth < 600) openMobileSheet(html);
+    });
+  });
+
+  document.querySelectorAll('[data-buy]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = btn.dataset.buy;
+      if (key === 'a100') {
+        const n = state.qty === 'max' ? Math.max(1, Math.min(8, Math.floor(state.cashM / 1.9))) : Number(state.qty);
+        const cost = 1.9 * n;
+        if (state.cashM < cost) { showToast(`Need $${(cost - state.cashM).toFixed(1)}M more.`); return; }
+        state.cashM -= cost;
+        state.a100Count += n;
+        state.computeEF += 0.005 * n;
+        state.powerPct = Math.min(99, state.powerPct + Math.max(1, Math.round(n * 0.45)));
+        document.getElementById('count-a100').textContent = `×${state.a100Count}`;
+        document.querySelector('.bay-title').textContent = `Hall 03 — ${state.a100Count} A100 nodes`;
+        buildFacilityRacks();
+        pushLog(`<strong>Purchased:</strong> ${n} A100 node${n > 1 ? 's' : ''} (+${(5 * n)} PFLOP/s).`);
+        showToast(`Installed ×${n} A100 node${n > 1 ? 's' : ''} in Hall 03.`);
+      } else if (key === 'infiniband' && !state.ibUpgraded) {
+        if (state.cashM < 14.5) { showToast('Insufficient cash.'); return; }
+        state.cashM -= 14.5;
+        state.ibUpgraded = true;
+        state.runEtaSec = Math.max(30, Math.round(state.runEtaSec * 0.86));
+        document.getElementById('count-ib').textContent = 'Gen 5 ✓';
+        pushLog('<strong>Fabric upgraded:</strong> InfiniBand Gen 5 online (−14% sync overhead).');
+        showToast('InfiniBand Gen 5 spine online.');
+      } else if (key === 'engineers') {
+        const n = state.qty === 'max' ? Math.max(1, Math.floor(state.cashM / 2.4)) : Number(state.qty);
+        const cost = 2.4 * n;
+        if (state.cashM < cost) { showToast(`Need $${(cost - state.cashM).toFixed(1)}M more.`); return; }
+        state.cashM -= cost;
+        state.engCount += n;
+        document.getElementById('count-eng').textContent = `×${state.engCount}`;
+        pushLog(`<strong>Hired:</strong> ${n} research engineer${n > 1 ? 's' : ''}.`);
+        showToast(`Hired ×${n} research engineer${n > 1 ? 's' : ''}.`);
+      } else if (key === 'garden' && state.gardenPlots > 0) {
+        state.dataT += 0.18;
+        state.gardenPlots = 0;
+        document.getElementById('count-garden').textContent = 'Regrowing';
+        pushLog('<strong>Corpus Garden:</strong> Harvested 3 clean plots (+0.18T tokens).');
+        showToast('Harvested +0.18T clean tokens.');
+      }
+      updateBuyButtons();
+      renderHudAndRun();
+      renderInspector(key);
+    });
+  });
+
+  // Facility SVG interactive elements
+  document.getElementById('facility-svg').addEventListener('click', (e) => {
+    const target = e.target.closest('[data-inspect]');
+    if (!target) return;
+    const html = renderInspector(target.dataset.inspect);
+    if (window.innerWidth < 600) openMobileSheet(html);
+  });
+
+  // Zoom ladder hint
+  document.querySelectorAll('.zoom-step').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const z = btn.dataset.zoom;
+      if (z === 'Hall') return;
+      showToast(`Semantic zoom: ${z} view scales with cluster size.`);
+    });
+  });
+
+  // Ticker toggle
+  document.getElementById('btn-ticker-toggle').addEventListener('click', () => {
+    state.tickerHidden = !state.tickerHidden;
+    document.getElementById('ticker-text').style.opacity = state.tickerHidden ? '0.25' : '1';
+    document.getElementById('btn-ticker-toggle').textContent = state.tickerHidden ? 'Show wire' : 'Hide wire';
+  });
+
+  // Mobile sheet helpers
+  const backdrop = document.getElementById('mobile-sheet-backdrop');
+  function openMobileSheet(html) {
+    document.getElementById('mobile-sheet-content').innerHTML = html;
+    backdrop.classList.add('open');
+  }
+  document.getElementById('btn-close-sheet').addEventListener('click', () => backdrop.classList.remove('open'));
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+
+  document.getElementById('btn-mobile-resources').addEventListener('click', () => {
+    openMobileSheet(`
+      <h2 class="section-heading" style="margin-bottom:6px;">All lab resources</h2>
+      <div class="insp-stats">
+        <div class="insp-stat"><span class="insp-stat-k">Cash</span><span class="insp-stat-v">$${state.cashM.toFixed(1)}M (+$${Math.round(getCashRateK())}K/s)</span></div>
+        <div class="insp-stat"><span class="insp-stat-k">Compute</span><span class="insp-stat-v">${state.computeEF.toFixed(2)} EFLOP/s</span></div>
+        <div class="insp-stat"><span class="insp-stat-k">Data</span><span class="insp-stat-v">${state.dataT.toFixed(2)}T (+${state.dataRateB.toFixed(1)}B/s)</span></div>
+        <div class="insp-stat"><span class="insp-stat-k">Insight</span><span class="insp-stat-v">${Math.floor(state.insight).toLocaleString()} (+${Math.round(getInsightRate())}/s)</span></div>
+        <div class="insp-stat"><span class="insp-stat-k">Hype</span><span class="insp-stat-v">${Math.round(state.hype)}</span></div>
+        <div class="insp-stat"><span class="insp-stat-k">Heat · Drift</span><span class="insp-stat-v" style="color:var(--crimson)">${Math.floor(state.heat)}% ▲ · low</span></div>
+      </div>
+    `);
+  });
+
+  document.getElementById('btn-save').addEventListener('click', () => showToast('Game saved locally (JSON export ready).'));
+  document.getElementById('btn-codex').addEventListener('click', () => showToast('Codex: 14 unlocked concepts (Era 1–3).'));
+
+  /* =========================================================
+     LIVE SIMULATION LOOP (10 Hz UI, subtle rack LED pulse)
+  ========================================================= */
+  let lastWall = performance.now();
+  let tickAcc = 0;
+  let pulseAcc = 0;
+
+  function tick(now) {
+    const dt = Math.min(1.0, (now - lastWall) / 1000);
+    lastWall = now;
+
+    // Advance economy continuously
+    state.cashM += (getCashRateK() / 1000) * dt;
+    state.dataT += (state.dataRateB / 1000) * dt;
+    state.insight += getInsightRate() * dt;
+    state.heat = Math.min(99, state.heat + 0.015 * dt);
+
+    // Advance Chatterbox 4 run
+    const speed = getTrainSpeedMult();
+    if (state.runPct < 99.6) {
+      state.runPct = Math.min(99.6, state.runPct + 0.08 * speed * dt);
+      state.runEtaSec = Math.max(4, state.runEtaSec - speed * dt);
+    }
+
+    tickAcc += dt;
+    if (tickAcc >= 0.25) { // 4 Hz crisp numeric update (no jitter)
+      tickAcc = 0;
+      renderHudAndRun();
+    }
+
+    // Subtle organic hardware slot utilization pulse (4 Hz, off under reduced motion)
+    if (!reducedMotion) {
+      pulseAcc += dt;
+      if (pulseAcc >= 0.28) {
+        pulseAcc = 0;
+        const sec = now / 1000;
+        for (let i = 0; i < slotRects.length; i++) {
+          const item = slotRects[i];
+          const wave = Math.sin(sec * (item.role === 'train' ? 3.2 : 1.9) + item.phase);
+          const op = item.role === 'train'
+            ? (0.72 + 0.28 * wave)
+            : item.role === 'serve'
+              ? (0.68 + 0.24 * wave)
+              : (0.55 + 0.35 * wave);
+          item.el.setAttribute('opacity', op.toFixed(2));
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Rotate wire headline occasionally (static under reduced motion)
+  if (!reducedMotion) {
+    setInterval(() => {
+      if (state.tickerHidden) return;
+      state.tickerIdx = (state.tickerIdx + 1) % TICKER_HEADLINES.length;
+      document.getElementById('ticker-text').textContent = TICKER_HEADLINES[state.tickerIdx];
+    }, 11000);
+  }
+
+  /* =========================================================
+     INITIALIZE
+  ========================================================= */
+  buildFacilityRacks();
+  renderLeaderboard();
+  renderInspector('a100');
+  updateBuyButtons();
+  renderHudAndRun();
+  initSplitDrag();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

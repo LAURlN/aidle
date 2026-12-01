@@ -1,0 +1,1333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halcyon Lab Hybrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   AIdle mockup c-hybrid: "Daylight hall"
+   Era 3 skin. Solid = real, dashed = projected, everywhere.
+------------------------------------------------------------------- */
+:root{
+  --floor:#D7DEE2;      /* raised-floor grey: page */
+  --sheet:#F4F6F7;      /* drawing sheet: panels, the sky */
+  --paper:#FFFFFF;
+  --hall:#E2E8EB;       /* building interior */
+  --ink:#15212C;
+  --ink-2:#4A5865;
+  --ink-3:#7C8994;
+  --rule:#C1CAD0;
+  --rack:#26323D;
+  --run:#2443C8;        /* cobalt: training, the run, your models */
+  --run-tint:rgba(36,67,200,.11);
+  --serve:#E09400;
+  --research:#0A9273;
+  --safety:#B24F8F;
+  --raceway:#F3C11B;    /* fiber-raceway yellow: things routed to you */
+  --raceway-deep:#8A6A00;
+  --heat:#D2452A;       /* the only red */
+  --ok:#0B7458;
+  --r:4px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--floor);color:var(--ink);font-family:Archivo,system-ui,sans-serif;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+ul,ol{list-style:none}
+:focus-visible{outline:2px solid var(--run);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- frame ---------- */
+.app{display:grid;grid-template-columns:212px minmax(0,1fr) 352px;grid-template-rows:auto minmax(0,1fr) 32px;height:100vh;height:100dvh}
+.hud{grid-column:1/-1;grid-row:1}
+.rail{grid-column:1;grid-row:2}
+.pane{grid-column:2;grid-row:2;overflow:auto;scrollbar-width:thin}
+.insp{grid-column:3;grid-row:2;overflow:auto;scrollbar-width:thin}
+.ticker{grid-column:1/-1;grid-row:3}
+.tabbar{display:none}
+
+/* ---------- HUD ---------- */
+.hud{display:flex;align-items:center;gap:22px;padding:0 16px;height:60px;background:var(--sheet);border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:9px;width:180px;flex:none}
+.mark{width:28px;height:28px;flex:none}
+.brand .name{font-size:19px;font-weight:800;font-stretch:122%;letter-spacing:-.01em}
+.when{display:flex;flex-direction:column;line-height:1.15;flex:none;padding-right:20px;border-right:1px solid var(--rule)}
+.when b{font-size:16px;font-weight:700;font-stretch:110%}
+.when span{font-size:12px;color:var(--ink-2)}
+.res-row{display:flex;gap:26px;flex:1;min-width:0}
+.res{display:grid;grid-template-columns:auto auto;grid-template-areas:"k k" "v r";column-gap:7px;align-items:baseline;line-height:1.2}
+.res .k{grid-area:k;font-size:12px;color:var(--ink-2)}
+.res .k i{font-style:normal;display:inline-block;width:14px;color:var(--ink)}
+.res .v{grid-area:v;font-size:17px;font-weight:700;font-stretch:104%}
+.res .r{grid-area:r;font-size:12px;color:var(--ink-2)}
+.gauges{display:flex;gap:18px;align-items:center;flex:none;padding-left:20px;border-left:1px solid var(--rule)}
+.gauge{display:flex;align-items:center;gap:7px;font-size:13px}
+.gauge .k{color:var(--ink-2);font-size:12px}
+.gauge .bar{width:70px;height:8px;border-radius:2px;background:#E4C9C1;overflow:hidden}
+.gauge .bar i{display:block;height:100%;background:var(--heat);transition:width .6s var(--ease)}
+.gauge .v{font-weight:700}
+.gauge .trend{color:var(--heat);font-size:10px}
+.pips{display:flex;gap:2px}
+.pips i{width:6px;height:10px;border-radius:1px;border:1px solid var(--ink-3)}
+.pips i.on{background:var(--ink-2);border-color:var(--ink-2)}
+.tools{display:flex;gap:2px;flex:none}
+.tool{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--r);position:relative;color:var(--ink-2)}
+.tool:hover{background:var(--hall)}
+.tool svg{width:20px;height:20px}
+.dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--raceway);border:1.5px solid var(--sheet)}
+
+/* ---------- rail ---------- */
+.rail{display:flex;flex-direction:column;gap:3px;padding:14px 10px;border-right:1px solid var(--rule)}
+.hub{display:grid;grid-template-columns:8px 22px 1fr auto;align-items:center;column-gap:10px;padding:9px 10px;min-height:58px;border:1px solid transparent;border-radius:var(--r);text-align:left;position:relative}
+.hub svg{width:22px;height:22px;color:var(--ink-2)}
+.hub b{display:block;font-size:15px;font-weight:700;font-stretch:108%;line-height:1.2}
+.hub small{display:block;font-size:12px;color:var(--ink-2);line-height:1.25}
+.hub:hover{background:rgba(255,255,255,.45)}
+.hub.on{background:var(--sheet);border-color:var(--rule)}
+.hub.on svg{color:var(--run)}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.led.run{background:var(--run);animation:beat 1.6s ease-in-out infinite}
+.led.attn{background:var(--raceway)}
+.led.warn{background:var(--serve)}
+.led.off{background:transparent;border:1.5px solid var(--ink-3);box-shadow:none}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--raceway);color:var(--ink);font-size:12px;font-weight:800;display:grid;place-items:center}
+.hub.locked{opacity:.55}
+.hub.locked b{font-weight:600}
+.era{margin-top:auto;padding:12px 10px 4px;border-top:1px solid var(--rule)}
+.era p{font-size:12px;color:var(--ink-2)}
+.era b{display:block;font-size:14px;font-weight:700;font-stretch:108%;color:var(--ink)}
+.era-pips{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:8px 0 6px}
+.era-pips i{height:6px;border-radius:1px;background:var(--ink-2)}
+.era-pips i.now{background:var(--run)}
+.era-pips i.next{background:none;border:1px dashed var(--ink-3)}
+
+/* ---------- pane ---------- */
+.pane{padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.subtabs{display:flex;gap:4px;align-items:flex-end;border-bottom:1px solid var(--rule)}
+.subtabs button{padding:6px 12px 8px;font-size:14px;font-weight:600;color:var(--ink-2);border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.subtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.subtabs .lock{font-weight:500;color:var(--ink-3)}
+
+/* ---------- hero ---------- */
+.hero{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.hero-head{display:flex;align-items:center;gap:22px;padding:12px 16px 4px}
+.run-id h2{font-size:23px;font-weight:800;font-stretch:122%;letter-spacing:-.015em;line-height:1.05}
+.run-id p{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.run-id p b{color:var(--ok);font-weight:650}
+.run-prog{display:flex;align-items:baseline;gap:10px;padding-left:22px;border-left:1px solid var(--rule)}
+.run-prog b{font-size:32px;font-weight:800;font-stretch:115%;color:var(--run);letter-spacing:-.02em;line-height:1}
+.run-prog span{font-size:13px;color:var(--ink-2)}
+.run-prog span em{font-style:normal;color:var(--ink);font-weight:650}
+.hero-actions{margin-left:auto;display:flex;gap:8px}
+.btn{height:38px;padding:0 14px;border-radius:var(--r);font-weight:650;font-size:13.5px;border:1px solid var(--rule);background:var(--paper)}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{background:#25394B}
+.canvas{position:relative}
+.canvas svg{display:block;width:100%}
+
+/* chart marks */
+.grid{stroke:var(--rule);stroke-width:1;opacity:.75}
+.grid.v{stroke-dasharray:1 3}
+.tick{font-size:10.5px;fill:var(--ink-2)}
+.axt{font-size:11px;fill:var(--ink-2);font-weight:600}
+.fc{fill:none;stroke:var(--ink-2);stroke-width:1.4;stroke-dasharray:5 4}
+.fc-lab{font-size:11px;fill:var(--ink-2);font-style:italic}
+.gap{fill:var(--run-tint)}
+.raw{fill:none;stroke:var(--run);stroke-width:1;opacity:.28}
+.smooth{fill:none;stroke:var(--run);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.head{fill:var(--run);stroke:var(--sheet);stroke-width:2}
+.ring{fill:none;stroke:var(--run);stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:ring 1.6s ease-out infinite}
+.stem{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 2}
+.pip{fill:var(--sheet);stroke:var(--ink-3);stroke-width:1}
+.pip.done{fill:var(--run);stroke:var(--run)}
+
+/* building */
+.poche{fill:var(--ink)}
+.hallbg{fill:var(--hall)}
+.rackbody{fill:var(--rack)}
+.slot{fill:none;stroke:var(--ink-3);stroke-dasharray:2 2;stroke-width:1}
+.n{transition:fill .25s}
+.n-train{fill:var(--run);animation:beat 1.6s ease-in-out infinite}
+.n-serve{fill:var(--serve);animation:flick var(--d,1s) linear infinite;animation-delay:var(--dl,0s)}
+.n-research{fill:var(--research);animation:sweep 3.2s ease-in-out infinite;animation-delay:var(--dl,0s)}
+.n-safety{fill:var(--safety)}
+.raceway{stroke:var(--raceway);stroke-width:3;fill:none}
+.drop{stroke:var(--raceway);stroke-width:1}
+.allreduce{stroke:var(--run);stroke-width:3;fill:none;stroke-dasharray:5 11;animation:flow 1.1s linear infinite}
+.planned{stroke:var(--ink-3);stroke-width:2;fill:none;stroke-dasharray:3 3}
+.planned.built{stroke:var(--run);stroke-dasharray:none}
+.window{fill:#CFDDE6;stroke:var(--ink);stroke-width:1}
+.person{fill:var(--ink-2)}
+.floorperf{fill:url(#perf)}
+.ground{stroke:var(--ink);stroke-width:1.5}
+.earth{fill:url(#hatch)}
+.planter{fill:var(--ink-2)}
+.sprout{fill:none;stroke:#2F9E5B;stroke-width:1.6;stroke-linecap:round}
+.spark{fill:var(--raceway);stroke:var(--raceway-deep);stroke-width:.6;transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+.fan{fill:none;stroke:var(--ink-2);stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:spin 2.2s linear infinite}
+.unit{fill:var(--sheet);stroke:var(--ink);stroke-width:1.2}
+.wire{fill:none;stroke:var(--ink);stroke-width:1}
+.zone{fill:var(--raceway);fill-opacity:0;stroke:var(--raceway-deep);stroke-opacity:0;stroke-width:1.5;transition:fill-opacity .2s,stroke-opacity .2s;pointer-events:none}
+.zone.on{fill-opacity:.32;stroke-opacity:1}
+.zone-tag{opacity:0;transition:opacity .2s}
+.zone-tag.on{opacity:1}
+.zone-tag rect{fill:var(--raceway)}
+.zone-tag text{font-size:11px;font-weight:700;fill:var(--ink)}
+.sign{font-size:10px;fill:var(--ink-2);font-weight:600;font-stretch:90%}
+
+/* ladder */
+.lad-title{font-size:11.5px;fill:var(--ink-2);font-weight:600}
+.lad-axis{stroke:var(--ink-3);stroke-width:1.2}
+.lad-hair{stroke:var(--rule);stroke-dasharray:1 3}
+.lad-hair-t{font-size:9.5px;fill:var(--ink-3)}
+.lad-you{stroke:var(--run);stroke-width:3.5;stroke-linecap:round}
+.lad-proj{stroke:var(--run);stroke-width:2;stroke-dasharray:3 3}
+.lab{font-size:11.5px;fill:var(--ink);font-stretch:84%}
+.lab .val{font-weight:700}
+.lab.mine{fill:var(--run)}
+.lab.dim{fill:var(--ink-2)}
+.lab-sub{font-size:10.5px;fill:var(--ink-2);font-stretch:84%}
+.mk-rival{fill:var(--ink)}
+.mk-you{fill:var(--run)}
+.mk-now{fill:var(--sheet);stroke:var(--run);stroke-width:2.2}
+.mk-target{fill:var(--sheet);stroke:var(--run);stroke-width:1.5;stroke-dasharray:2 2}
+.leader{stroke:var(--ink-3);stroke-width:.8}
+.straw{fill:none;stroke:var(--run);stroke-width:4;stroke-linecap:round;opacity:.9;transition:stroke-width .2s}
+.straw-stripe{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:2.5 3.5;transition:stroke-width .2s}
+.straw-g.hot .straw,.straw-g.hot .straw-stripe{stroke-width:6}
+.straw-g.pinched{opacity:.35}
+.hype-line{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:6 3}
+.hype-line.set{stroke-dasharray:none;stroke:var(--raceway-deep)}
+.hype-tag rect{fill:var(--raceway)}
+.hype-tag text{font-size:10.5px;font-weight:700;fill:var(--ink)}
+.flash{animation:flashOnce 1.6s ease-out 1}
+
+/* sample (chat window) */
+.sample{position:absolute;top:14px;width:258px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:9px 12px 10px;box-shadow:0 2px 0 rgba(21,33,44,.05)}
+.sample::after{content:"";position:absolute;bottom:-6px;left:var(--tail,40px);width:10px;height:10px;background:var(--paper);border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);transform:translateX(-50%) rotate(45deg)}
+.s-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--ink-2)}
+.s-head b{color:var(--run);font-weight:700}
+.s-prompt{display:flex;justify-content:flex-end;margin:6px 0 5px}
+.s-prompt span{background:var(--hall);border-radius:9px 9px 2px 9px;padding:3px 9px;font-size:12px}
+.s-reply{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:12px;line-height:1.55;white-space:pre-line;min-height:4.65em;color:var(--ink)}
+.caret{display:inline-block;width:6px;height:12px;background:var(--run);vertical-align:-1px;margin-left:1px;animation:caret 1s steps(2) infinite}
+.s-evals{display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.chip{font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;border:1px solid var(--rule);color:var(--ink-2)}
+.chip.ok{color:var(--ok);border-color:#9CCBB8;background:#EAF5F0}
+.s-was{margin-top:7px;padding-top:6px;border-top:1px dashed var(--rule);font-size:11px;color:var(--ink-3);line-height:1.35}
+.s-was span{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:10.5px}
+
+/* ---------- split ---------- */
+.split{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:10px 14px 12px}
+.split-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.split-head h3{font-size:15px;font-weight:800;font-stretch:115%}
+.split-head p{font-size:12.5px;color:var(--ink-2)}
+.presets{margin-left:auto;display:flex;gap:4px}
+.presets button{font-size:12px;padding:4px 9px;border-radius:12px;border:1px solid var(--rule);background:var(--paper);color:var(--ink-2);min-height:28px}
+.presets button:hover{color:var(--ink);border-color:var(--ink-3)}
+.sbar{position:relative;height:40px;border-radius:3px;display:flex;touch-action:none;user-select:none}
+.seg{height:100%;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap;min-width:0}
+.seg:first-child{border-radius:3px 0 0 3px}
+.seg:last-child{border-radius:0 3px 3px 0}
+.seg.train{background:var(--run)}
+.seg.serve{background:var(--serve);color:var(--ink)}
+.seg.research{background:var(--research)}
+.seg.safety{background:var(--safety)}
+.seg em{font-style:normal;font-weight:500;opacity:.9;margin-left:5px}
+.handle{position:absolute;top:-4px;bottom:-4px;width:44px;margin-left:-22px;cursor:ew-resize;display:grid;place-items:center;touch-action:none;z-index:2}
+.handle i{width:8px;height:48px;border-radius:3px;background:var(--paper);border:1.5px solid var(--ink);display:block;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.handle:hover i,.handle.drag i{background:var(--raceway)}
+.legend{display:flex;gap:18px;margin-top:8px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:2px}
+.legend b{color:var(--ink);font-weight:700}
+
+/* ---------- list ---------- */
+.list{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r)}
+.list-head{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--rule)}
+.list-head h3{font-size:15px;font-weight:800;font-stretch:115%}
+.list-head .m-actions{display:none}
+.qty{margin-left:auto;display:flex;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;background:var(--paper)}
+.qty button{padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--ink-2);min-height:30px}
+.qty button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.row{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 14px;min-height:52px;border-top:1px solid var(--rule);cursor:pointer}
+.row:first-child{border-top:0}
+.row:hover,.row.sel{background:var(--paper)}
+.row.sel{box-shadow:inset 3px 0 0 var(--raceway)}
+.ri{width:28px;height:28px;border-radius:var(--r);background:var(--hall);display:grid;place-items:center;color:var(--ink)}
+.ri svg{width:18px;height:18px}
+.rn{display:flex;align-items:baseline;gap:8px;min-width:0}
+.rn b{font-weight:650;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn span{font-size:13px;color:var(--ink-2);font-weight:600}
+.re{font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:150px;height:38px;padding:0 12px;border-radius:var(--r);border:1px solid var(--ink);background:var(--paper);font-size:13px}
+.buy span{color:var(--ink-2);font-weight:600}
+.buy b{font-weight:750}
+.buy:hover{background:var(--ink);color:#fff}
+.buy:hover span{color:#C9D3DA}
+.buy.harvest{border-color:#2F9E5B;background:#EAF5EE}
+.buy.harvest:hover{background:#2F9E5B}
+.buy.done{border-color:var(--rule);color:var(--ink-3);pointer-events:none;background:none}
+
+/* ---------- inspector ---------- */
+.insp{padding:14px 14px 20px;display:flex;flex-direction:column;gap:16px;border-left:1px solid var(--rule)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.sec-h h3{font-size:15px;font-weight:800;font-stretch:115%}
+.sec-h span{font-size:12px;color:var(--ink-2)}
+.tray{border:3px solid var(--raceway);border-top:0;border-radius:0 0 6px 6px;padding:2px 8px 8px;display:flex;flex-direction:column;gap:8px;position:relative}
+.tray::before,.tray::after{content:"";position:absolute;top:-6px;width:3px;height:6px;background:var(--raceway)}
+.tray::before{left:-3px}.tray::after{right:-3px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:11px 12px 12px;transition:opacity .25s,transform .3s var(--ease)}
+.card.gone{opacity:0;transform:translateX(24px)}
+.card h4{font-size:16.5px;font-weight:800;font-stretch:115%;letter-spacing:-.01em}
+.card p{font-size:13px;color:var(--ink-2);margin:3px 0 9px;line-height:1.4}
+.card p q{color:var(--ink);font-style:italic}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 11px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);text-align:left}
+.opt+.opt{margin-top:5px}
+.opt b{font-size:13.5px;font-weight:650;white-space:nowrap}
+.opt span{font-size:12px;color:var(--ink-2);text-align:right}
+.opt:hover{border-color:var(--ink)}
+.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.val{display:flex;flex-direction:column;align-items:flex-start;padding:8px 9px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);text-align:left;min-height:44px}
+.val b{font-size:17px;font-weight:800;font-stretch:110%}
+.val span{font-size:11.5px;color:var(--ink-2);line-height:1.3}
+.val .bar{color:var(--ink);font-weight:650}
+.val:hover{border-color:var(--ink)}
+.empty{padding:14px 6px;font-size:13px;color:var(--ink-2)}
+.empty b{display:block;color:var(--ink);font-size:14px}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:6px;font-size:12.5px;padding:6px 0;border-top:1px solid var(--rule);line-height:1.35}
+.log time{color:var(--ink-3);font-size:11.5px}
+.log li.new{animation:logIn .5s var(--ease)}
+
+/* ---------- ticker ---------- */
+.ticker{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--ink);color:#DCE3E8;font-size:12.5px;overflow:hidden;white-space:nowrap}
+.ticker .src{color:var(--raceway);font-weight:700;flex:none}
+.ticker #tickText{transition:opacity .4s}
+
+/* ---------- placeholder hubs ---------- */
+.ph{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:28px;display:none}
+.ph h2{font-size:24px;font-weight:800;font-stretch:120%}
+.ph p{color:var(--ink-2);margin-top:6px;max-width:52ch}
+
+/* ---------- keyframes ---------- */
+@keyframes beat{0%,100%{opacity:1}50%{opacity:.42}}
+@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(3.2);opacity:0}}
+@keyframes flick{0%,38%{opacity:1}44%{opacity:.35}52%,100%{opacity:1}}
+@keyframes sweep{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes twinkle{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.1);opacity:1}}
+@keyframes caret{50%{opacity:0}}
+@keyframes flashOnce{0%{fill:var(--raceway-deep)}100%{}}
+@keyframes logIn{from{background:#FDF3CF}to{background:transparent}}
+
+/* ---------- tablet: rail collapses, inspector folds into pane ---------- */
+@media (max-width:1279px){
+  .app{grid-template-columns:200px minmax(0,1fr) 320px}
+  .res-row{gap:18px}
+  .brand{width:auto}
+}
+@media (max-width:1023px){
+  body{overflow:auto}
+  .app{grid-template-columns:76px minmax(0,1fr);height:auto;min-height:100dvh}
+  .insp{display:none}
+  .pane{overflow:visible}
+  .rail{position:sticky;top:60px;height:calc(100dvh - 92px)}
+  .hub{grid-template-columns:1fr;justify-items:center;text-align:center;padding:8px 2px;row-gap:3px}
+  .hub .led{position:absolute;top:8px;left:8px}
+  .hub small,.era{display:none}
+  .hub b{font-size:11.5px}
+  .hub .badge{position:absolute;top:4px;right:4px;min-width:18px;height:18px;font-size:11px}
+  .res:not(.pin){display:none}
+  .hud{position:sticky;top:0;z-index:5}
+  .ticker{position:sticky;bottom:0}
+}
+
+/* ---------- phone ---------- */
+@media (max-width:599px){
+  body{font-size:14px}
+  .app{display:block;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .rail,.ticker{display:none}
+  .hud{display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"brand when gauges tools" "res res res res";height:auto;gap:0 10px;padding:calc(6px + env(safe-area-inset-top)) 12px 8px}
+  .brand{grid-area:brand;gap:6px}
+  .brand .name{font-size:16px}
+  .mark{width:22px;height:22px}
+  .when{grid-area:when;border:0;padding:0}
+  .when b{font-size:13px}
+  .when span{display:none}
+  .gauges{grid-area:gauges;border:0;padding:0;gap:10px}
+  .gauge{gap:4px}
+  .gauge .bar{width:34px;height:6px}
+  .gauge .trend{display:none}
+  .gauge .pips{display:none}
+  .gauge .k,.gauge .v{font-size:12px}
+  .tools{grid-area:tools}
+  .tool{width:36px;height:36px}
+  .tool.book{display:none}
+  .res-row{grid-area:res;display:grid;grid-template-columns:1fr 1fr 1fr 36px;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--rule)}
+  .res .v{font-size:16px}
+  .res .r{font-size:11.5px}
+  .more{display:grid!important}
+  .pane{padding:10px 12px 16px;gap:10px}
+  .subtabs button{padding:4px 10px 7px;font-size:13.5px}
+  .hero-head{padding:9px 12px 2px;gap:12px}
+  .run-id h2{font-size:18px}
+  .run-id p{font-size:11.5px}
+  .run-prog{padding-left:12px;margin-left:auto;flex-direction:column;align-items:flex-end;gap:2px}
+  .run-prog b{font-size:24px}
+  .run-prog span{font-size:12px}
+  .hero-actions{display:none}
+  .sample{top:6px;width:176px;padding:6px 9px 7px;border-radius:8px}
+  .s-head{font-size:10.5px}
+  .s-prompt,.s-was,.s-evals{display:none}
+  .s-reply{font-size:10.5px;line-height:1.45;min-height:0;margin-top:2px}
+  .split{padding:9px 12px 10px}
+  .split-head p{display:none}
+  .presets button{font-size:11.5px;padding:3px 8px}
+  .sbar{height:44px}
+  .seg{padding:0 7px;font-size:12px}
+  .seg em{display:none}
+  .legend{gap:4px 12px;font-size:12px}
+  .tray-wrap .sec-h{margin-bottom:6px}
+  .card h4{font-size:16px}
+  .opt{min-height:44px}
+  .row{grid-template-columns:28px minmax(0,1fr) auto;row-gap:2px;padding:8px 12px}
+  .re{grid-column:2;grid-row:2;font-size:12px}
+  .rn{grid-column:2;grid-row:1}
+  .ri{grid-row:1/3}
+  .buy{grid-column:3;grid-row:1/3;min-width:0;flex-direction:column;justify-content:center;gap:0;height:46px;padding:0 10px;line-height:1.15}
+  .buy span{font-size:11px}
+  .list-head .m-actions{display:flex;gap:6px}
+  .list-head h3{display:none}
+  .list-head .qty{margin-left:auto}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--sheet);border-top:1px solid var(--rule);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;padding-top:7px;font-size:11.5px;font-weight:650;color:var(--ink-2);position:relative;border-radius:var(--r)}
+  .tab svg{width:22px;height:22px}
+  .tab.on{color:var(--run)}
+  .tab.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--run)}
+  .tab .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;font-size:10.5px;padding:0 5px}
+  .tab.locked{opacity:.5}
+  .tab .ringpct{position:absolute;top:4px;left:calc(50% + 4px);width:18px;height:18px}
+}
+.more{display:none;width:36px;height:100%;place-items:center;border-left:1px solid var(--rule);color:var(--ink-2)}
+.more svg{width:18px;height:18px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.2 9.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-research" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V21H6zM14 3v5h5M9 12.5h7M9 16.5h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-market" viewBox="0 0 24 24"><path d="M4 20h16M5 16l4-4.5 3 3L18.5 7M15 7h3.5v3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-infra" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 7.5h5M8 12h5M8 16.5h5" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="7.5" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="16.5" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c3.2 3.4 3.2 13.6 0 17M12 3.5c-3.2 3.4-3.2 13.6 0 17" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11V8.5a3 3 0 0 1 6 0V11" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-fabric" viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18.5" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="18" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.7 6h8.6M6.6 8l4.3 8M17.4 8l-4.3 8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 20.5c.8-4 3.6-6 7-6s6.2 2 7 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 20v-8.5M12 11.5C12 7.5 9 5.5 5 5.5c0 4 3 6 7 6zM12 14c0-3 2-5 6.5-5 0 3-2.5 5-6.5 5zM6.5 20.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+
+  <!-- ================= HUD ================= -->
+  <header class="hud">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="14" cy="15" r="8.5" fill="var(--run)"/>
+        <rect x="2" y="15" width="24" height="12" fill="var(--sheet)"/>
+        <path d="M3 17.5h22M6.5 21h15M10 24.5h8" stroke="var(--run)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span class="name">Halcyon</span>
+    </div>
+    <div class="when"><b class="num">2022 Q4</b><span>Chat Window</span></div>
+    <div class="res-row">
+      <div class="res pin" title="Cash"><span class="k"><i>$</i>Cash</span><span class="v num" id="vCash">$48.2M</span><span class="r num">+$310K/s</span></div>
+      <div class="res pin" title="Compute: capacity, divided by the Split"><span class="k"><i>⚡</i>Compute</span><span class="v num">2.4 EFLOP/s</span><span class="r"></span></div>
+      <div class="res pin" title="Data, in tokens"><span class="k"><i>◆</i>Data</span><span class="v num" id="vData">1.80T</span><span class="r num">+4.1B/s</span></div>
+      <div class="res" title="Insight"><span class="k"><i>✦</i>Insight</span><span class="v num" id="vIns">3,420</span><span class="r num">+12/s</span></div>
+      <div class="res" title="Hype"><span class="k"><i>◎</i>Hype</span><span class="v num">61</span><span class="r"></span></div>
+      <button class="more" aria-label="All resources"><svg><use href="#i-down"/></svg></button>
+    </div>
+    <div class="gauges">
+      <div class="gauge" title="Heat: outside scrutiny, rising slowly"><span class="k">Heat</span><span class="bar"><i id="heatFill" style="width:34%"></i></span><span class="v num" id="vHeat">34%</span><span class="trend" aria-label="rising">▲</span></div>
+      <div class="gauge" title="Drift: low"><span class="k">Drift</span><span class="pips" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span><span class="v">low</span></div>
+    </div>
+    <div class="tools">
+      <button class="tool" aria-label="Log, 1 new"><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
+      <button class="tool book" aria-label="Codex"><svg><use href="#i-book"/></svg></button>
+      <button class="tool" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <!-- ================= RAIL ================= -->
+  <nav class="rail" aria-label="Hubs">
+    <button class="hub on" data-hub="lab" aria-current="page"><i class="led run"></i><svg><use href="#i-lab"/></svg><span><b>Lab</b><small>Chatterbox 4 training</small></span></button>
+    <button class="hub" data-hub="research"><i class="led attn"></i><svg><use href="#i-research"/></svg><span><b>Research</b><small>2 papers ready</small></span><em class="badge">2</em></button>
+    <button class="hub" data-hub="market"><i class="led"></i><svg><use href="#i-market"/></svg><span><b>Market</b><small>Chatterbox 3 live</small></span></button>
+    <button class="hub" data-hub="infra"><i class="led warn"></i><svg><use href="#i-infra"/></svg><span><b>Infra</b><small>Power 84% of cap</small></span></button>
+    <button class="hub locked" data-hub="world" aria-disabled="true"><i class="led off"></i><svg><use href="#i-world"/></svg><span><b>World</b><small>Unlocks in Era 4</small></span></button>
+    <div class="era">
+      <p>Era 3 of 5</p>
+      <b>Chat Window</b>
+      <div class="era-pips" aria-hidden="true"><i></i><i></i><i class="now"></i><i class="next"></i><i class="next"></i></div>
+      <p>Next: Gigawatts</p>
+    </div>
+  </nav>
+
+  <!-- ================= MAIN PANE ================= -->
+  <main class="pane" id="pane">
+    <div class="subtabs" role="tablist" aria-label="Lab sections">
+      <button role="tab" aria-selected="true" data-sub="training">Training</button>
+      <button role="tab" aria-selected="false" data-sub="models">Models</button>
+      <button role="tab" aria-selected="false" data-sub="evals">Evals <span class="lock">Era 4</span></button>
+    </div>
+
+    <div id="labView" style="display:flex;flex-direction:column;gap:12px">
+      <section class="hero" aria-label="Training run, Chatterbox 4">
+        <header class="hero-head">
+          <div class="run-id">
+            <h2>Chatterbox 4</h2>
+            <p>Loss running <b id="gapPct">1.9% under</b> the scaling-law forecast</p>
+          </div>
+          <div class="run-prog"><b class="num" id="pct">63%</b><span><em class="num" id="eta">4m 12s</em> left</span></div>
+          <div class="hero-actions">
+            <button class="btn">Data mix</button>
+            <button class="btn primary">Plan next run</button>
+          </div>
+        </header>
+        <div class="canvas" id="canvas">
+          <svg id="heroSvg" role="img" aria-label="Loss curve of Chatterbox 4 drawn above a cross-section of the Halcyon datacenter; capability ladder with rivals on the right"></svg>
+          <div class="sample" id="sample" aria-live="off">
+            <div class="s-head"><span>Sample at loss <b id="sLoss">2.13</b></span></div>
+            <div class="s-prompt"><span>Write a haiku about our GPUs.</span></div>
+            <div class="s-reply" id="sReply"></div>
+            <div class="s-evals" id="sEvals"></div>
+            <div class="s-was">At loss 2.39: <span>“the gpus is hot / they compute of all the night…”</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="split" aria-label="Compute split">
+        <div class="split-head">
+          <h3>Split</h3>
+          <p>Hall A's nodes follow it</p>
+          <div class="presets"><button data-preset="70,20,7,3">Race</button><button data-preset="45,35,15,5">Balanced</button><button data-preset="25,55,10,10">Revenue</button></div>
+        </div>
+        <div class="sbar" id="sbar"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <div id="slotMobile"></div>
+
+      <section class="list" aria-label="Facility">
+        <header class="list-head">
+          <h3>Facility</h3>
+          <div class="m-actions"><button class="btn">Data mix</button><button class="btn primary">Plan next run</button></div>
+          <div class="qty" role="group" aria-label="Buy quantity"><button aria-pressed="true" data-q="1">×1</button><button aria-pressed="false" data-q="10">×10</button><button aria-pressed="false" data-q="max">Max</button></div>
+        </header>
+        <ul id="rows">
+          <li class="row" data-zone="racks" tabindex="0">
+            <span class="ri"><svg><use href="#i-chip"/></svg></span>
+            <span class="rn"><b>A100 nodes</b><span class="num" id="cNodes">×184</span></span>
+            <span class="re">+5 PFLOP/s each</span>
+            <button class="buy" data-act="node"><span id="qNodes">Buy</span><b class="num" id="pNodes">$1.9M</b></button>
+          </li>
+          <li class="row" data-zone="fabric" tabindex="0">
+            <span class="ri"><svg><use href="#i-fabric"/></svg></span>
+            <span class="rn"><b>InfiniBand fabric upgrade</b></span>
+            <span class="re">Training runs 18% faster</span>
+            <button class="buy" data-act="fabric"><span>Upgrade</span><b class="num">$6.5M</b></button>
+          </li>
+          <li class="row" data-zone="staff" tabindex="0">
+            <span class="ri"><svg><use href="#i-person"/></svg></span>
+            <span class="rn"><b>Research engineers</b><span class="num" id="cEng">×41</span></span>
+            <span class="re">+0.3 Insight/s each</span>
+            <button class="buy" data-act="eng"><span id="qEng">Hire</span><b class="num" id="pEng">$420K</b></button>
+          </li>
+          <li class="row" data-zone="garden" tabindex="0">
+            <span class="ri"><svg><use href="#i-sprout"/></svg></span>
+            <span class="rn"><b>Corpus Garden</b></span>
+            <span class="re" id="gardenTxt">3 plots ready to harvest</span>
+            <button class="buy harvest" data-act="garden"><span>Harvest</span><b class="num">3 plots</b></button>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="ph" id="ph"><h2 id="phTitle">Research</h2><p id="phText">Placeholder hub in this mockup.</p></section>
+  </main>
+
+  <!-- ================= INSPECTOR ================= -->
+  <aside class="insp" id="insp" aria-label="Decisions and log">
+    <div id="slotDesk">
+      <div class="tray-wrap" id="trayWrap">
+        <div class="sec-h"><h3>Decisions</h3><span id="trayCount">2 waiting</span></div>
+        <div class="tray" id="tray">
+          <article class="card" data-card="refusal" id="cardRefusal">
+            <h4>Familiar refusal.</h4>
+            <p>DeepSeep's new model answers <q>As a model trained by Halcyon…</q></p>
+            <button class="opt" data-choice="ratelimit"><b>Rate-limit the API</b><span>−8% Serve revenue</span></button>
+            <button class="opt" data-choice="sue"><b>Sue</b><span>Slows them. Costs Influence later.</span></button>
+            <button class="opt" data-choice="slide"><b>Let it slide</b><span>No cost today</span></button>
+          </article>
+          <article class="card" data-card="seriesc" id="cardSeries">
+            <h4>Series C.</h4>
+            <p>Pick your valuation. Higher means more cash now and a higher bar your next model must clear.</p>
+            <div class="vals">
+              <button class="val" data-bar="23.9" data-raise="300"><b>$2B</b><span>+$300M now</span><span class="bar">Bar C 23.9</span></button>
+              <button class="val" data-bar="24.1" data-raise="600"><b>$4B</b><span>+$600M now</span><span class="bar">Bar C 24.1</span></button>
+              <button class="val" data-bar="24.4" data-raise="1200"><b>$8B</b><span>+$1.2B now</span><span class="bar">Bar C 24.4</span></button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+    <section class="log" aria-label="Log">
+      <div class="sec-h"><h3>Log</h3><span>Lab events</span></div>
+      <ol id="log">
+        <li><time>1m ago</time><span>Chatterbox 4 checkpoint at 60%: samples now rhyme by accident.</span></li>
+        <li><time>3m ago</time><span>Research: 2 papers ready for review.</span></li>
+        <li><time>6m ago</time><span><i>Hacker Gnus</i>: “Chatterbox 3 apologizes more than it answers.”</span></li>
+        <li><time>9m ago</time><span>Run scheduler queued Chatterbox 4 (repeat last run, ×3 data).</span></li>
+        <li><time>14m ago</time><span>PondMind ships Glyph Bard 2 at C 23.2.</span></li>
+      </ol>
+    </section>
+  </aside>
+
+  <!-- ================= TICKER ================= -->
+  <div class="ticker" role="marquee" aria-label="News">
+    <span class="src" id="tickSrc">TechCrunchy</span><span id="tickText">Ajar's demo video was “lightly edited,” Ajar confirms.</span>
+  </div>
+
+  <!-- ================= MOBILE TAB BAR ================= -->
+  <nav class="tabbar" aria-label="Hubs">
+    <button class="tab on" data-hub="lab"><svg><use href="#i-lab"/></svg>Lab</button>
+    <button class="tab" data-hub="research"><svg><use href="#i-research"/></svg>Research<em class="badge">2</em></button>
+    <button class="tab" data-hub="market"><svg><use href="#i-market"/></svg>Market</button>
+    <button class="tab" data-hub="infra"><svg><use href="#i-infra"/></svg>Infra
+      <svg class="ringpct" viewBox="0 0 20 20" aria-label="Power 84% of cap"><circle cx="10" cy="10" r="7.5" fill="var(--sheet)" stroke="var(--rule)" stroke-width="2.5"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--serve)" stroke-width="2.5" stroke-dasharray="39.6 47.1" transform="rotate(-90 10 10)"/></svg></button>
+    <button class="tab locked" data-hub="world" aria-disabled="true"><svg><use href="#i-lock"/></svg>World</button>
+  </nav>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mqReduce.matches;
+mqReduce.addEventListener?.('change', e => { reduced = e.matches; });
+
+/* ---------------- state ---------------- */
+const S = {
+  p: 0.628, drawP: 0, cash: 48.2e6, cashR: 310e3, data: 1.8e12, dataR: 4.1e9,
+  ins: 3420, insR: 12, heat: 34.0, split: [45, 35, 15, 5], nodes: 184, eng: 41,
+  hypePreview: null, hypeSet: null, strawHot: false, strawState: 'on',
+  zone: null, passedAjar: false, garden: 3, fabric: false, qty: '1'
+};
+const RATE = 0.37 / 252;            // run fraction per second (ETA 4m 12s at 63%)
+const SPLIT_KEYS = ['train', 'serve', 'research', 'safety'];
+const SPLIT_NAMES = ['Train', 'Serve', 'Research', 'Safety'];
+const SLOTS = 27;                   // rack positions in Hall A
+const PER_RACK = 8;
+
+/* ---------------- loss model ---------------- */
+const Lf = t => 1.75 + 0.36 * Math.pow(t + 0.02, -0.38);
+const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const noise = t => (Math.sin(t * 93.1) + 0.6 * Math.sin(t * 211.7 + 1.3) + 0.45 * Math.sin(t * 517.3 + 2.1) + 0.32 * Math.sin(t * 1301 + 0.7)) * 0.017 * (1 - 0.5 * t);
+const Ls = t => Lf(t) * (1 - 0.019 * sstep(0.12, 0.6, t)) + noise(t) * 0.12;
+const Lr = t => Lf(t) * (1 - 0.019 * sstep(0.12, 0.6, t)) + noise(t);
+const Cnow = p => 24.1 + Math.log10(Math.max(p, 0.01));
+const LMIN = 1.95, LMAX = 3.6;
+
+/* ---------------- formatting ---------------- */
+const sig3 = x => x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+const money = v => v >= 1e9 ? '$' + sig3(v / 1e9) + 'B' : v >= 1e6 ? '$' + sig3(v / 1e6) + 'M' : v >= 1e3 ? '$' + sig3(v / 1e3) + 'K' : '$' + Math.round(v);
+const tokens = v => v >= 1e12 ? sig3(v / 1e12) + 'T' : sig3(v / 1e9) + 'B';
+const fmtEta = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'; };
+
+/* ---------------- geometry ---------------- */
+const canvas = $('#canvas'), svg = $('#heroSvg'), sample = $('#sample');
+let G = null;
+function geom() {
+  const W = Math.max(300, Math.round(canvas.clientWidth));
+  const mob = W < 560;
+  const g = mob
+    ? { W, mob, S: 128, B: 64, gl: 30, lad: 0, strip: 64, top: 20 }
+    : { W, mob, S: 238, B: 106, gl: 46, lad: 214, strip: 0, top: 26 };
+  if (mob) {
+    g.px0 = g.gl; g.px1 = W - 64; g.hx0 = g.px0 - 8; g.hx1 = g.px1 + 8; g.ax0 = g.hx1 + 6; g.ax1 = W - 4;
+  } else {
+    g.px0 = g.gl; g.px1 = W - g.lad - 16; g.hx0 = g.px0 - 10; g.hx1 = g.px1 + 10; g.ax0 = g.hx1 + 20; g.ax1 = W - 10;
+  }
+  g.H = g.S + g.B + g.strip;
+  g.X = t => g.px0 + t * (g.px1 - g.px0);
+  g.Y = L => g.S - Math.log(L / LMIN) / Math.log(LMAX / LMIN) * (g.S - g.top);
+  // building verticals
+  g.slab = mob ? 3 : 5; g.ceil = mob ? 10 : 18; g.wall = mob ? 3 : 5;
+  g.groundY = g.S + g.B - (mob ? 9 : 15);
+  g.floorH = mob ? 4 : 7;
+  g.rT = g.S + g.slab + g.ceil; g.rB = g.groundY - g.floorH;
+  g.in0 = g.hx0 + g.wall + (mob ? 3 : 6); g.in1 = g.hx1 - g.wall - (mob ? 3 : 6);
+  g.slotW = (g.in1 - g.in0) / SLOTS; g.rackW = g.slotW * (mob ? .78 : .74);
+  // ladder
+  if (!mob) {
+    g.lx0 = g.px1 + 22; g.axis = g.lx0 + 100;
+    g.cTop = 24.45; g.cBot = 21.95; g.yTop = 40; g.yBot = g.S - 62;
+    g.yC = c => g.yTop + (g.cTop - c) / (g.cTop - g.cBot) * (g.yBot - g.yTop);
+  } else {
+    g.ya = g.S + g.B + 33; g.cx0 = 24; g.cx1 = W - 14; g.cL = 21.9; g.cR = 24.5;
+    g.xC = c => g.cx0 + (c - g.cL) / (g.cR - g.cL) * (g.cx1 - g.cx0);
+  }
+  return g;
+}
+
+/* ---------------- static layer: chart frame + building ---------------- */
+function buildStatic(g) {
+  let s = '';
+  s += `<defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#9AA6AF" stroke-width="1"/></pattern>
+    <pattern id="perf" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#CCD4D9"/><circle cx="2" cy="2" r=".75" fill="#8E9AA4"/></pattern>
+  </defs>`;
+  // grid + axes
+  for (const L of [2.0, 2.5, 3.0, 3.5]) {
+    const y = g.Y(L).toFixed(1);
+    s += `<line class="grid" x1="${g.px0}" x2="${g.px1}" y1="${y}" y2="${y}"/>`;
+    s += `<text class="tick" x="${g.px0 - 7}" y="${+y + 3.5}" text-anchor="end">${L.toFixed(1)}</text>`;
+  }
+  for (const t of [0.25, 0.5, 0.75]) {
+    const x = g.X(t).toFixed(1);
+    s += `<line class="grid v" x1="${x}" x2="${x}" y1="${g.top - 6}" y2="${g.S - 6}"/>`;
+  }
+  s += `<text class="axt" x="${g.mob ? 3 : 6}" y="${g.top - 10}">loss</text>`;
+  const xl = g.mob ? [[0.5, '0.6T'], [1, '1.2T tokens']] : [[0.25, '0.3T'], [0.5, '0.6T'], [0.75, '0.9T'], [1, '1.2T tokens']];
+  for (const [t, l] of xl) s += `<text class="tick" x="${g.X(t) - (t === 1 ? 0 : 0)}" y="${g.S - 8}" text-anchor="${t === 1 ? 'end' : 'middle'}">${l}</text>`;
+  s += `<text class="fc-lab" x="${g.X(g.mob ? 0.99 : 0.985)}" y="${g.Y(Lf(0.9)) - 7}" text-anchor="end">${g.mob ? 'forecast' : 'scaling-law forecast'}</text>`;
+  s += buildingSVG(g);
+  return s;
+}
+
+function buildingSVG(g) {
+  const { S: y0, mob } = g;
+  let s = '<g id="bld">';
+  // ground + earth
+  s += `<rect class="earth" x="0" y="${g.groundY}" width="${g.W}" height="${g.S + g.B - g.groundY}"/>`;
+  // hall shell
+  s += `<rect class="hallbg" x="${g.hx0}" y="${y0}" width="${g.hx1 - g.hx0}" height="${g.groundY - y0}"/>`;
+  s += `<rect class="floorperf" x="${g.hx0 + g.wall}" y="${g.rB}" width="${g.hx1 - g.hx0 - 2 * g.wall}" height="${g.floorH}"/>`;
+  s += `<rect class="poche" x="${g.hx0 - 2}" y="${y0}" width="${g.hx1 - g.hx0 + 4}" height="${g.slab}"/>`;
+  s += `<rect class="poche" x="${g.hx0}" y="${y0}" width="${g.wall}" height="${g.groundY - y0}"/>`;
+  s += `<rect class="poche" x="${g.hx1 - g.wall}" y="${y0}" width="${g.wall}" height="${g.groundY - y0}"/>`;
+  // planned fabric tier (dashed until bought), then fiber raceway
+  const ry = y0 + g.slab + g.ceil * 0.58;
+  if (!mob) s += `<path id="fabricLine" class="planned${S.fabric ? ' built' : ''}" d="M${g.in0} ${y0 + g.slab + 5}H${g.in1}"/>`;
+  s += `<path class="raceway" d="M${g.in0} ${ry}H${g.in1}" style="stroke-width:${mob ? 2 : 3}"/>`;
+  const racks = Math.ceil(S.nodes / PER_RACK);
+  // racks + nodes
+  const nh = (g.rB - g.rT - 3) / PER_RACK;
+  for (let r = 0; r < SLOTS; r++) {
+    const rx = g.in0 + r * g.slotW + (g.slotW - g.rackW) / 2;
+    if (r < racks) {
+      const cx = rx + g.rackW / 2;
+      s += `<line class="drop" x1="${cx}" x2="${cx}" y1="${ry}" y2="${g.rT}"/>`;
+      s += `<rect class="rackbody" x="${rx}" y="${g.rT}" width="${g.rackW}" height="${g.rB - g.rT}" rx="${mob ? 0.5 : 1}"/>`;
+      for (let k = 0; k < PER_RACK; k++) {
+        const idx = r * PER_RACK + k;
+        if (idx >= S.nodes) break;
+        const ny = g.rT + 1.5 + k * nh;
+        s += `<rect class="n" data-i="${idx}" x="${(rx + (mob ? 1 : 1.6)).toFixed(1)}" y="${ny.toFixed(1)}" width="${(g.rackW - (mob ? 2 : 3.2)).toFixed(1)}" height="${(nh - (mob ? .9 : 1.4)).toFixed(1)}"/>`;
+      }
+    } else {
+      s += `<rect class="slot" x="${rx}" y="${g.rT + 1}" width="${g.rackW}" height="${g.rB - g.rT - 1}"/>`;
+    }
+  }
+  s += `<path id="allreduce" class="allreduce" d="M0 0"/>`;
+  // ground line
+  s += `<line class="ground" x1="0" x2="${g.W}" y1="${g.groundY}" y2="${g.groundY}"/>`;
+
+  // substation (desktop)
+  if (!mob) {
+    const tx = 6, tw = 24, th = 30, ty = g.groundY - th;
+    s += `<rect class="unit" x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="1"/>`;
+    for (let i = 0; i < 4; i++) s += `<line class="wire" x1="${tx + 4 + i * 5.3}" x2="${tx + 4 + i * 5.3}" y1="${ty + 5}" y2="${ty + th - 5}"/>`;
+    s += `<path class="wire" d="M${tx + tw / 2} ${ty} C ${tx + tw / 2} ${y0 + 6}, ${g.hx0 - 8} ${y0 + 10}, ${g.hx0} ${y0 + 14}"/>`;
+    s += `<circle cx="${tx + tw / 2}" cy="${ty}" r="2" fill="var(--ink)"/>`;
+  }
+
+  // annex
+  const a0 = g.ax0, a1 = g.ax1;
+  const aR = mob ? y0 - 16 : y0 - 34;
+  const aw = mob ? 3 : 5;
+  s += `<rect class="hallbg" x="${a0}" y="${aR}" width="${a1 - a0}" height="${g.groundY - aR}"/>`;
+  const floors = mob ? 1 : 2;
+  const fh = (g.groundY - aR - aw) / floors;
+  let people = 0;
+  for (let f = 0; f < floors; f++) {
+    const fy = aR + aw + f * fh;
+    if (f > 0) s += `<rect class="poche" x="${a0}" y="${fy - 2}" width="${a1 - a0}" height="3"/>`;
+    const nWin = mob ? 2 : Math.floor((a1 - a0 - 16) / 30);
+    const winW = mob ? 12 : 20, winH = fh * 0.46, gapW = ((a1 - a0 - 2 * aw) - nWin * winW) / (nWin + 1);
+    for (let w = 0; w < nWin; w++) {
+      const wx = a0 + aw + gapW + w * (winW + gapW), wy = fy + fh * 0.22;
+      s += `<rect class="window" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="${winW}" height="${winH.toFixed(1)}"/>`;
+      if ((w + f) % 3 !== 2) {
+        people++;
+        const px = wx + winW * (0.35 + 0.3 * ((w * 7 + f * 3) % 3) / 2), py = wy + winH;
+        const hr = mob ? 1.8 : 2.6;
+        s += `<circle class="person" cx="${px.toFixed(1)}" cy="${(py - winH * 0.62).toFixed(1)}" r="${hr}"/>`;
+        s += `<path class="person" d="M${(px - hr * 1.7).toFixed(1)} ${py.toFixed(1)}q0 ${(-winH * 0.36).toFixed(1)} ${(hr * 1.7).toFixed(1)} ${(-winH * 0.36).toFixed(1)}t${(hr * 1.7).toFixed(1)} ${(winH * 0.36).toFixed(1)}z"/>`;
+      }
+    }
+  }
+  if (!mob) s += `<rect class="unit" x="${a1 - 28}" y="${g.groundY - fh * .62}" width="16" height="${fh * .62}" />`; // door
+  s += `<rect class="poche" x="${a0 - 2}" y="${aR}" width="${a1 - a0 + 4}" height="${aw}"/>`;
+  s += `<rect class="poche" x="${a0}" y="${aR}" width="${aw}" height="${g.groundY - aR}"/>`;
+  s += `<rect class="poche" x="${a1 - aw}" y="${aR}" width="${aw}" height="${g.groundY - aR}"/>`;
+  if (!mob) s += `<text class="sign" x="${a0 + 10}" y="${aR + fh * .16 + 4}">Halcyon</text>`;
+  // corpus garden on annex roof
+  const pw = mob ? 10 : 22, ph = mob ? 4 : 6, pg = mob ? 3 : 7;
+  for (let i = 0; i < 3; i++) {
+    const px = a0 + (mob ? 4 : 10) + i * (pw + pg), py = aR - ph;
+    s += `<rect class="planter" x="${px}" y="${py}" width="${pw}" height="${ph}" rx="1"/>`;
+    if (i < S.garden) {
+      const cx = px + pw / 2, h = mob ? 5 : 9;
+      s += `<path class="sprout" d="M${cx} ${py}v-${h}M${cx} ${py - h * .55}q-${h * .5} -${h * .1} -${h * .6} -${h * .55}M${cx} ${py - h * .75}q${h * .5} -${h * .05} ${h * .6} -${h * .5}${mob ? '' : `M${cx - 6} ${py}v-${h * .5}M${cx + 6} ${py}v-${h * .6}`}"/>`;
+      if (!mob) s += `<path class="spark" style="animation-delay:${i * .6}s" d="M${cx + 7} ${py - h - 6}l1.4 3.2 3.2 1.4-3.2 1.4-1.4 3.2-1.4-3.2-3.2-1.4 3.2-1.4z"/>`;
+    }
+  }
+  // chiller on annex roof (desktop)
+  if (!mob) {
+    const cw = 40, ch = 14, cx = a1 - cw - 8, cy = aR - ch;
+    s += `<rect class="unit" x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="1"/>`;
+    for (let i = 0; i < 2; i++) {
+      const fx = cx + 10 + i * 20, fy = cy + ch / 2;
+      s += `<g class="fan"><circle cx="${fx}" cy="${fy}" r="5"/><path d="M${fx - 4.6} ${fy}h9.2M${fx} ${fy - 4.6}v9.2"/></g>`;
+    }
+  }
+
+  // highlight zones (row hover / focus)
+  const z = (id, x, y, w, h, label, lx, ly) =>
+    `<rect class="zone" data-z="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>` +
+    (mob ? '' : `<g class="zone-tag" data-z="${id}"><rect x="${lx}" y="${ly - 12}" width="${label.length * 6.1 + 12}" height="17" rx="2"/><text x="${lx + 6}" y="${ly}">${label}</text></g>`);
+  const racksEnd = g.in0 + Math.ceil(S.nodes / PER_RACK) * g.slotW;
+  s += z('racks', g.in0 - 2, g.rT - 2, racksEnd - g.in0 + 4, g.rB - g.rT + 4, 'A100 nodes', g.in0 + 4, g.rT - 4);
+  s += z('fabric', g.in0 - 2, y0 + g.slab, g.in1 - g.in0 + 4, g.ceil, 'Fabric tier', g.in0 + 4, y0 - 4);
+  s += z('staff', a0, aR, a1 - a0, g.groundY - aR, 'Engineers', a0, aR - (mob ? 4 : 26));
+  s += z('garden', a0 + (mob ? 2 : 6), aR - (mob ? 12 : 22), 3 * (pw + pg) + 2, mob ? 12 : 22, 'Corpus Garden', a0, aR - 26);
+  s += '</g>';
+  return s;
+}
+
+/* ---------------- dynamic layer: curve ---------------- */
+let curveEls = null;
+function buildCurveLayer(g) {
+  let s = '';
+  s += `<path class="fc" id="fcPath"/>`;
+  s += `<path class="gap" id="gapPath"/>`;
+  s += `<path class="raw" id="rawPath"/>`;
+  s += `<path class="smooth" id="smPath"/>`;
+  s += `<line class="stem" id="stem"/>`;
+  s += `<g id="pips"></g>`;
+  s += `<circle class="ring" id="ring" r="5"/>`;
+  s += `<circle class="head" id="head" r="5"/>`;
+  return s;
+}
+function pathFor(g, fn, t0, t1, n) {
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + (t1 - t0) * i / n;
+    d += (i ? 'L' : 'M') + g.X(t).toFixed(1) + ' ' + g.Y(fn(t)).toFixed(1);
+  }
+  return d;
+}
+function updateCurve() {
+  const g = G; if (!g) return;
+  const p = S.drawP;
+  const e = curveEls;
+  e.fc.setAttribute('d', pathFor(g, Lf, 0, 1, 140));
+  if (p > 0.004) {
+    e.raw.setAttribute('d', pathFor(g, Lr, 0, p, Math.max(8, Math.round(p * 300))));
+    e.sm.setAttribute('d', pathFor(g, Ls, 0, p, Math.max(8, Math.round(p * 140))));
+    if (p > 0.12) {
+      let d = pathFor(g, Lf, 0.12, p, 60);
+      for (let i = 60; i >= 0; i--) { const t = 0.12 + (p - 0.12) * i / 60; d += 'L' + g.X(t).toFixed(1) + ' ' + g.Y(Ls(t)).toFixed(1); }
+      e.gap.setAttribute('d', d + 'Z');
+    } else e.gap.setAttribute('d', '');
+  }
+  const hx = g.X(p), hy = g.Y(Ls(p));
+  for (const c of [e.head, e.ring]) { c.setAttribute('cx', hx.toFixed(1)); c.setAttribute('cy', hy.toFixed(1)); }
+  // stem to the chat sample
+  const sb = sample.offsetTop + sample.offsetHeight + 4, sl = sample.offsetLeft, sr = sl + sample.offsetWidth;
+  const showStem = hx > sl + 12 && hx < sr - 12 && S.drawP >= S.p - 0.001;
+  e.stem.setAttribute('x1', hx.toFixed(1)); e.stem.setAttribute('x2', hx.toFixed(1));
+  e.stem.setAttribute('y1', (hy - 7).toFixed(1)); e.stem.setAttribute('y2', sb);
+  e.stem.style.opacity = showStem ? 1 : 0;
+  sample.style.setProperty('--tail', Math.min(sample.offsetWidth - 16, Math.max(16, hx - sl)) + 'px');
+  sample.classList.toggle('notail', !showStem);
+  // checkpoint pips along the roof
+  let ps = '';
+  for (let k = 1; k <= 10; k++) {
+    const t = k / 10, x = g.X(t);
+    ps += `<rect class="pip${t <= p + 1e-6 ? ' done' : ''}" x="${(x - 2.5).toFixed(1)}" y="${g.S - 4.5}" width="5" height="4.5"/>`;
+  }
+  e.pips.innerHTML = ps;
+}
+
+/* ---------------- ladder (desktop vertical, mobile horizontal) ---------------- */
+const RIVALS = [
+  { n: 'Ajar', s: 'Ajar', c: 23.9, crown: true },
+  { n: 'PondMind', s: 'PondMind', c: 23.2 },
+  { n: 'Caveat Labs', s: 'Caveat', c: 22.8 },
+  { n: 'Para Platforms', s: 'Para', c: 22.5 },
+  { n: 'DeepSeep', s: 'DeepSeep', c: 22.1, straw: true }
+];
+function relax(items, gap) {
+  items.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < gap) items[i].y = items[i - 1].y + gap;
+  return items;
+}
+function buildLadder() {
+  const g = G; const cn = Cnow(S.p);
+  const bar = S.hypePreview ?? S.hypeSet;
+  let s = '';
+  if (!g.mob) {
+    const ax = g.axis, yC = g.yC;
+    s += `<text class="lad-title" x="${g.lx0}" y="${g.top - 10}">Capability, C</text>`;
+    s += `<text class="lab-sub" x="${ax - 9}" y="${g.top + 4}" text-anchor="end">Halcyon</text>`;
+    s += `<text class="lab-sub" x="${ax + 9}" y="${g.top + 4}">Rivals</text>`;
+    for (const c of [22, 23, 24]) s += `<line class="lad-hair" x1="${g.lx0}" x2="${g.W - 6}" y1="${yC(c)}" y2="${yC(c)}"/><text class="lad-hair-t" x="${g.W - 6}" y="${yC(c) - 3}" text-anchor="end">${c}</text>`;
+    s += `<line class="lad-axis" x1="${ax}" x2="${ax}" y1="${yC(24.4)}" y2="${yC(21.95)}"/>`;
+    // your climb: CB3 -> now solid, now -> target dashed
+    s += `<line class="lad-you" x1="${ax}" x2="${ax}" y1="${yC(23.4)}" y2="${yC(Math.max(23.4, cn))}"/>`;
+    s += `<line class="lad-proj" x1="${ax}" x2="${ax}" y1="${yC(Math.max(23.4, cn))}" y2="${yC(24.1)}"/>`;
+    // straw (DeepSeep distilling you)
+    if (S.strawState !== 'off') {
+      const y1 = yC(22.1), y2 = yC(23.4), my = (y1 + y2) / 2;
+      const d = `M${ax - 3} ${y1}Q${ax - 40} ${my} ${ax - 3} ${y2}`;
+      s += `<g class="straw-g${S.strawHot ? ' hot' : ''}${S.strawState === 'pinched' ? ' pinched' : ''}"><path class="straw" d="${d}"/><path class="straw-stripe" d="${d}"/></g>`;
+    }
+    // hype bar
+    if (bar != null) {
+      const y = yC(bar);
+      s += `<line class="hype-line${S.hypePreview == null ? ' set' : ''}" x1="${g.lx0}" x2="${g.W - 4}" y1="${y}" y2="${y}"/>`;
+      const label = `Series C bar ${bar.toFixed(1)}`;
+      s += `<g class="hype-tag"><rect x="${g.lx0}" y="${y - 17}" width="${label.length * 5.9 + 10}" height="15" rx="2"/><text x="${g.lx0 + 5}" y="${y - 6}">${label}</text></g>`;
+    }
+    // labels: mine (left)
+    const mine = relax([
+      { y: yC(24.1), t: `<tspan class="val">24.1</tspan> target`, cls: 'lab mine', mk: `<circle class="mk-target" cx="${ax}" cy="${yC(24.1)}" r="4.5"/>`, my: yC(24.1) },
+      { y: yC(cn), t: `<tspan class="val">${cn.toFixed(2)}</tspan> now`, cls: 'lab mine', mk: `<circle class="mk-now" cx="${ax}" cy="${yC(cn)}" r="5"/>`, my: yC(cn) },
+      { y: yC(23.4), t: `Chatterbox 3 <tspan class="val">23.4</tspan>`, cls: 'lab mine', mk: `<circle class="mk-you" cx="${ax}" cy="${yC(23.4)}" r="4.5"/>`, my: yC(23.4) }
+    ], 14);
+    for (const m of mine) {
+      if (Math.abs(m.y - m.my) > 1) s += `<path class="leader" d="M${ax - 6} ${m.my}L${ax - 10} ${m.y - 4}"/>`;
+      s += `<text class="${m.cls}" x="${ax - 11}" y="${m.y + 4}" text-anchor="end">${m.t}</text>`;
+    }
+    // rivals (right)
+    const rv = relax(RIVALS.map(r => ({ ...r, y: yC(r.c), my: yC(r.c) })), 15);
+    for (const r of rv) {
+      if (Math.abs(r.y - r.my) > 1) s += `<path class="leader" d="M${ax + 6} ${r.my}L${ax + 10} ${r.y - 4}"/>`;
+      const lead = cn > r.c;
+      s += `<text class="lab${lead ? ' dim' : ''}" x="${ax + 11}" y="${r.y + 4}"${r.crown ? ' id="ajarLab"' : ''}>${r.crown ? '#1 ' : ''}${r.n} <tspan class="val">${r.c.toFixed(1)}</tspan></text>`;
+      if (r.straw) s += `<text class="lab-sub" x="${ax + 11}" y="${r.y + 17}">${S.strawState === 'pinched' ? 'rate-limited' : S.strawState === 'off' ? 'in court' : 'distilling you'}</text>`;
+    }
+    // markers on top
+    for (const r of RIVALS) s += `<rect class="mk-rival" x="${ax - 3.5}" y="${yC(r.c) - 3.5}" width="7" height="7"/>`;
+    for (const m of mine) s += m.mk;
+  } else {
+    const ya = g.ya, xC = g.xC;
+    s += `<text class="axt" x="2" y="${ya + 4}">C</text>`;
+    s += `<line class="lad-axis" x1="${g.cx0}" x2="${g.cx1}" y1="${ya}" y2="${ya}"/>`;
+    s += `<line class="lad-you" x1="${xC(23.4)}" x2="${xC(Math.max(23.4, cn))}" y1="${ya}" y2="${ya}"/>`;
+    s += `<line class="lad-proj" x1="${xC(Math.max(23.4, cn))}" x2="${xC(24.1)}" y1="${ya}" y2="${ya}"/>`;
+    if (S.strawState !== 'off') {
+      const x1 = xC(22.1) + 3, x2 = xC(23.4) - 3, d = `M${x1} ${ya + 2}Q${(x1 + x2) / 2} ${ya + 20} ${x2} ${ya + 2}`;
+      s += `<g class="straw-g${S.strawHot ? ' hot' : ''}${S.strawState === 'pinched' ? ' pinched' : ''}"><path class="straw" d="${d}" style="stroke-width:3"/><path class="straw-stripe" d="${d}" style="stroke-width:3"/></g>`;
+    }
+    if (bar != null) {
+      const x = xC(bar);
+      s += `<line class="hype-line${S.hypePreview == null ? ' set' : ''}" x1="${x}" x2="${x}" y1="${ya - 26}" y2="${ya + 26}"/>`;
+    }
+    const rows = [ya - 9, ya - 21];
+    RIVALS.forEach((r, i) => {
+      const x = xC(r.c), row = [0, 1, 0, 1, 0][i], ty = rows[row];
+      if (row === 1) s += `<line class="leader" x1="${x}" x2="${x}" y1="${ya - 4}" y2="${ty + 3}"/>`;
+      s += `<text class="lab" x="${x}" y="${ty}" text-anchor="middle" style="font-size:10.5px">${r.s} <tspan class="val">${r.c.toFixed(1)}</tspan></text>`;
+      s += `<rect class="mk-rival" x="${x - 3}" y="${ya - 3}" width="6" height="6"/>`;
+    });
+    const mine = [
+      { c: 23.4, t: `CB3 <tspan class="val">23.4</tspan>`, row: 0, mk: 'mk-you' },
+      { c: cn, t: `now <tspan class="val">${cn.toFixed(2)}</tspan>`, row: 0, mk: 'mk-now' },
+      { c: 24.1, t: `target <tspan class="val">24.1</tspan>`, row: 1, mk: 'mk-target' }
+    ];
+    for (const m of mine) {
+      const x = xC(m.c), ty = m.row ? ya + 30 : ya + 17;
+      if (m.row) s += `<line class="leader" x1="${x}" x2="${x}" y1="${ya + 5}" y2="${ty - 9}"/>`;
+      s += `<text class="lab mine" x="${Math.min(x, g.W - 30)}" y="${ty}" text-anchor="middle" style="font-size:10.5px">${m.t}</text>`;
+    }
+    for (const m of mine) s += `<circle class="${m.mk}" cx="${xC(m.c)}" cy="${ya}" r="${m.mk === 'mk-now' ? 4.2 : 3.6}"/>`;
+  }
+  $('#ladder').innerHTML = s;
+}
+
+/* ---------------- nodes follow the Split ---------------- */
+function bounds() {
+  const N = S.nodes, sp = S.split, b = [];
+  let acc = 0;
+  for (let i = 0; i < 3; i++) { acc += sp[i]; b.push(Math.round(N * acc / 100)); }
+  return b;
+}
+function updateNodes() {
+  const g = G; if (!g) return;
+  const b = bounds();
+  const phase = -(performance.now() % 1600);
+  const nodes = svg.querySelectorAll('.n');
+  nodes.forEach(n => {
+    const i = +n.dataset.i;
+    const k = i < b[0] ? 0 : i < b[1] ? 1 : i < b[2] ? 2 : 3;
+    const cls = 'n n-' + SPLIT_KEYS[k];
+    if (n.getAttribute('class') !== cls) {
+      n.setAttribute('class', cls);
+      if (k === 0) n.style.animationDelay = phase + 'ms';
+      else if (k === 1) { const h = (Math.sin(i * 12.9898) * 43758.5453) % 1; const r = Math.abs(h); n.style.setProperty('--d', (0.7 + r * 1.6).toFixed(2) + 's'); n.style.animationDelay = (-r * 2).toFixed(2) + 's'; }
+      else if (k === 2) n.style.animationDelay = (-(i % 40) * 0.08).toFixed(2) + 's';
+      else n.style.animationDelay = '';
+    }
+  });
+  // all-reduce traffic over the training racks
+  const lastTrainRack = Math.max(0, Math.ceil(b[0] / PER_RACK) - 1);
+  const x0 = g.in0 + g.slotW / 2, x1 = g.in0 + lastTrainRack * g.slotW + g.slotW / 2;
+  const ry = g.S + g.slab + g.ceil * 0.58;
+  $('#allreduce').setAttribute('d', b[0] > 0 ? `M${x0} ${ry}H${x1}` : 'M0 0');
+  if (g.mob) $('#allreduce').style.strokeWidth = 2;
+}
+
+/* ---------------- hero (re)build ---------------- */
+function buildHero() {
+  G = geom();
+  svg.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
+  svg.setAttribute('height', G.H);
+  svg.innerHTML = `<g id="static">${buildStatic(G)}</g><g id="curve">${buildCurveLayer(G)}</g><g id="ladder"></g>`;
+  curveEls = { fc: $('#fcPath'), gap: $('#gapPath'), raw: $('#rawPath'), sm: $('#smPath'), head: $('#head'), ring: $('#ring'), stem: $('#stem'), pips: $('#pips') };
+  // place the chat sample over the empty upper-right of the sky
+  sample.style.right = (G.W - G.px1 + (G.mob ? 2 : 4)) + 'px';
+  if (G.mob) sample.style.right = (G.W - G.px1 - 18) + 'px';
+  updateNodes();
+  buildLadder();
+  updateCurve();
+  applyZone();
+  const ring = $('#ring'); if (ring) ring.style.animationDelay = -(performance.now() % 1600) + 'ms';
+}
+
+/* ---------------- sample output tiers ---------------- */
+const TIERS = [
+  { at: 0.00, s: [{ t: 'gpu gpu the warm\nthe the,, fan fan fan\nloss loss loss loss', m: false, g: false }] },
+  { at: 0.20, s: [{ t: 'the gpus is hot\nthey compute of all the night\nfan blue fan the blue', m: false, g: false }] },
+  { at: 0.40, s: [{ t: 'GPUs hum all night\nthey are doing many math\nit is warm in here', m: true, g: false }] },
+  { at: 0.55, s: [
+      { t: 'Fans hum in the night\na hundred suns doing sums\nthe loss it go down', m: true, g: false },
+      { t: 'Racks breathe in the cold\neach card a small warm planet\nwe is very fast', m: false, g: false }] },
+  { at: 0.65, s: [
+      { t: 'Fans hum through the night,\na hundred small suns at work.\nThe loss curve bows low.', m: true, g: true },
+      { t: 'Cold aisle, warm machines.\nWe feed them the internet;\nthey hand back haiku.', m: true, g: true }] },
+  { at: 0.82, s: [{ t: 'Cold air, warmer racks.\nWe taught the sand to finish\nevery sentence. Yours?', m: true, g: true }] }
+];
+let tierIdx = -1, sampleIdx = 0, typeTimer = null;
+const tierFor = p => { let i = 0; TIERS.forEach((t, k) => { if (p >= t.at) i = k; }); return i; };
+function showSample(animate) {
+  const tier = TIERS[tierIdx], smp = tier.s[sampleIdx % tier.s.length];
+  const reply = $('#sReply');
+  $('#sEvals').innerHTML = `<span class="chip${smp.m ? ' ok' : ''}">5/7/5 ${smp.m ? '✓' : '✗'}</span><span class="chip${smp.g ? ' ok' : ''}">grammar ${smp.g ? '✓' : '✗'}</span>`;
+  clearInterval(typeTimer);
+  if (!animate || reduced) { reply.textContent = smp.t; return; }
+  let i = 0; reply.textContent = '';
+  const caret = document.createElement('span'); caret.className = 'caret';
+  typeTimer = setInterval(() => {
+    i += 1; reply.textContent = smp.t.slice(0, i); reply.appendChild(caret);
+    if (i >= smp.t.length) { clearInterval(typeTimer); setTimeout(() => caret.remove(), 900); }
+    updateCurve();
+  }, 32);
+}
+
+/* ---------------- HUD + run readouts ---------------- */
+function updateReadouts() {
+  $('#vCash').textContent = money(S.cash);
+  $('#vData').textContent = tokens(S.data);
+  $('#vIns').textContent = Math.floor(S.ins).toLocaleString('en-US');
+  $('#vHeat').textContent = Math.floor(S.heat) + '%';
+  $('#heatFill').style.width = S.heat + '%';
+  const p = Math.min(S.p, 1);
+  $('#pct').textContent = Math.floor(p * 100) + '%';
+  $('#eta').textContent = fmtEta((1 - p) / RATE);
+  const gap = (1 - Ls(p) / Lf(p)) * 100;
+  $('#gapPct').textContent = gap.toFixed(1) + '% under';
+  $('#sLoss').textContent = Ls(p).toFixed(2);
+}
+
+/* ---------------- log ---------------- */
+function log(msg) {
+  const ol = $('#log');
+  const li = document.createElement('li'); li.className = 'new';
+  li.innerHTML = `<time>now</time><span>${msg}</span>`;
+  ol.prepend(li);
+  while (ol.children.length > 7) ol.lastElementChild.remove();
+  const tick = $('.tool .dot'); if (tick) tick.style.display = '';
+}
+
+/* ---------------- main loop ---------------- */
+let last = performance.now(), sampleClock = 0;
+function step() {
+  const now = performance.now();
+  const dt = Math.min(5, (now - last) / 1000); last = now;
+  S.cash += S.cashR * dt; S.data += S.dataR * dt; S.ins += S.insR * dt; S.heat = Math.min(99, S.heat + 0.012 * dt);
+  S.p += RATE * dt;
+  if (S.p >= 1) {
+    S.p = 1;
+    if (!S.doneAt) { S.doneAt = now; log('Chatterbox 4 finished at C 24.1. Ready for the Launch Table.'); }
+    else if (now - S.doneAt > 4000) { S.p = 0.628; S.doneAt = 0; S.passedAjar = false; }
+  }
+  if (introDone) S.drawP = S.p;
+  if (!S.passedAjar && Cnow(S.p) > 23.9) {
+    S.passedAjar = true;
+    log('Chatterbox 4 checkpoint passes Ajar’s 23.9. Unshipped, so it doesn’t count yet.');
+    setTimeout(() => { const a = document.getElementById('ajarLab'); if (a) { a.classList.remove('flash'); void a.getBBox(); a.classList.add('flash'); } }, 50);
+  }
+  const ti = tierFor(S.p);
+  sampleClock += dt;
+  if (ti !== tierIdx) { const first = tierIdx === -1; tierIdx = ti; sampleIdx = 0; sampleClock = 0; showSample(!first); }
+  else if (sampleClock > 11 && TIERS[ti].s.length > 1) { sampleIdx++; sampleClock = 0; showSample(true); }
+  updateReadouts();
+  updateCurve();
+  buildLadder();
+}
+
+/* intro: the curve draws once */
+let introDone = false;
+function intro() {
+  if (reduced) { S.drawP = S.p; introDone = true; updateCurve(); return; }
+  const t0 = performance.now(), dur = 1300;
+  const f = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    S.drawP = S.p * e; updateCurve();
+    if (k < 1) requestAnimationFrame(f); else { introDone = true; S.drawP = S.p; updateCurve(); }
+  };
+  requestAnimationFrame(f);
+}
+
+/* ---------------- Split bar ---------------- */
+const sbar = $('#sbar');
+function renderSplit() {
+  let h = '';
+  S.split.forEach((v, i) => {
+    const showName = v >= 14, showPct = v >= 4;
+    h += `<div class="seg ${SPLIT_KEYS[i]}" style="width:${v}%">${showName ? SPLIT_NAMES[i] + '<em>' + v + '%</em>' : showPct ? v : ''}</div>`;
+  });
+  let acc = 0;
+  for (let i = 0; i < 3; i++) {
+    acc += S.split[i];
+    h += `<div class="handle" data-h="${i}" style="left:${acc}%" role="slider" tabindex="0" aria-label="Boundary between ${SPLIT_NAMES[i]} and ${SPLIT_NAMES[i + 1]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${acc}"><i></i></div>`;
+  }
+  sbar.innerHTML = h;
+  $('#legend').innerHTML = S.split.map((v, i) => `<span><i style="background:var(--${SPLIT_KEYS[i]})"></i>${SPLIT_NAMES[i]} <b class="num">${v}%</b></span>`).join('');
+}
+function moveBoundary(i, pct) {
+  const sp = S.split, MIN = 2;
+  const left = sp.slice(0, i).reduce((a, b) => a + b, 0);
+  const pair = sp[i] + sp[i + 1];
+  let a = Math.round(pct - left);
+  a = Math.max(MIN, Math.min(pair - MIN, a));
+  if (a === sp[i]) return;
+  sp[i] = a; sp[i + 1] = pair - a;
+  renderSplit(); updateNodes();
+}
+let drag = null;
+sbar.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.handle'); if (!h) return;
+  drag = +h.dataset.h; h.setPointerCapture(e.pointerId); h.classList.add('drag'); e.preventDefault();
+});
+sbar.addEventListener('pointermove', e => {
+  if (drag == null) return;
+  const r = sbar.getBoundingClientRect();
+  moveBoundary(drag, (e.clientX - r.left) / r.width * 100);
+  const h = sbar.querySelector(`.handle[data-h="${drag}"]`); h && h.classList.add('drag');
+});
+const endDrag = () => { if (drag != null) { drag = null; } };
+sbar.addEventListener('pointerup', endDrag); sbar.addEventListener('pointercancel', endDrag);
+sbar.addEventListener('keydown', e => {
+  const h = e.target.closest('.handle'); if (!h) return;
+  const i = +h.dataset.h, cur = S.split.slice(0, i + 1).reduce((a, b) => a + b, 0);
+  const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d) return;
+  e.preventDefault(); moveBoundary(i, cur + d * (e.shiftKey ? 5 : 1));
+  sbar.querySelector(`.handle[data-h="${i}"]`).focus();
+});
+$$('.presets button').forEach(b => b.addEventListener('click', () => {
+  S.split = b.dataset.preset.split(',').map(Number); renderSplit(); updateNodes();
+}));
+
+/* ---------------- rows <-> building zones ---------------- */
+function applyZone() {
+  svg.querySelectorAll('.zone,.zone-tag').forEach(z => z.classList.toggle('on', z.dataset.z === S.zone));
+}
+$$('.row').forEach(r => {
+  const z = r.dataset.zone;
+  r.addEventListener('mouseenter', () => { S.zone = z; applyZone(); });
+  r.addEventListener('mouseleave', () => { S.zone = $('.row.sel')?.dataset.zone ?? null; applyZone(); });
+  r.addEventListener('focus', () => { S.zone = z; applyZone(); });
+  r.addEventListener('click', e => {
+    if (e.target.closest('.buy')) return;
+    $$('.row').forEach(x => x.classList.toggle('sel', x === r && !r.classList.contains('sel')));
+    S.zone = r.classList.contains('sel') ? z : null; applyZone();
+  });
+});
+const growth = (base, r, n) => base * (Math.pow(r, n) - 1) / (r - 1);
+function maxAfford(base, r) { let n = 0; while (growth(base, r, n + 1) <= S.cash && n < 99) n++; return Math.max(1, n); }
+function qtyN(base, r) { return S.qty === '1' ? 1 : S.qty === '10' ? 10 : maxAfford(base, r); }
+function updatePrices() {
+  const nN = qtyN(1.9e6, 1.12), nE = qtyN(420e3, 1.07);
+  $('#pNodes').textContent = money(growth(1.9e6, 1.12, nN));
+  $('#qNodes').textContent = nN > 1 ? `Buy ×${nN}` : 'Buy';
+  $('#pEng').textContent = money(growth(420e3, 1.07, nE));
+  $('#qEng').textContent = nE > 1 ? `Hire ×${nE}` : 'Hire';
+}
+$$('.qty button').forEach(b => b.addEventListener('click', () => {
+  $$('.qty button').forEach(x => x.setAttribute('aria-pressed', x === b)); S.qty = b.dataset.q; updatePrices();
+}));
+document.addEventListener('click', e => {
+  const b = e.target.closest('.buy'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'node') {
+    const n = Math.min(qtyN(1.9e6, 1.12), SLOTS * PER_RACK - S.nodes);
+    if (n <= 0) return;
+    const cost = growth(1.9e6, 1.12, n); if (cost > S.cash) return;
+    S.cash -= cost; S.nodes += n; $('#cNodes').textContent = '×' + S.nodes;
+    log(`Bought ${n} A100 node${n > 1 ? 's' : ''} for ${money(cost)}. Hall A has room for ${SLOTS * PER_RACK - S.nodes} more.`);
+    buildHero(); S.zone = 'racks'; applyZone(); setTimeout(() => { if (!$('.row.sel')) { S.zone = null; applyZone(); } }, 900);
+  } else if (act === 'fabric') {
+    if (S.cash < 6.5e6) return;
+    S.cash -= 6.5e6; S.fabric = true; b.classList.add('done'); b.innerHTML = '<span>Installed</span><b></b>';
+    log('InfiniBand fabric installed. All-reduce stops queueing behind cat videos.');
+    buildHero();
+  } else if (act === 'eng') {
+    const n = qtyN(420e3, 1.07), cost = growth(420e3, 1.07, n); if (cost > S.cash) return;
+    S.cash -= cost; S.eng += n; S.insR += 0.3 * n; $('#cEng').textContent = '×' + S.eng;
+    log(`Hired ${n} research engineer${n > 1 ? 's' : ''}. Two asked about the snack budget.`);
+  } else if (act === 'garden') {
+    S.data += 120e9; S.garden = 0; $('#gardenTxt').textContent = 'Replanted. Next harvest in 6m';
+    b.classList.add('done'); b.innerHTML = '<span>Growing</span><b></b>';
+    log('Harvested 3 plots: +120B tokens of licensed forum archives.');
+    buildHero();
+  }
+  updatePrices(); updateReadouts();
+});
+
+/* ---------------- decisions ---------------- */
+function dismiss(card) {
+  card.classList.add('gone');
+  setTimeout(() => {
+    card.remove();
+    const left = $$('#tray .card').length;
+    $('#trayCount').textContent = left ? `${left} waiting` : 'Clear';
+    if (!left) $('#tray').innerHTML = '<div class="empty"><b>No decisions waiting.</b>Standing orders handle anything new after 3 minutes.</div>';
+  }, reduced ? 0 : 280);
+}
+const cardR = $('#cardRefusal'), cardS = $('#cardSeries');
+cardR.addEventListener('mouseenter', () => { S.strawHot = true; buildLadder(); });
+cardR.addEventListener('mouseleave', () => { S.strawHot = false; buildLadder(); });
+cardR.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+  const c = b.dataset.choice;
+  if (c === 'ratelimit') { S.strawState = 'pinched'; S.cashR *= 0.97; log('API rate-limited. DeepSeep’s straw narrows; Serve revenue −8%.'); }
+  if (c === 'sue') { S.strawState = 'off'; log('Halcyon v. DeepSeep filed. Their next release slips a quarter.'); }
+  if (c === 'slide') { log('Let it slide. DeepSeep thanks you, in your own words.'); }
+  S.strawHot = false; buildLadder(); dismiss(cardR);
+}));
+cardS.querySelectorAll('.val').forEach(b => {
+  const on = () => { S.hypePreview = +b.dataset.bar; buildLadder(); };
+  const off = () => { S.hypePreview = null; buildLadder(); };
+  b.addEventListener('mouseenter', on); b.addEventListener('focus', on);
+  b.addEventListener('mouseleave', off); b.addEventListener('blur', off);
+  b.addEventListener('click', () => {
+    S.hypeSet = +b.dataset.bar; S.hypePreview = null; S.cash += (+b.dataset.raise) * 1e6;
+    log(`Series C closed at ${b.querySelector('b').textContent}. Chatterbox 5 must clear C ${S.hypeSet.toFixed(1)}.`);
+    buildLadder(); updateReadouts(); dismiss(cardS);
+  });
+});
+
+/* tray placement: inspector on desktop, inline after the Split below 1024px */
+const mqNarrow = matchMedia('(max-width:1023px)');
+function placeTray() { (mqNarrow.matches ? $('#slotMobile') : $('#slotDesk')).appendChild($('#trayWrap')); }
+mqNarrow.addEventListener?.('change', () => { placeTray(); });
+placeTray();
+
+/* ---------------- hubs + subtabs ---------------- */
+const HUBS = {
+  research: ['Research', 'Two papers are ready for review. The tree, papers and talent live here.'],
+  market: ['Market', 'Chatterbox 3 is live. Products, launches and the full leaderboard live here.'],
+  infra: ['Infra', 'Power at 84% of cap. Chips, energy and datacenters live here.'],
+  world: ['World', 'Locked. Policy, opinion and events unlock in Era 4, Gigawatts.']
+};
+function goHub(h) {
+  if (h === 'world') return;
+  $$('[data-hub]').forEach(b => { const on = b.dataset.hub === h; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const lab = h === 'lab';
+  $('#labView').style.display = lab ? 'flex' : 'none';
+  $('.subtabs').style.display = lab ? '' : 'none';
+  $('#ph').style.display = lab ? 'none' : 'block';
+  if (!lab) { $('#phTitle').textContent = HUBS[h][0]; $('#phText').textContent = HUBS[h][1] + ' This hub is a placeholder in this mockup.'; }
+  else requestAnimationFrame(buildHero);
+}
+$$('[data-hub]').forEach(b => b.addEventListener('click', () => goHub(b.dataset.hub)));
+$$('.subtabs [role=tab]').forEach(t => t.addEventListener('click', () => {
+  $$('.subtabs [role=tab]').forEach(x => x.setAttribute('aria-selected', x === t));
+  const train = t.dataset.sub === 'training';
+  $('#labView').style.display = train ? 'flex' : 'none';
+  $('#ph').style.display = train ? 'none' : 'block';
+  if (!train) { $('#phTitle').textContent = t.dataset.sub === 'models' ? 'Models' : 'Evals'; $('#phText').textContent = t.dataset.sub === 'models' ? 'Chatterbox 3 (C 23.4) is your best shipped model. Model cards live here.' : 'Model Card evals unlock in Era 4.'; }
+  else requestAnimationFrame(buildHero);
+}));
+
+/* ---------------- ticker ---------------- */
+const NEWS = [
+  ['TechCrunchy', 'Ajar’s demo video was “lightly edited,” Ajar confirms.'],
+  ['Hacker Gnus', 'PondMind paper has 212 authors and a 9-word abstract.'],
+  ['TechCrunchy', 'Para Platforms open-sources a model, keeps the good one.']
+];
+let ni = 0;
+setInterval(() => {
+  if (reduced) return;
+  ni = (ni + 1) % NEWS.length;
+  const t = $('#tickText'); t.style.opacity = 0;
+  setTimeout(() => { $('#tickSrc').textContent = NEWS[ni][0]; t.textContent = NEWS[ni][1]; t.style.opacity = 1; }, 400);
+}, 9000);
+
+/* ---------------- boot ---------------- */
+renderSplit();
+updatePrices();
+tierIdx = tierFor(S.p); showSample(false);
+updateReadouts();
+buildHero();
+intro();
+setInterval(step, 500);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(buildHero, 80); });
+document.fonts?.ready.then(() => buildHero());
+})();
+</script>
+</body>
+</html>
