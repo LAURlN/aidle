@@ -129,3 +129,19 @@ test('an ending stops the game and offers a new one', async ({ page }) => {
   expect(await hudAmount(page, 'cash')).toBe(40000);
   expect(errors).toEqual([]);
 });
+
+test('Infra: the rack hall shows idle racks, a card can be ordered and the Split moves by keyboard', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'infra');
+  await page.getByTestId('hub-infra').click();
+  await expect(page.getByRole('img', { name: /Rack hall: .*idle/ })).toBeVisible();
+  await page.getByTestId('card-gpu_p').getByRole('button', { name: /^Buy 1 Datacenter P/ }).click();
+  await expect(page.getByTestId('toast').filter({ hasText: 'Ordered 1 × Datacenter P' })).toBeVisible();
+  await page.getByTestId('tab-infra_compute').click();
+  const handle = page.getByRole('slider').first();
+  const before = Number(await handle.getAttribute('aria-valuenow'));
+  await handle.focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuenow', String(before - 5));
+  expect(errors).toEqual([]);
+});

@@ -82,12 +82,42 @@ const crisis: Build = (g) => {
 /** The playthrough has ended in bankruptcy: the ending report. */
 const ended: Build = (g) => {
   research(g);
+  // Nothing left to fire-sell, so the crisis has no way out.
+  g.dispatch('fleet/sell', { gen: 'gpu_g1', n: 'max' });
   g.dispatch('debug/unlock', { id: 'funding' });
   g.dispatch('debug/grant', { res: 'cash', amount: -1e8 });
   settle(g, 300);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended };
+/**
+ * Infra in 2017: the Split live with a training job, an office and a cage,
+ * a mixed fleet with some idle racks, cards on order and a lease being built.
+ */
+const infra: Build = (g) => {
+  research(g);
+  for (const id of ['infra_hub', 'facilities', 'split']) g.dispatch('debug/unlock', { id });
+  g.dispatch('debug/grant', { res: 'cash', amount: 1.2e7 });
+  g.dispatch('fleet/buy', { gen: 'gpu_g1', n: 'max' });
+  settle(g, 20);
+  g.state.time.day += 365 * 3.3; // to spring 2015: newer cards and a colo cage on offer
+  g.dispatch('fleet/lease', { tier: 'office' });
+  g.dispatch('fleet/lease', { tier: 'colo_cage' });
+  settle(g, 200);
+  g.dispatch('fleet/buy', { gen: 'gpu_g3', n: 120 });
+  settle(g, 40);
+  g.state.time.day += 365 * 1.9; // to early 2017
+  g.dispatch('fleet/buy', { gen: 'gpu_p', n: 400 });
+  g.dispatch('fleet/lease', { tier: 'colo_suite' });
+  // Stand-ins for S3/S4 demand: the job can't use all of its slice, research is short of work.
+  g.dispatch('debug/mod', { stat: 'train.demand', value: 1.6e15 });
+  g.dispatch('debug/mod', { stat: 'research.demand', value: 1.2e14 });
+  g.dispatch('compute/setPreset', { id: 'train_push' });
+  settle(g, 160);
+  g.dispatch('fleet/buy', { gen: 'gpu_p', n: 200 });
+  settle(g, 1);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

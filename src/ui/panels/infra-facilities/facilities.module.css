@@ -1,0 +1,51 @@
+/* Infra › Facilities: the power meter. Colours, sizes and spacing come from tokens only. */
+
+.meter {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.bar {
+  position: relative;
+  height: 28px;
+  border: 1px dashed var(--ink-3);
+  border-radius: var(--r);
+  background: var(--hall);
+  overflow: hidden;
+}
+
+.bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.ready {
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
+}
+
+.used {
+  background: var(--run);
+}
+
+.pending {
+  background: repeating-linear-gradient(45deg, var(--run) 0 2px, transparent 2px 6px);
+  opacity: 0.8;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.caption b {
+  font-size: var(--fs-lg);
+  color: var(--ink);
+}

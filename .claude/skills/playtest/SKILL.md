@@ -32,6 +32,7 @@ Fixtures (`src/ui/dev/fixtures.ts`) build a state by running real commands, and 
 | `hype` | `funding` plus Hype Debt: the round builder and an open promise |
 | `crisis` | past the credit line after the grace: the urgent crisis card |
 | `ended` | bankrupt: the ending report and "New game" |
+| `infra` | 2017, Split live: a mixed fleet with idle racks, cards on order, three leases and one being built |
 
 Add a fixture when you need a new state; build it from commands, never from stored JSON. `?debug=1` also shows the **Dev** button (time warp ×1–×1000, skip time, give resources, unlock all, fire an event, stat explainer). `?theme=light|dark` forces a theme without saving it.
 

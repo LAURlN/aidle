@@ -43,6 +43,10 @@
   --ok: #0b7458;
   --ok-tint: #eaf5f0;
 
+  /* the rack hall (Infra hero): rack bodies and the hatching of idle units */
+  --rack: #26323d;
+  --hatch: #9aa6af;
+
   /* effects */
   --shade: rgba(21, 33, 44, 0.05);
   --shade-3: rgba(21, 33, 44, 0.12);
@@ -117,6 +121,8 @@
   --heat-track: #47302a;
   --ok: #4cc89e;
   --ok-tint: #18261f;
+  --rack: #0d0e0e;
+  --hatch: #4c4a47;
   --shade: rgba(0, 0, 0, 0.35);
   --shade-3: rgba(0, 0, 0, 0.5);
   --scrim: rgba(0, 0, 0, 0.55);
