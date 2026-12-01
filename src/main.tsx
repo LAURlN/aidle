@@ -7,7 +7,7 @@ import './ui/theme/tokens.css';
 import './ui/theme/base.css';
 import { render } from 'preact';
 import { Game } from '#engine/game.ts';
-import { readBestSave } from '#engine/save/slots.ts';
+import { readActiveProfile, readBestSave } from '#engine/save/slots.ts';
 import { content } from '#content/index.ts';
 import { startLoop } from '#platform/loop.ts';
 import { queueSave, startPersistence, type SaveMode } from '#platform/persistence.ts';
@@ -40,8 +40,9 @@ async function boot(): Promise<void> {
     g = buildFixture(fixture, content, Date.now());
     mode = 'ephemeral';
   }
+  const profile = fixture ? 0 : readActiveProfile(localStore);
   if (!g) {
-    const saved = readBestSave(localStore, content, Date.now());
+    const saved = readBestSave(localStore, content, Date.now(), profile);
     if (saved.kind === 'ok') g = new Game({ content, state: saved.root.game, meta: saved.root.meta, checks });
     else if (saved.kind === 'newer') {
       mode = 'blocked';
@@ -54,7 +55,7 @@ async function boot(): Promise<void> {
   setGame(g ?? Game.create(content, { seed: newSeed(), nowMs: Date.now(), checks }));
 
   startAudioBridge();
-  startPersistence({ store: localStore, game, mode });
+  startPersistence({ store: localStore, game, mode, profile });
   onCommand(queueSave);
   render(<App notice={notice} debug={debug} />, document.getElementById('app') as HTMLElement);
   startLoop({

@@ -4,6 +4,9 @@
  * hydration needs only the templates at the bottom.
  */
 import { AREAS, type AreaId, type Id, type RlMethod, type SizeTier } from '#engine/core/types.ts';
+import type { RivalLabState } from './rival-sim.ts';
+
+export type { RivalLabState, RivalLabStatus, RivalPlaystyle } from './rival-sim.ts';
 
 /** The pre-training run behind a model (direction.md §5d). Fixed once trained. */
 export interface BaseRun {
@@ -59,8 +62,12 @@ export interface ModelEntry {
   day: number;
   /** Hidden traits: incident risk multiplier and sycophancy (RLHF layers). */
   traits: { risk: number; syco: number };
-  /** Kept in-house (engineer access, later). */
+  /** Kept internal (unreleased preview) until the player explicitly releases or launches it. */
   internal: boolean;
+  /** Chosen public price class on release ('' = auto from size/efficiency). */
+  releasePriceClass: string;
+  /** Chosen public price per M tokens on release (0 = auto/estimated). */
+  releasePrice: number;
   /** Retired models stay in the history but leave the leaderboards and products. */
   retired: boolean;
 }
@@ -297,6 +304,8 @@ export interface ModelsState {
   rivals: Record<AreaId, RivalModel[]>;
   /** All rival releases, oldest first, capped at RIVAL_HISTORY_LIMIT. */
   rivalHistory: RivalHistoryEntry[];
+  /** Simulated competitor lab states keyed by rival id. */
+  rivalLabs: Record<string, RivalLabState>;
   /** Model id counter (m1, m2, …). */
   seq: number;
   /** Job and report id counter (j1, r2, …). */
@@ -346,6 +355,7 @@ export function initModels(): ModelsState {
     list: [],
     rivals,
     rivalHistory: [],
+    rivalLabs: {},
     seq: 0,
     idSeq: 0,
     queue: [],
@@ -373,7 +383,7 @@ export function initModels(): ModelsState {
 export const RIVAL: RivalModel = { id: '', lab: '', name: '', capability: 0, bench: 0, price: 0, day: 0, gen: 0, straw: '' };
 export const RIVAL_HISTORY: RivalHistoryEntry = { lab: '', area: 'vision', day: 0, cap: 0, bench: 0, name: '' };
 export const RL_RUN: RlRun = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, noise: 1, at: 0, day: 0 };
-export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0, headroomMult: 0, noise: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, retired: false };
+export const MODEL: ModelEntry = { id: '', name: '', area: 'text', size: 'mini', focus: {}, teacher: null, base: { runC: 0, ceiling: 0, dataTokens: 0, cap: 0, headroom: 0, headroomMult: 0, noise: 0 }, post: [], createdAt: 0, day: 0, traits: { risk: 1, syco: 0 }, internal: false, releasePriceClass: '', releasePrice: 0, retired: false };
 export const JOB: Job = { id: '', kind: 'pretrain', name: '', area: 'vision', size: 'pro', focus: {}, days: 0, yolo: false, model: '', method: '', intensity: '', startDay: -1, endDay: 0, F: 0, offered: 0, target: 0, rate0: 0, algo: 1, quality: 1, need: 0, fresh: 0, reused: 0, penalty: 0, spike: 0, noise: 0, headroomMult: 1, pts: [] };
 export const PRODUCT: Product = { id: '', name: '', model: '', area: 'text', form: '', price: '', personality: '', announce: '', day: 0, score: 0, bonus: 0, reported: false, penalty: 0, penaltyUntil: 0 };
 export const PRODUCT_FLOW: ProductFlow = { id: '', model: '', tokens: 0, served: 0, revenue: 0, flops: 0, price: 0, margin: 1, incident: 0, hype: 0, quality: 0, pick: 0, share: 0 };

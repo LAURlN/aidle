@@ -197,7 +197,7 @@ describe('models jobs', () => {
 
   it('a synthetic job spends tokens ÷ tokensPerFlop FLOP, then hands the tokens to data', () => {
     const g = trainLab();
-    g.dispatch('models/register', { name: 'T', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 25 });
+    g.dispatch('models/register', { name: 'T', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: Math.max(25, g.stat('bar.text')) });
     const teacher = g.state.models.list[0]!.id;
     expect(g.dispatch('models/queueRun', { kind: 'synth', teacher, tokens: 1e12 }).ok).toBe(true);
     expect(g.state.models.queue[0]!.target).toBeCloseTo(1e22, -10);

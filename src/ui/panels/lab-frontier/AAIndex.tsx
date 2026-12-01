@@ -123,6 +123,7 @@ export function AAIndex({
                           <b>{p.name}</b>
                           {i === 0 && <span aria-label="leader"> ♛</span>}
                           {p.size && <span class={css['sizeTag']}>{p.size}</span>}
+                          {p.internal && <span class={css['sizeTag']}>internal</span>}
                           {won && <span class={css['crownTag']}>★ {won}</span>}
                         </span>
                         <b class={`${k['num']} ${css['barVal']}`}>

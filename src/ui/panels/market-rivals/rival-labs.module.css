@@ -1,0 +1,118 @@
+/* Market › Rivals — Simulated competitor labs card. Tokens only. */
+
+.head {
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
+}
+
+.head h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
+
+.head p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-4);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.row[data-status='bankrupt'],
+.row[data-status='exited'] {
+  background: var(--hall);
+  opacity: 0.72;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.nameWrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.pill,
+.status {
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.status[data-status='struggling'],
+.status[data-status='bankrupt'] {
+  border-color: var(--heat);
+  color: var(--heat);
+  font-weight: 650;
+}
+
+.status[data-status='active'] {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.luck {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.luck[data-tone='good'] {
+  color: var(--ok);
+}
+
+.luck[data-tone='bad'],
+[data-tone='bad'] {
+  color: var(--heat);
+}
+
+.traits {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.stats dt {
+  color: var(--ink-2);
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.run {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+}

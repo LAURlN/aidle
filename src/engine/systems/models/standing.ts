@@ -16,7 +16,7 @@ import type { CommandResult, SystemCtx } from '#engine/core/system.ts';
 import type { AreaId } from '#engine/core/types.ts';
 import { benchScore, indexBenches, indexScore, modelContender, rivalContender, tokensPerSec, type Contender } from './bench.ts';
 import { benchCap } from './formula.ts';
-import { areaRefPrice, bestAtOrUnderClasses, estimatedModelPrice, PRICE_CLASSES, PRICE_CLASS_LABEL } from './pricing.ts';
+import { areaRefPrice, bestAtOrUnderClasses, effectiveModelPrice, PRICE_CLASSES, PRICE_CLASS_LABEL, priceForClass, type PriceClass } from './pricing.ts';
 import { rivalPrice } from './rivals.ts';
 import type { ModelEntry, ModelsState } from './state.ts';
 
@@ -101,9 +101,7 @@ export function modelStandings(
     const playerItems: ScoredItem[] = mine.map((m) => {
       const sizeDef = content.byId.sizes.get(m.size);
       const serveCost = sizeDef?.serveCost ?? 1;
-      const liveProd = s.products.find((p) => p.model === m.id);
-      const liveFlow = liveProd ? s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
-      const price = liveFlow ? liveFlow.price : estimatedModelPrice(content, m.area, m.size, m.focus, serveEff);
+      const { price } = effectiveModelPrice(content, m, s, serveEff);
       const contender = modelContender(m, methods);
       const aiIndex = rt && totalBenches.length > 0 ? indexScore(rt, totalBenches, contender) : benchCap(m);
       const tracks: Record<string, number> = {};
@@ -263,6 +261,40 @@ export const standingCommands = {
 
   retireOutclassed(ctx: SystemCtx<ModelsState>, p: { area?: AreaId }): CommandResult {
     retireOutclassedModels(ctx, p.area);
+    return { ok: true };
+  },
+
+  /** Release an internal model (or update a released model's public name & price class). */
+  release(ctx: SystemCtx<ModelsState>, p: { id: string; name?: string; priceClass?: PriceClass }): CommandResult {
+    const m = ctx.slice.list.find((x) => x.id === p.id);
+    if (!m || m.retired) return { ok: false, reason: 'Unknown model' };
+    if (p.name !== undefined) {
+      const next = p.name.trim();
+      if (next.length === 0 || next.length > 40) return { ok: false, reason: 'Names are 1–40 characters' };
+      m.name = next;
+    }
+    if (p.priceClass !== undefined) {
+      if (!PRICE_CLASSES.includes(p.priceClass)) return { ok: false, reason: 'Unknown price class' };
+      m.releasePriceClass = p.priceClass;
+      m.releasePrice = priceForClass(ctx.content, m.area, p.priceClass);
+    }
+    const wasInternal = m.internal;
+    m.internal = false;
+    if (wasInternal) {
+      const tier = m.releasePriceClass ? ` in ${PRICE_CLASS_LABEL[m.releasePriceClass as PriceClass]} class` : '';
+      ctx.log(`Released ${m.name}${tier}.`);
+    }
+    ctx.markDirty();
+    return { ok: true };
+  },
+
+  /** Pull an unlaunched model back to internal preview status. */
+  unrelease(ctx: SystemCtx<ModelsState>, p: { id: string }): CommandResult {
+    const m = ctx.slice.list.find((x) => x.id === p.id);
+    if (!m || m.retired) return { ok: false, reason: 'Unknown model' };
+    if (ctx.slice.products.some((prod) => prod.model === m.id)) return { ok: false, reason: 'Take the product off the market first' };
+    m.internal = true;
+    ctx.markDirty();
     return { ok: true };
   },
 };

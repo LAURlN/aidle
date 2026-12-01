@@ -4,6 +4,7 @@
  * behind a typed confirmation.
  */
 import { useState } from 'preact/hooks';
+import { DIFFICULTIES, DIFFICULTY_LABEL, type Difficulty } from '#engine/core/state.ts';
 import { exportString, importString } from '#engine/save/transfer.ts';
 import type { SaveRoot } from '#engine/state.ts';
 import { backupCurrent, BUILD_ID, saveNow, saveStatus, unblock } from '#platform/persistence.ts';
@@ -12,6 +13,7 @@ import { game, refresh } from '#ui/bridge/session.ts';
 import { toast } from '#ui/bridge/toasts.ts';
 import k from '#ui/kit/kit.module.css';
 import { startNewGame } from './new-game.ts';
+import { SaveSlots } from './SaveSlots.tsx';
 import css from './Settings.module.css';
 import { selection } from './ui-state.ts';
 
@@ -92,10 +94,26 @@ function ImportBox() {
 
 function NewGame() {
   const [typed, setTyped] = useState('');
+  const [labName, setLabName] = useState('');
+  const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   return (
     <div class={css['stack']}>
       <label class={css['field']}>
-        <span>Start a new game (type NEW GAME). Your current game is backed up first; settings and the Lab Notebook carry over.</span>
+        <span>New lab name</span>
+        <input value={labName} maxLength={40} placeholder="Garage Labs" onInput={(e) => setLabName(e.currentTarget.value)} autocomplete="off" />
+      </label>
+      <div class={css['field']}>
+        <span>Difficulty</span>
+        <fieldset class={k['seg']} aria-label="New game difficulty">
+          {DIFFICULTIES.map((d) => (
+            <button key={d} type="button" aria-pressed={d === difficulty} onClick={() => setDifficulty(d)}>
+              {DIFFICULTY_LABEL[d]}
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      <label class={css['field']}>
+        <span>Reset current slot (type NEW GAME). Settings and the Lab Notebook carry over.</span>
         <input value={typed} onInput={(e) => setTyped(e.currentTarget.value)} autocomplete="off" />
       </label>
       <button
@@ -104,7 +122,7 @@ function NewGame() {
         disabled={typed.trim().toUpperCase() !== 'NEW GAME'}
         onClick={() => {
           setTyped('');
-          startNewGame();
+          startNewGame({ labName: labName.trim() || 'Garage Labs', difficulty });
         }}
       >
         Start a new game
@@ -120,6 +138,7 @@ export function SaveSettings() {
   const exportNow = (): string => exportString(game().root(), { build: BUILD_ID, nowMs: Date.now() });
   return (
     <div class={css['stack']}>
+      <SaveSlots />
       <p class={css['note']}>
         {MODE_TEXT[st.mode]}
         {st.lastSavedAt !== null && ` Last saved ${new Date(st.lastSavedAt).toLocaleTimeString()}.`}

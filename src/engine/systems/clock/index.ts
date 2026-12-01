@@ -69,5 +69,12 @@ export const clock = defineSystem({
       ctx.meta.settings.autoPause = p.level;
       return { ok: true };
     },
+
+    renameLab(ctx: Ctx, p: { name: string }): CommandResult {
+      const next = (p.name ?? '').trim();
+      if (next.length === 0 || next.length > 40) return { ok: false, reason: 'Lab name must be 1–40 characters' };
+      ctx.state.info.labName = next;
+      return { ok: true };
+    },
   },
 });

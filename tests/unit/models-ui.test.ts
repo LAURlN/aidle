@@ -175,4 +175,29 @@ describe('hidden ceilings & pre-RL UI', () => {
     expect(g.dispatch('models/retireOutclassed', { area: 'text' })).toEqual({ ok: true });
     expect(liveLegacy.retired).toBe(false);
   });
+
+  it('keeps newly trained models internal until deliberately released under a chosen name and price class', () => {
+    const g = freshLab(['text_area']);
+    g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
+    g.advance(days(7) + 1);
+    const m = g.state.models.list[0]!;
+    expect(m.internal).toBe(true);
+    // Internal model stays off public leaderboard until released.
+    expect(g.stat('lab.rank.vision')).toBe(0);
+
+    // Release a Pro model cheaply in Economy class under a new name.
+    expect(g.dispatch('models/release', { id: m.id, name: 'Public Apex', priceClass: 'economy' })).toEqual({ ok: true });
+    expect(m.internal).toBe(false);
+    expect(m.name).toBe('Public Apex');
+    expect(m.releasePriceClass).toBe('economy');
+    expect(m.releasePrice).toBeCloseTo(0.15, 4);
+
+    // Can also release a small lucky Nano in Flagship class to pretend it's a flagship model.
+    g.dispatch('models/register', { name: 'Lucky Nano', area: 'text', size: 'nano', focus: { reasoning: 1 }, runC: 24 });
+    const nano = g.state.models.list.at(-1)!;
+    expect(g.dispatch('models/release', { id: nano.id, name: 'Mega Ultra', priceClass: 'flagship' })).toEqual({ ok: true });
+    expect(nano.name).toBe('Mega Ultra');
+    expect(nano.releasePriceClass).toBe('flagship');
+    expect(nano.releasePrice).toBeCloseTo(50, 4);
+  });
 });

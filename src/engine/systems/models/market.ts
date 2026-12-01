@@ -24,6 +24,7 @@ import type { AreaId, Cond } from '#engine/core/types.ts';
 import { modelContender, rivalContender, rivalFocus, tokensPerSec, type Contender } from './bench.ts';
 import { benchCap, realCap, SEC_PER_DAY } from './formula.ts';
 import { computeSegmentDynamics, type DynamicSeller } from './market-dynamics.ts';
+import { isRivalInactive } from './rival-sim.ts';
 import { playerBest, rivalBest, worldStandard } from './rivals.ts';
 import { emptyMarket, type MarketFlows, type ModelEntry, type ModelsState, type Product, type ProductFlow, type RivalModel, type SegFlow } from './state.ts';
 
@@ -187,6 +188,7 @@ function rivalSellers(env: MarketEnv, s: SegmentDef, pref: number): Seller[] {
   const out: Seller[] = [];
   const releases = env.slice.rivals[s.area] ?? [];
   for (const def of env.content.rivals) {
+    if (isRivalInactive(env.slice, def.id)) continue;
     const forms = (def.products?.forms ?? []).filter((f) => opt(env.content, f.form)?.fit?.[s.id] !== undefined && rivalSells(env, f, t?.followDays ?? 180));
     const best = releases.filter((r) => r.lab === def.id).reduce<RivalModel | undefined>((b, r) => (!b || r.capability > b.capability ? r : b), undefined);
     if (forms.length === 0 || !best) continue;

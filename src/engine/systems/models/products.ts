@@ -214,6 +214,8 @@ function launch(ctx: Ctx, d: LaunchDraft): CommandResult {
   addReq(ctx, MARKET_REQ.heat, fx.heat);
   addReq(ctx, MARKET_REQ.board, fx.board);
   if (product.model !== '') {
+    const launched = s.list.find((x) => x.id === product.model);
+    if (launched) launched.internal = false;
     s.launch = { delta: fx.hype, day: p.day };
     ctx.state.flags[RIVAL_REQ.launch] = p.area;
   }

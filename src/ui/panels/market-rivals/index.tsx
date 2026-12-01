@@ -15,6 +15,7 @@ import { Benchmarks } from './Benchmarks.tsx';
 import { specBenchmarksOf, type SpecAreaView } from './benchmarks-data.ts';
 import { rivalsView, type BoardView, type RivalsView } from './data.ts';
 import { Pareto } from './Pareto.tsx';
+import { RivalLabs } from './RivalLabs.tsx';
 import css from './rivals.module.css';
 
 function Board({ b }: { b: BoardView }) {
@@ -94,6 +95,7 @@ function Rivals() {
       <Boards boards={d.boards} />
       {specs.length > 0 && <Benchmarks areas={specs} />}
       {d.paretoAreas && <Pareto areas={d.paretoAreas} version={d.version} />}
+      <RivalLabs />
     </div>
   );
 }

@@ -4,7 +4,8 @@
  * info. [NEON] audio labels are placeholder.
  */
 import type { ComponentChildren } from 'preact';
-import type { AutoPause } from '#engine/core/state.ts';
+import { useState } from 'preact/hooks';
+import { DIFFICULTY_LABEL, type AutoPause } from '#engine/core/state.ts';
 import type { Notation } from '#shared/format/index.ts';
 import { BUILD_ID } from '#platform/persistence.ts';
 import { prefs, setPref, UI_SCALES, type ThemePref } from '#platform/prefs.ts';
@@ -90,6 +91,14 @@ export function Settings() {
   const p = prefs.value;
   const autoPause = useView((g) => g.meta.settings.autoPause).value;
   const muted = useView((g) => g.state.world.muted).value;
+  const labName = useView((g) => g.state.info.labName).value;
+  const difficulty = useView((g) => g.state.info.difficulty ?? 'standard').value;
+  const [draftLab, setDraftLab] = useState('');
+  const saveLabName = (e: Event): void => {
+    e.preventDefault();
+    const next = draftLab.trim();
+    if (next && next !== labName && command('clock/renameLab', { name: next }).ok) setDraftLab('');
+  };
   return (
     <div class={css['settings']} data-testid="settings">
       <Section title="Display">
@@ -134,6 +143,22 @@ export function Settings() {
         <p class={css['note']}>Starts after your first tap and pauses with the game. Reduced effects softens sound cues.</p>
       </Section>
       <Section title="Game">
+        <form class={css['labRename']} onSubmit={saveLabName}>
+          <label class={css['field']}>
+            <span>Lab name · Difficulty: {DIFFICULTY_LABEL[difficulty] ?? 'Standard'}</span>
+            <input
+              value={draftLab}
+              maxLength={40}
+              placeholder={labName}
+              autocomplete="off"
+              onInput={(e) => setDraftLab(e.currentTarget.value)}
+              data-testid="lab-rename-input"
+            />
+          </label>
+          <button type="submit" class={k['btn']} disabled={!draftLab.trim() || draftLab.trim() === labName} data-testid="lab-rename-save">
+            Rename lab
+          </button>
+        </form>
         <Choice label="Auto-pause" value={autoPause} options={AUTO_PAUSE} onChange={(level) => command('clock/setAutoPause', { level })} />
         <Choice
           label="Staff remarks"

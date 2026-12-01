@@ -180,12 +180,22 @@ export function consumeRequests(ctx: Ctx): void {
 /** The bar for an area at a day: max(world standard, best rival) (rivals.ts). 0 without world-standard content or rivals. */
 export const barAt = (ctx: Pick<Ctx, 'content' | 'slice'>, area: AreaId, day: number): number => barOf(ctx.content, ctx.slice, area, day);
 
-type NewModel = Pick<ModelEntry, 'name' | 'area' | 'size' | 'focus' | 'teacher' | 'base' | 'day'>;
+type NewModel = Pick<ModelEntry, 'name' | 'area' | 'size' | 'focus' | 'teacher' | 'base' | 'day'> & { internal?: boolean };
 
 export function addModel(ctx: Pick<Ctx, 'slice' | 'state'>, m: NewModel): ModelEntry {
   const s = ctx.slice;
   s.seq += 1;
-  const entry: ModelEntry = { ...m, id: `m${s.seq}`, post: [], createdAt: ctx.state.time.simSec, traits: { risk: 1, syco: 0 }, internal: false, retired: false };
+  const entry: ModelEntry = {
+    ...m,
+    id: `m${s.seq}`,
+    post: [],
+    createdAt: ctx.state.time.simSec,
+    traits: { risk: 1, syco: 0 },
+    internal: m.internal ?? false,
+    releasePriceClass: '',
+    releasePrice: 0,
+    retired: false,
+  };
   s.list.push(entry);
   return entry;
 }
@@ -200,11 +210,11 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     const cap = baseCapability(c, j.size, sizes);
     const mult = j.headroomMult > 0 ? j.headroomMult : defaultHeadroomMult(`m${s.seq + 1}`, t);
     const H = baseH * mult;
-    const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H, headroomMult: mult, noise: j.noise }, day });
+    const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H, headroomMult: mult, noise: j.noise }, day, internal: true });
     const bar = barAt(ctx, j.area, day);
     const rank = 1 + leaderboard(s, j.area).filter((r) => r.lab !== YOU && r.bench > cap).length;
     pushReport(s, runReport(t, j, m, bar, rank, sizes.get(j.size)?.capabilityOffset ?? 0, day));
-    ctx.log(`${m.name} finished training: C ${c.toFixed(2)}.`); // [NEON]
+    ctx.log(`${m.name} finished training (internal): C ${c.toFixed(2)}. Inspect benchmarks and release in Lab › Models.`); // [NEON]
   } else if (j.kind === 'rl') {
     const m = s.list.find((x) => x.id === j.model);
     const method = methodOf(t, j.method);
@@ -242,9 +252,9 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     const head = teacher.base.headroom * t.distill.ceilingShare;
     const mult = teacher.base.headroomMult * t.distill.ceilingShare;
     // The student's own C: the teacher's run shifted by the gap (+ noise). It never raises lab C (teacher ≠ null).
-    const m = addModel(ctx, { name: j.name, area: teacher.area, size: j.size, focus: { ...teacher.focus }, teacher: teacher.id, base: { runC: teacher.base.runC + gap + j.noise, ceiling: cap + head, dataTokens: 0, cap, headroom: head, headroomMult: mult, noise: j.noise }, day });
+    const m = addModel(ctx, { name: j.name, area: teacher.area, size: j.size, focus: { ...teacher.focus }, teacher: teacher.id, base: { runC: teacher.base.runC + gap + j.noise, ceiling: cap + head, dataTokens: 0, cap, headroom: head, headroomMult: mult, noise: j.noise }, day, internal: true });
     pushReport(s, distillReport(j, m, teacher, day));
-    ctx.log(`${m.name} distilled from ${teacher.name}: capability ${cap.toFixed(2)}.`); // [NEON]
+    ctx.log(`${m.name} distilled from ${teacher.name} (internal): capability ${cap.toFixed(2)}.`); // [NEON]
   }
   ctx.markDirty();
   ctx.outbox.push({ type: 'toast', text: `${j.name}: training finished`, key: `run:${j.id}` }); // [NEON]

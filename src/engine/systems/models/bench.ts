@@ -155,10 +155,14 @@ export function frontierDelta(pts: readonly ParetoPoint[], front: readonly numbe
 }
 
 /**
- * Serving speed in tokens/s on one reference accelerator (GDD §2.7):
- * FLOP/token = 2 × sqrt(10^runC / 120) × N_size × (1 − 0.5 × speed share) × serve.eff.
+ * Serving speed in tokens/s on one era-appropriate reference accelerator:
+ * driven primarily by model size (`serveCost`), speed focus (`speedShare`),
+ * and inference efficiency (`serveEff`), with only a gentle scale factor for
+ * `runC` so being ahead in compute/algorithms does not penalise speed by 100×.
  */
 export function tokensPerSec(refFlops: number, runC: number, serveCost: number, speedShare: number, serveEff = 1): number {
-  const perToken = 2 * Math.sqrt(10 ** runC / 120) * Math.max(1e-9, serveCost) * (1 - 0.5 * Math.min(1, Math.max(0, speedShare))) * Math.max(1e-9, serveEff);
+  const scaleDrag = 10 ** (0.12 * (runC - 20));
+  const focusFactor = 1 - 0.55 * Math.min(1, Math.max(0, speedShare));
+  const perToken = 1e9 * scaleDrag * Math.max(1e-9, serveCost) * focusFactor * Math.max(1e-9, serveEff);
   return refFlops / perToken;
 }

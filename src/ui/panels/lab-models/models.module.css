@@ -53,6 +53,84 @@ button.card:hover {
   color: var(--ink-2);
 }
 
+.tagInternal {
+  padding: 0 var(--sp-2);
+  border: 1px dashed var(--research);
+  border-radius: var(--r);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--research);
+}
+
+.releaseBox {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.releaseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.releaseHead h4 {
+  margin: 0;
+}
+
+.releasePill {
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--run);
+  border-radius: var(--r);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--run);
+}
+
+.releasePill[data-internal] {
+  border-color: var(--research);
+  border-style: dashed;
+  color: var(--research);
+}
+
+.releaseClasses {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.releaseClasses > span {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.releaseStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2);
+  border-radius: var(--r);
+  background: var(--hall);
+  font-size: var(--fs-xs);
+}
+
+.releaseStats dt {
+  color: var(--ink-2);
+}
+
+.releaseStats dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.releaseActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
 .kind {
   font-size: var(--fs-sm);
   color: var(--ink-2);

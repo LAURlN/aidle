@@ -13,6 +13,7 @@ import k from '#ui/kit/kit.module.css';
 import { DistillRunForm, RlRunForm } from '../lab-training/PostTrainForm.tsx';
 import { ModelCard } from './ModelCard.tsx';
 import css from './models.module.css';
+import { ReleaseBox } from './ReleaseBox.tsx';
 import { ReportById } from './reports.tsx';
 
 function RlBox({ id }: { id: string }) {
@@ -73,6 +74,7 @@ export function ModelDetail({ id }: { id: string }) {
   return (
     <div class={css['detail']} data-testid="model-detail">
       <ModelCard id={id} interactive={false} />
+      {!retired && <ReleaseBox id={id} />}
       <RenameBox id={id} />
       {!retired && <RlBox id={id} />}
       {!retired && <DistillBox id={id} />}

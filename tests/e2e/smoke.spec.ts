@@ -71,6 +71,10 @@ test('export → import round-trips the save', async ({ page }) => {
   await openFixture(page, 'early');
   await page.getByTestId('pause').click();
   await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('save-slots')).toBeVisible();
+  await page.getByTestId('lab-rename-input').fill('Custom Lab');
+  await page.getByTestId('lab-rename-save').click();
+  await expect(page.getByTestId('save-slot-0')).toContainText('Custom Lab');
   await page.getByTestId('export-copy').click();
   const text = await page.getByTestId('export-text').inputValue();
   expect(text.startsWith('AIDLE1:')).toBe(true);

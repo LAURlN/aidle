@@ -12,7 +12,7 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { benchScore, frontierDelta, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, type Contender, type ParetoPoint } from '#engine/systems/models/bench.ts';
 import { benchCap } from '#engine/systems/models/formula.ts';
-import { areaRefPrice, bestAtOrUnderClasses, estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
+import { areaRefPrice, bestAtOrUnderClasses, effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { rivalPrice } from '#engine/systems/models/rivals.ts';
 import { frontierAreas, labVisual, type LabShape, type LabTone } from './data.ts';
 
@@ -52,6 +52,7 @@ export interface FrontierPricePoint {
   /** Intelligence points per $1/M tokens (0 when unpriced). */
   value: number;
   you: boolean;
+  internal: boolean;
   distilled: boolean;
   tone?: LabTone;
   shape: LabShape | 'you' | 'youHollow';
@@ -92,11 +93,12 @@ function meanBench(g: Game, benches: readonly BenchmarkDef[], c: Contender): num
   return round(benches.reduce((acc, b) => acc + benchScore(rt, b, c), 0) / benches.length, 1);
 }
 
-/** Scales raw tokens/s on the reference accelerator into realistic AA display speeds (~15–600 tok/s). */
-function displayTps(rawSpeed: number, fastest: number, serveCost: number, speedShare: number): number {
-  const rel = fastest > 0 ? rawSpeed / fastest : 1;
-  const base = 180 * Math.sqrt(Math.max(0.01, rel)) * (1 / Math.sqrt(Math.max(0.05, serveCost))) * (0.85 + 0.35 * speedShare);
-  return Math.max(8, Math.min(950, Math.round(base)));
+/** Realistic Artificial Analysis output speed (tok/s) driven by size, speed focus, serve efficiency, and gentle capability scale. */
+function displayTps(cap: number, areaBar: number, serveCost: number, speedShare: number, serveEff: number): number {
+  const scaleDrag = 10 ** (0.08 * Math.max(-2, Math.min(4, cap - (areaBar || cap))));
+  const focusFactor = 1 - 0.55 * Math.min(1, Math.max(0, speedShare));
+  const raw = 120 / (Math.max(0.04, serveCost) * focusFactor * Math.max(0.08, serveEff) * scaleDrag);
+  return Math.max(10, Math.min(2500, Math.round(raw)));
 }
 
 function displayTtft(serveCost: number, speedShare: number, serveEff: number): number {
@@ -132,7 +134,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
     const sizeDef = g.content.byId.sizes.get(m.size);
     const liveProd = s.products.find((p) => p.model === m.id);
     const liveFlow = liveProd ? s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
-    const price = liveFlow ? liveFlow.price : estimatedModelPrice(g.content, m.area, m.size, m.focus, serveEff);
+    const { price, estimated } = effectiveModelPrice(g.content, m, s, serveEff);
     const pc = priceClassOf(price, refPrice);
     const serveCost = sizeDef?.serveCost ?? 1;
     const speedShare = m.focus['speed'] ?? 0;
@@ -157,7 +159,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
       price,
       priceClass: pc,
       priceClassLabel: PRICE_CLASS_LABEL[pc],
-      estimated: !liveFlow,
+      estimated,
       speed: 1,
       rawSpeed: tokensPerSec(1, m.base.runC, serveCost, speedShare, serveEff),
       speedShare,
@@ -165,8 +167,9 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
       ttft: displayTtft(serveCost, speedShare, serveEff),
       value: price > 0 ? round(aiIndex / price, 1) : 0,
       you: true,
+      internal: m.internal,
       distilled: m.teacher !== null,
-      shape: m.teacher !== null ? 'youHollow' : 'you',
+      shape: m.internal || m.teacher !== null ? 'youHollow' : 'you',
     });
   }
 
@@ -212,6 +215,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
         ttft: displayTtft(1, speedShare, 1),
         value: price > 0 ? round(aiIndex / price, 1) : 0,
         you: false,
+        internal: false,
         distilled: false,
         tone: vis.tone,
         shape: vis.shape,
@@ -220,11 +224,12 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
   }
 
   const fastest = Math.max(...raw.map((p) => p.rawSpeed), 1e-300);
+  const areaBar = s.flows.bar[area] ?? 20;
   const points: FrontierPricePoint[] = raw.map(({ rawSpeed, speedShare, ...p }) => ({
     ...p,
     price: round(p.price, 4),
     speed: round(rawSpeed / fastest, 4),
-    tps: displayTps(rawSpeed, fastest, p.serveCost, speedShare),
+    tps: displayTps(p.bench, areaBar, p.serveCost, speedShare, p.you ? serveEff : (s.rivalLabs?.[p.lab]?.serveEff ?? 1)),
   }));
   const labs = [...labSeen.values()].toSorted((a, b) => (labOrder.get(a.id) ?? 999) - (labOrder.get(b.id) ?? 999));
 

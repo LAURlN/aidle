@@ -10,7 +10,7 @@ import { createRoot, rootShapes } from '#engine/state.ts';
 import { loadEnvelopeText, seal, type LoadResult } from './envelope.ts';
 import { hydrate } from './hydrate.ts';
 import { migrate, type Migration } from './migrations/index.ts';
-import { clearSaves, readBestSave, slotKey, writeSave, type KeyValueStore } from './slots.ts';
+import { clearSaves, listProfiles, readBestSave, slotKey, writeSave, type KeyValueStore } from './slots.ts';
 import { EXPORT_PREFIX, exportString, importString } from './transfer.ts';
 
 const FIXTURES = join(import.meta.dirname, '../../../tests/fixtures/saves');
@@ -156,6 +156,33 @@ describe('slots', () => {
     store.set(slotKey(1), 'garbage');
     const res = readBestSave(store, content, 9999);
     expect(res.kind === 'ok' && res.envelope.savedAt).toBe(1);
+  });
+
+  it('keeps four independent save profiles with custom lab names, rename support and difficulty', () => {
+    const store = memoryStore();
+    const g0 = Game.create(content, { seed: 10, nowMs: 0, labName: 'Alpha Garage', difficulty: 'chill' });
+    const g1 = Game.create(content, { seed: 20, nowMs: 0, labName: 'Brutal Lab', difficulty: 'brutal' });
+    expect(g0.dispatch('clock/renameLab', { name: 'Alpha Prime' })).toEqual({ ok: true });
+    expect(g0.state.info.labName).toBe('Alpha Prime');
+    writeSave(store, g0.root(), { build: 't', nowMs: 100 }, 0);
+    writeSave(store, g1.root(), { build: 't', nowMs: 200 }, 1);
+    const profiles = listProfiles(store, content, 999);
+    expect(profiles).toHaveLength(4);
+    expect(profiles[0]?.occupied).toBe(true);
+    expect(profiles[0]?.labName).toBe('Alpha Prime');
+    expect(profiles[0]?.difficulty).toBe('chill');
+    expect(profiles[1]?.occupied).toBe(true);
+    expect(profiles[1]?.labName).toBe('Brutal Lab');
+    expect(profiles[1]?.difficulty).toBe('brutal');
+    expect(profiles[2]?.occupied).toBe(false);
+    // Brutal difficulty rolls stronger average rival traits than Chill.
+    g0.step(1);
+    g1.step(1);
+    const avgBonus = (gm: Game): number => {
+      const vals = Object.values(gm.state.models.rivalLabs).map((l) => l.capBonus);
+      return vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
+    };
+    expect(avgBonus(g1)).toBeGreaterThan(avgBonus(g0));
   });
 
   it('quarantines when every slot is damaged and refuses newer saves', () => {

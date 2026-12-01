@@ -69,7 +69,7 @@ export function Ending() {
           <button type="button" class={k['btn']} onClick={() => setClosedFor(id)}>
             Look around
           </button>
-          <button type="button" class={`${k['btn']} ${k['primary']}`} data-testid="ending-new-game" onClick={startNewGame}>
+          <button type="button" class={`${k['btn']} ${k['primary']}`} data-testid="ending-new-game" onClick={() => startNewGame()}>
             New game
           </button>
         </div>

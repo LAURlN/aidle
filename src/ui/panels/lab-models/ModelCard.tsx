@@ -7,7 +7,7 @@
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { benchCap, realCap } from '#engine/systems/models/formula.ts';
-import { estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
+import { areaRefPrice, effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { modelStandings } from '#engine/systems/models/standing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { shallowEq, useView } from '#ui/bridge/session.ts';
@@ -38,12 +38,10 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const rlOpen = methods.some((x) => isUnlocked(g.state, x.unlock));
   const showRl = rlOpen || m.post.length > 0 ? 1 : 0;
   const totalGain = bench - m.base.cap;
-  const refPrice = g.content.tuning.rivals?.refPrice[m.area] ?? 1;
-  const liveProd = g.state.models.products.find((p) => p.model === m.id);
-  const liveFlow = liveProd ? g.state.models.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
-  const price = liveFlow ? liveFlow.price : estimatedModelPrice(g.content, m.area, m.size, m.focus, g.stat('serve.eff') || 1);
+  const refPrice = areaRefPrice(g.content, m.area);
+  const { price, estimated } = effectiveModelPrice(g.content, m, g.state.models, g.stat('serve.eff') || 1);
   const tier = PRICE_CLASS_LABEL[priceClassOf(price, refPrice)];
-  const priceText = `${tier} · ${liveFlow ? '' : '~'}${fmt.unit('money', price)}/M`;
+  const priceText = `${tier} · ${estimated ? '~' : ''}${fmt.unit('money', price)}/M`;
   const serveText = `${fmt.mult(sizeDef?.serveCost ?? 1)} serve`;
   let standingTier = '';
   let standingText = '';
@@ -51,10 +49,11 @@ export function cardView(g: Game, id: string): (string | number)[] {
     const st = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1).get(m.id);
     if (st) {
       standingTier = st.tier;
-      if (st.tier === 'world_top') standingText = `♛ #1 worldwide · ${st.worldLists.slice(0, 3).join(' · ')}`;
-      else if (st.tier === 'lab_top') standingText = `★ Best in your lab · ${st.labLists.slice(0, 3).join(' · ')}`;
+      const prefix = m.internal ? 'Preview: ' : '';
+      if (st.tier === 'world_top') standingText = `${prefix}♛ #1 worldwide · ${st.worldLists.slice(0, 3).join(' · ')}`;
+      else if (st.tier === 'lab_top') standingText = `${prefix}★ Best in your lab · ${st.labLists.slice(0, 3).join(' · ')}`;
       else if (st.tier === 'outclassed') standingText = `▼ Outclassed by ${st.outclassedBy}${st.inUse ? ' (in use)' : ''}`;
-      else standingText = 'Not #1 in any category';
+      else standingText = `${prefix}Not #1 in any category`;
     }
   }
   const layers = showRl ? m.post.flatMap((r) => [methods.find((x) => x.id === r.method)?.name ?? r.method, r.gain, r.gain > 0 ? r.rewardHack / r.gain : 0]) : [];
@@ -66,7 +65,7 @@ export function cardView(g: Game, id: string): (string | number)[] {
     Number.isNaN(gap) ? '' : fmt.cDelta(gap),
     Math.sign(gap) || 0,
     m.post.length,
-    m.retired ? 1 : 0,
+    m.retired ? 1 : m.internal ? 2 : 0,
     fmt.c(m.base.cap),
     totalGain > 0 ? fmt.cDelta(totalGain) : '',
     showRl,
@@ -136,6 +135,11 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
       <span class={css['title']}>
         <b>{name}</b>
         {retired === 1 && <span class={css['tag']}>retired</span>}
+        {retired === 2 && (
+          <span class={css['tagInternal']} data-testid="internal-badge">
+            internal
+          </span>
+        )}
       </span>
       <span class={css['kind']}>{kind}</span>
       {standingText && (

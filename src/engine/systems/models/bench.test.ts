@@ -120,5 +120,9 @@ describe('Pareto frontier', () => {
     const slow = tokensPerSec(1e15, 22, 1, 0.2);
     expect(fast).toBeGreaterThan(slow);
     expect(paretoFront([{ x: -fast, y: 30 }, { x: -slow, y: 80 }])).toEqual([0, 1]);
+    // A Nano speed-focused model far ahead in runC is still dramatically faster than an older rival Pro.
+    const nanoAhead = tokensPerSec(1e15, 24, 0.05, 1.0, 1);
+    const oldRivalPro = tokensPerSec(1e15, 19, 1.0, 0.2, 1);
+    expect(nanoAhead).toBeGreaterThan(oldRivalPro * 5);
   });
 });

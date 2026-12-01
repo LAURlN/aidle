@@ -27,6 +27,7 @@ import { AREAS, type AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { benchTick, contenders, indexBenches, indexScore, modelContender } from './bench.ts';
 import { benchCap, worldAt } from './formula.ts';
+import { isRivalInactive, rivalSimCapBonus } from './rival-sim.ts';
 import { RIVAL_HISTORY_LIMIT, type ModelEntry, type ModelsState, type RivalHistoryEntry, type RivalModel } from './state.ts';
 
 type Ctx = SystemCtx<ModelsState>;
@@ -37,10 +38,10 @@ export const YOU = 'you';
 
 const key = (lab: string, area: string): string => `${lab}/${area}`;
 
-/** The player's live model with the best benchmark capability in an area. */
+/** The player's released live model with the best benchmark capability in an area. */
 export function playerBest(s: Readonly<ModelsState>, area: AreaId): ModelEntry | undefined {
   let best: ModelEntry | undefined;
-  for (const m of s.list) if (!m.retired && m.area === area && (!best || benchCap(m) > benchCap(best))) best = m;
+  for (const m of s.list) if (!m.retired && !m.internal && m.area === area && (!best || benchCap(m) > benchCap(best))) best = m;
   return best;
 }
 
@@ -125,7 +126,15 @@ function release(ctx: Ctx, t: RivalsDef, def: RivalDef, area: AreaId, day: numbe
   const yb = you ? benchCap(you) : 0;
   const leading = you !== undefined && yb - Math.max(w, rivalBest(list)) > t.leadMargin;
   const chase = t.catchUp * def.aggr * Math.max(0, yb - w - t.leadMargin);
-  let cap = w + chase + def.offset + (leading ? t.offsetAdd * def.aggr : 0) + def.sigma * normal(() => ctx.rng.next()) + s.rivalBoost;
+  const lab = s.rivalLabs[def.id];
+  const yoloMult = lab?.playstyle === 'frontier' ? 1.15 : 1;
+  const luck = def.sigma * yoloMult * normal(() => ctx.rng.next());
+  const simBonus = rivalSimCapBonus(def, lab, day, ctx.content.pacing.calendar);
+  let cap = w + chase + def.offset + (leading ? t.offsetAdd * def.aggr : 0) + luck + simBonus + s.rivalBoost;
+  if (lab) {
+    lab.lastLuck = Math.round(luck * 100) / 100;
+    lab.runsDone += 1;
+  }
   s.rivalBoost = 0;
   let straw = '';
   if (def.distills && leading && you && ctx.check(def.distills.when)) {
@@ -182,6 +191,7 @@ function nextEvent(ctx: Ctx, t: RivalsDef, day: number): { def: RivalDef; area: 
   let best: { def: RivalDef; area: AreaId; at: number; enter: boolean } | undefined;
   const areas = new Set(ctx.content.areas.map((a) => a.id));
   for (const def of ctx.content.rivals) {
+    if (isRivalInactive(ctx.slice, def.id)) continue;
     for (const e of def.areas) {
       if (!areas.has(e.area)) continue;
       const next = ctx.slice.rivalNext[key(def.id, e.area)];
@@ -196,7 +206,7 @@ function nextEvent(ctx: Ctx, t: RivalsDef, day: number): { def: RivalDef; area: 
 /** A cheap fingerprint of the player's live models: changes when one ships, retires or gains from RL. */
 export function playerSig(s: Readonly<ModelsState>): number {
   let sig = s.list.length;
-  for (const m of s.list) if (!m.retired) sig += 1 + benchCap(m);
+  for (const m of s.list) if (!m.retired && !m.internal) sig += 1 + benchCap(m);
   return sig;
 }
 

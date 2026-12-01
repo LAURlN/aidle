@@ -5,6 +5,7 @@
  */
 import type { Content } from '#engine/core/content.ts';
 import type { AreaId } from '#engine/core/types.ts';
+import type { ModelEntry, ModelsState } from './state.ts';
 
 export type PriceClass = 'economy' | 'budget' | 'standard' | 'flagship';
 
@@ -16,6 +17,36 @@ export const PRICE_CLASS_LABEL: Readonly<Record<PriceClass, string>> = {
   standard: 'Standard',
   flagship: 'Flagship',
 };
+
+/** Listed price multiplier (× area refPrice) when deliberately releasing a model into a chosen price class. */
+export const PRICE_CLASS_MULT: Readonly<Record<PriceClass, number>> = {
+  economy: 0.15,
+  budget: 0.4,
+  standard: 1.0,
+  flagship: 2.5,
+};
+
+/** Public $/M tokens price when releasing a model in `area` at `tier`. */
+export function priceForClass(content: Content, area: string, tier: PriceClass): number {
+  return Math.max(0.01, Math.round(areaRefPrice(content, area) * PRICE_CLASS_MULT[tier] * 10000) / 10000);
+}
+
+/**
+ * Effective price of a player model: live launched product price first, then
+ * explicit release price if set by the player, else estimated serving price.
+ */
+export function effectiveModelPrice(
+  content: Content,
+  m: Pick<ModelEntry, 'id' | 'area' | 'size' | 'focus' | 'releasePrice'>,
+  s: Pick<ModelsState, 'products' | 'flows'>,
+  serveEff = 1,
+): { price: number; estimated: boolean } {
+  const liveProd = s.products.find((p) => p.model === m.id);
+  const liveFlow = liveProd ? s.flows.market.products.find((f) => f.id === liveProd.id && f.price > 0) : undefined;
+  if (liveFlow) return { price: liveFlow.price, estimated: false };
+  if (m.releasePrice > 0) return { price: m.releasePrice, estimated: false };
+  return { price: estimatedModelPrice(content, m.area, m.size, m.focus, serveEff), estimated: true };
+}
 
 /** Upper price ceiling (× area refPrice) for each cumulative budget tier. */
 export const PRICE_CLASS_CAP: Readonly<Record<PriceClass, number>> = {

@@ -6,7 +6,7 @@ import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { arenaScore, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, frontierDelta, type ParetoPoint } from '#engine/systems/models/bench.ts';
-import { estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
+import { effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { leaderboard, rivalPrice, YOU } from '#engine/systems/models/rivals.ts';
 
 export interface BoardRowView {
@@ -160,9 +160,9 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
   if (!pricedOnly) {
     const serveEff = g.stat('serve.eff') || 1;
     for (const m of s.list) {
-      if (m.retired || m.area !== target || launchedModelIds.has(m.id)) continue;
+      if (m.retired || m.internal || m.area !== target || launchedModelIds.has(m.id)) continue;
       const sizeDef = g.content.byId.sizes.get(m.size);
-      const est = estimatedModelPrice(g.content, m.area, m.size, m.focus, serveEff);
+      const { price: est, estimated } = effectiveModelPrice(g.content, m, s, serveEff);
       const pc = priceClassOf(est, refPrice);
       raw.push({
         id: `model-${m.id}`,
@@ -173,8 +173,8 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
         price: est,
         priceClass: pc,
         priceClassLabel: PRICE_CLASS_LABEL[pc],
-        estimated: true,
-        speed: tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0),
+        estimated,
+        speed: tokensPerSec(1, m.base.runC, sizeDef?.serveCost ?? 1, m.focus['speed'] ?? 0, serveEff),
         ii: indexScore(t, benches, modelContender(m, methods)),
         straw: '',
         you: true,

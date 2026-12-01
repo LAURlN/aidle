@@ -8,8 +8,9 @@
  * in `engine/save/slots.ts`; this module only wires it to the browser.
  */
 import { signal } from '@preact/signals';
+import type { Content } from '#engine/core/content.ts';
 import type { Game } from '#engine/game.ts';
-import { clearSaves, writeSave, type KeyValueStore } from '#engine/save/slots.ts';
+import { clearSaves, listProfiles, readBestSave, writeActiveProfile, writeSave, type KeyValueStore, type ProfileSummary } from '#engine/save/slots.ts';
 import { exportString } from '#engine/save/transfer.ts';
 import type { SaveRoot } from '#engine/state.ts';
 
@@ -30,6 +31,8 @@ export interface SaveStatus {
 }
 
 export const saveStatus = signal<SaveStatus>({ mode: 'ok', lastSavedAt: null, error: null, persisted: null });
+/** Currently active save profile slot (0..3). */
+export const activeProfile = signal(0);
 
 export const BUILD_ID: string = import.meta.env['VITE_BUILD_ID'] ?? 'dev';
 const AUTOSAVE_MS = 30_000;
@@ -49,7 +52,7 @@ const patch = (p: Partial<SaveStatus>): void => {
 export function saveNow(): boolean {
   if (saveStatus.value.mode !== 'ok') return false;
   try {
-    writeSave(store, getGame().root(), { build: BUILD_ID, nowMs: Date.now() });
+    writeSave(store, getGame().root(), { build: BUILD_ID, nowMs: Date.now() }, activeProfile.value);
     patch({ lastSavedAt: Date.now(), error: null });
     return true;
   } catch {
@@ -113,9 +116,10 @@ async function requestPersistence(): Promise<void> {
   }
 }
 
-export function startPersistence(opts: { store: KeyValueStore; game: () => Game; mode: SaveMode }): void {
+export function startPersistence(opts: { store: KeyValueStore; game: () => Game; mode: SaveMode; profile?: number }): void {
   store = opts.store;
   getGame = opts.game;
+  activeProfile.value = opts.profile ?? 0;
   patch({ mode: opts.mode });
   if (opts.mode === 'ephemeral') return;
   acquireLock();
@@ -143,10 +147,40 @@ export function unblock(): void {
   saveNow();
 }
 
-/** Deletes every slot and swaps in a fresh game root. */
-export function resetSaves(fresh: SaveRoot): void {
+/** Deletes the target profile slot and swaps in a fresh game root. */
+export function resetSaves(fresh: SaveRoot, profile = activeProfile.value): void {
   backupCurrent();
-  if (saveStatus.value.mode !== 'ephemeral') clearSaves(store);
+  if (saveStatus.value.mode !== 'ephemeral') {
+    clearSaves(store, profile);
+    writeActiveProfile(store, profile);
+  }
+  activeProfile.value = profile;
   getGame().load(fresh);
   unblock();
+}
+
+/** Lists all 4 save slots with live metadata (or empty placeholders in ephemeral mode). */
+export function getProfiles(content: Content): ProfileSummary[] {
+  if (!store) return [];
+  return listProfiles(store, content, Date.now());
+}
+
+/** Saves the current slot and switches to another occupied profile slot. */
+export function switchProfile(profile: number, content: Content): boolean {
+  if (!store || saveStatus.value.mode === 'ephemeral') return false;
+  saveNow();
+  const res = readBestSave(store, content, Date.now(), profile);
+  if (res.kind !== 'ok') return false;
+  writeActiveProfile(store, profile);
+  activeProfile.value = profile;
+  getGame().load(res.root);
+  unblock();
+  return true;
+}
+
+/** Deletes a non-active save profile slot. */
+export function deleteProfile(profile: number): boolean {
+  if (!store || saveStatus.value.mode === 'ephemeral' || profile === activeProfile.value) return false;
+  clearSaves(store, profile);
+  return true;
 }

@@ -120,3 +120,56 @@
   font-size: var(--fs-xs);
   color: var(--ink-3);
 }
+
+.labRename {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2);
+}
+
+.slots {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.slot {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.slot[data-active] {
+  border-color: var(--run);
+  background: var(--run-tint);
+}
+
+.slotTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.slotMeta {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.slotActive {
+  padding: 1px var(--sp-2);
+  border-radius: var(--r);
+  background: var(--run);
+  color: var(--on-cat);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.slotForm {
+  display: grid;
+  gap: var(--sp-2);
+}

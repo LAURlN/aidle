@@ -124,6 +124,10 @@ function split(g: Game): void {
 const bestIn = (g: Game, area: string) => g.state.models.list.filter((m) => m.area === area && !m.retired && m.teacher === null).toSorted((a, b) => b.base.runC - a.base.runC)[0];
 
 function training(g: Game): void {
+  // Release any finished internal models so the bot competes on public boards and markets.
+  for (const m of g.state.models.list) {
+    if (!m.retired && m.internal) ok(g, 'models/release', { id: m.id });
+  }
   if (!has(g, 'train_runs')) return;
   const textOpen = has(g, 'text_area');
   // Data: crawl whenever the waiting run is short and nothing is on the way.

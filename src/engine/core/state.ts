@@ -31,6 +31,17 @@ export type Speed = (typeof SPEEDS)[number];
 /** How eagerly the game pauses itself when a decision comes up. */
 export type AutoPause = 'all' | 'important' | 'never';
 
+/** Playthrough difficulty: biases random individual buffs/debuffs rolled for competitor AI labs. */
+export const DIFFICULTIES = ['chill', 'standard', 'hard', 'brutal'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+export const DIFFICULTY_LABEL: Readonly<Record<Difficulty, string>> = {
+  chill: 'Chill',
+  standard: 'Standard',
+  hard: 'Hard',
+  brutal: 'Brutal',
+};
+
 export interface CoreState {
   info: {
     /** Wall-clock ms when the game started (injected; the engine never reads clocks). */
@@ -39,6 +50,7 @@ export interface CoreState {
     /** Set once the dev panel changed anything, so bug reports can tell. */
     debugTouched: boolean;
     labName: string;
+    difficulty: Difficulty;
   };
   time: {
     /**
@@ -95,6 +107,8 @@ export const SAVE_VERSION = 2;
 export interface NewGameOptions {
   seed: number;
   nowMs: number;
+  labName?: string;
+  difficulty?: Difficulty;
 }
 
 export function createMeta(): MetaState {
@@ -111,8 +125,10 @@ export function createCoreState(content: Content, opts: NewGameOptions): CoreSta
   }
   const owned: Record<Id, number> = {};
   for (const b of content.buyables) owned[b.id] = 0;
+  const labName = opts.labName?.trim().slice(0, 40) || 'Garage Labs';
+  const difficulty: Difficulty = opts.difficulty && DIFFICULTIES.includes(opts.difficulty) ? opts.difficulty : 'standard';
   return {
-    info: { createdAt: opts.nowMs, seed: opts.seed >>> 0, debugTouched: false, labName: 'Garage Labs' },
+    info: { createdAt: opts.nowMs, seed: opts.seed >>> 0, debugTouched: false, labName, difficulty },
     time: { simSec: 0, day: 0, era: 1 },
     clock: { speed: 1, paused: false, pauseReason: null },
     rng: {},
