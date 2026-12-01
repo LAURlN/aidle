@@ -19,7 +19,7 @@ export interface EngineCtx {
   readonly outbox: Outbox;
   /** This system's own RNG stream. */
   readonly rng: Rng;
-  /** Cross-career state (settings, notebook). Read-mostly for systems. */
+  /** Cross-playthrough state (settings, notebook). Read-mostly for systems. */
   readonly meta: MetaState;
   // Function properties (not methods) so they can be passed around unbound.
   stat: (id: string) => number;

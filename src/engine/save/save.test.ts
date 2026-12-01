@@ -29,7 +29,7 @@ function loaded(res: LoadResult): Extract<LoadResult, { ok: true }> {
 
 /** A game driven by a random but reproducible list of actions. */
 function playedGame(actions: number[]): Game {
-  const g = Game.newCareer(content, { seed: actions.length, nowMs: 0 });
+  const g = Game.create(content, { seed: actions.length, nowMs: 0 });
   for (const a of actions) {
     if (a % 4 === 0) g.dispatch('economy/tap', { id: 'run_experiment' });
     else if (a % 4 === 1) g.dispatch('economy/buy', { id: 'grad_student', qty: 'max' });
@@ -64,7 +64,7 @@ describe('save round-trip', () => {
 });
 
 describe('load pipeline', () => {
-  const good = (): string => JSON.stringify(seal(Game.newCareer(content, { seed: 1, nowMs: 0 }).root(), opts));
+  const good = (): string => JSON.stringify(seal(Game.create(content, { seed: 1, nowMs: 0 }).root(), opts));
 
   it('rejects garbage, foreign data, bad checksums and newer versions', () => {
     expect(loadEnvelopeText('{', content)).toMatchObject({ ok: false, reason: 'parse' });
@@ -76,27 +76,27 @@ describe('load pipeline', () => {
 
   it('hydrates missing keys from defaults, drops unknown keys and replaces non-finite numbers', () => {
     const defaults = createRoot(content, { seed: 0, nowMs: 0 });
-    const raw = JSON.parse(JSON.stringify(defaults)) as { meta: Record<string, unknown>; career: Record<string, Record<string, unknown>> };
-    delete raw.career['models'];
-    raw.career['resources']!['insight'] = 'lots';
-    raw.career['resources']!['removed_resource'] = 5;
-    raw.career['flags'] = { a: true, b: { nested: 1 } };
+    const raw = JSON.parse(JSON.stringify(defaults)) as { meta: Record<string, unknown>; game: Record<string, Record<string, unknown>> };
+    delete raw.game['models'];
+    raw.game['resources']!['insight'] = 'lots';
+    raw.game['resources']!['removed_resource'] = 5;
+    raw.game['flags'] = { a: true, b: { nested: 1 } };
     raw.meta['notebook'] = { first_run: 0 };
     const { value, report } = hydrate(defaults, raw, rootShapes());
-    expect(value.career.models).toEqual(defaults.career.models);
-    expect(value.career.resources['insight']).toBe(0);
-    expect(value.career.resources).not.toHaveProperty('removed_resource');
-    expect(value.career.flags).toEqual({ a: true, b: null });
+    expect(value.game.models).toEqual(defaults.game.models);
+    expect(value.game.resources['insight']).toBe(0);
+    expect(value.game.resources).not.toHaveProperty('removed_resource');
+    expect(value.game.flags).toEqual({ a: true, b: null });
     expect(value.meta.notebook).toEqual({ first_run: 0 });
-    expect(report.dropped).toContain('career.resources.removed_resource');
-    expect(report.defaulted).toContain('career.resources.insight');
+    expect(report.dropped).toContain('game.resources.removed_resource');
+    expect(report.defaulted).toContain('game.resources.insight');
   });
 
-  it('keeps meta when a new career starts', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+  it('keeps meta when a new game starts', () => {
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     g.meta.endings['the_pause'] = 1;
     g.dispatch('clock/setAutoPause', { level: 'never' });
-    const next = Game.newCareer(content, { seed: 2, nowMs: 0, meta: g.meta });
+    const next = Game.create(content, { seed: 2, nowMs: 0, meta: g.meta });
     expect(next.meta.endings).toEqual({ the_pause: 1 });
     expect(next.meta.settings.autoPause).toBe('never');
     expect(next.state.time.simSec).toBe(0);
@@ -117,11 +117,11 @@ describe('load pipeline', () => {
     expect(files).toContain(`v${SAVE_VERSION}.json`);
     for (const f of files) {
       const res = loaded(loadEnvelopeText(readFileSync(join(FIXTURES, f), 'utf8'), content));
-      expect(res.root.career.models.list[0]?.post).toHaveLength(1);
-      expect(res.root.career.flags['fixture']).toBe(true);
+      expect(res.root.game.models.list[0]?.post).toHaveLength(1);
+      expect(res.root.game.flags['fixture']).toBe(true);
       expect(res.root.meta.settings.autoPause).toBe('all');
       // The loaded state must keep running, from exactly where it was saved.
-      const g = new Game({ content, state: res.root.career, meta: res.root.meta, checks: true });
+      const g = new Game({ content, state: res.root.game, meta: res.root.meta, checks: true });
       const before = g.state.time.simSec;
       g.advance(60);
       expect(g.state.time.simSec).toBe(before + 60);
@@ -132,20 +132,20 @@ describe('load pipeline', () => {
 describe('slots', () => {
   it('rotates through three slots and loads the newest', () => {
     const store = memoryStore();
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     for (let i = 0; i < 4; i++) {
       g.dispatch('economy/tap', { id: 'run_experiment' });
       writeSave(store, g.root(), { build: 't', nowMs: 1000 + i });
     }
     expect([0, 1, 2].every((i) => store.data.has(slotKey(i)))).toBe(true);
     const res = readBestSave(store, content, 9999);
-    expect(res.kind === 'ok' && res.root.career.resources['insight']).toBe(4);
+    expect(res.kind === 'ok' && res.root.game.resources['insight']).toBe(4);
     expect(res.kind === 'ok' && res.slot).toBe(0);
   });
 
   it('falls back to an older slot when the newest is damaged', () => {
     const store = memoryStore();
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     writeSave(store, g.root(), { build: 't', nowMs: 1 });
     g.dispatch('economy/tap', { id: 'run_experiment' });
     writeSave(store, g.root(), { build: 't', nowMs: 2 });
@@ -161,7 +161,7 @@ describe('slots', () => {
     expect(res).toMatchObject({ kind: 'corrupt', quarantineKey: 'aidle.corrupt.42' });
     expect(store.data.get('aidle.corrupt.42')).toContain('garbage');
 
-    const env = seal(Game.newCareer(content, { seed: 1, nowMs: 0 }).root(), opts);
+    const env = seal(Game.create(content, { seed: 1, nowMs: 0 }).root(), opts);
     store.set(slotKey(1), LZString.compressToUTF16(JSON.stringify({ ...env, v: SAVE_VERSION + 1 })));
     expect(readBestSave(store, content, 43).kind).toBe('newer');
 

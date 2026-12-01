@@ -7,7 +7,7 @@ const sizes = content.byId.sizes;
 
 describe('models', () => {
   it('registers a pre-trained model with a normalised focus and a ceiling', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     const res = g.dispatch('models/register', { name: 'Cat Detector', area: 'vision', size: 'pro', focus: { reasoning: 1, speed: 3 }, runC: 17.7 });
     expect(res.ok).toBe(true);
     const m = g.state.models.list[0]!;
@@ -18,7 +18,7 @@ describe('models', () => {
   });
 
   it('rejects bad areas, sizes, focus and teachers', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     const base = { name: 'x', area: 'text', size: 'mini', focus: { coding: 1 }, runC: 20 } as const;
     expect(g.dispatch('models/register', { ...base, area: 'smell' as 'text' }).ok).toBe(false);
     expect(g.dispatch('models/register', { ...base, size: 'mega' as 'mini' }).ok).toBe(false);
@@ -28,7 +28,7 @@ describe('models', () => {
   });
 
   it('distils a student from a teacher at a share of its capability', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     g.dispatch('models/register', { name: 'Big', area: 'text', size: 'ultra', focus: { reasoning: 1 }, runC: 24 });
     g.dispatch('models/register', { name: 'Small', area: 'text', size: 'mini', focus: { speed: 1 }, teacher: 'm1' });
     const [teacher, student] = g.state.models.list;
@@ -39,7 +39,7 @@ describe('models', () => {
   });
 
   it('RL post-training approaches the ceiling with diminishing returns', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     g.dispatch('models/register', { name: 'Base', area: 'text', size: 'pro', focus: { coding: 1 }, runC: 22 });
     const gains: number[] = [];
     for (let i = 0; i < 4; i++) {

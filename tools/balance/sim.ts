@@ -41,7 +41,7 @@ const DT = 1;
 
 export function runSim(content: Content, strategy: Strategy, profile: Profile, seconds: number, seed: number): SimResult {
   const started = Date.now();
-  const game = Game.newCareer(content, { seed, nowMs: 0, checks: true });
+  const game = Game.create(content, { seed, nowMs: 0, checks: true });
   const milestones: Record<string, number | null> = Object.fromEntries(content.pacing.milestones.map((m) => [m.id, null]));
   const record = (): void => {
     for (const m of content.pacing.milestones) {

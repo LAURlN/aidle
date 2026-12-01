@@ -6,7 +6,7 @@ import { pacing } from '#content/pacing.ts';
 import { mergePacks } from './core/content.ts';
 import { Game } from './game.ts';
 
-const newGame = (c = content): Game => Game.newCareer(c, { seed: 7, nowMs: 0, checks: true });
+const newGame = (c = content): Game => Game.create(c, { seed: 7, nowMs: 0, checks: true });
 
 /** Demo content without decisions: their hazard rolls depend on step size by design. */
 const calm = mergePacks([{ ...pack, events: [] }], pacing);

@@ -1,7 +1,7 @@
 /**
  * Clock: the player's time controls (direction.md §2d): pause, 1×/2×/3× and
  * the auto-pause level. The state lives in the core `clock` slice and in
- * `meta.settings` (a preference that carries across careers); this system only
+ * `meta.settings` (a preference that carries across playthroughs); this system only
  * owns the commands. The browser loop reads the clock to decide how much sim
  * time to step; the engine never steps itself.
  */

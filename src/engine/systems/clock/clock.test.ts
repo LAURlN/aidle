@@ -5,7 +5,7 @@ import { Game } from '#engine/game.ts';
 
 describe('time controls', () => {
   it('sets speed, pause and auto-pause level, rejecting bad values', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     expect(g.state.clock).toEqual({ speed: 1, paused: false, pauseReason: null });
     expect(g.dispatch('clock/setSpeed', { speed: 3 }).ok).toBe(true);
     expect(g.dispatch('clock/setSpeed', { speed: 5 as 3 }).ok).toBe(false);
@@ -40,8 +40,8 @@ describe('calendar', () => {
 });
 
 describe('dev and ui commands', () => {
-  it('debug commands work and mark the career as touched', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+  it('debug commands work and mark the game as touched', () => {
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     expect(g.dispatch('debug/grant', { res: 'cash', amount: -50 }).ok).toBe(true);
     expect(g.state.resources['cash']).toBe(-50);
     expect(g.state.info.debugTouched).toBe(true);
@@ -51,7 +51,7 @@ describe('dev and ui commands', () => {
   });
 
   it('marks panels as seen', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     g.advance(5);
     expect(g.dispatch('seen/mark', { panel: 'lab_training' }).ok).toBe(true);
     expect(g.state.seen['lab_training']).toBe(5);

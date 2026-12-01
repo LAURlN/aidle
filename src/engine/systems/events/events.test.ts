@@ -21,7 +21,7 @@ const eager = (id: string, extra: Partial<EventDef> = {}): EventDef => ({
 });
 
 const gameWith = (events: EventDef[]): Game =>
-  Game.newCareer(mergePacks([{ ...pack, events }], pacing), { seed: 3, nowMs: 0, checks: true });
+  Game.create(mergePacks([{ ...pack, events }], pacing), { seed: 3, nowMs: 0, checks: true });
 
 const run = (g: Game, sec: number): void => {
   for (let t = 0; t < sec; t += 0.05) g.step(0.05);
@@ -103,7 +103,7 @@ describe('decision governor', () => {
 
 describe('feed', () => {
   it('posts once when the condition first holds and keeps the time', () => {
-    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    const g = Game.create(content, { seed: 1, nowMs: 0 });
     run(g, 0.1);
     expect(g.state.events.feed).toEqual({});
     g.state.unlocks['world_hub'] = 0.1;

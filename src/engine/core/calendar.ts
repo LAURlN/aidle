@@ -28,7 +28,7 @@ const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
 export const daysPerSimSec = (cal: CalendarDef): number => DAYS_PER_YEAR / (cal.realMinPerYear * 60);
 
-/** In-game days elapsed since the career started. */
+/** In-game days elapsed since the game started. */
 export const gameDays = (simSec: number, cal: CalendarDef): number => simSec * daysPerSimSec(cal);
 
 /** Sim seconds an in-game duration takes (at 1×). */

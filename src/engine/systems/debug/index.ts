@@ -1,5 +1,5 @@
 /**
- * Debug: dev-panel commands (`?debug=1`). Every command marks the career as
+ * Debug: dev-panel commands (`?debug=1`). Every command marks the game as
  * touched (`info.debugTouched`), so bug reports and balance data can tell.
  */
 import { addResource } from '#engine/core/effects.ts';

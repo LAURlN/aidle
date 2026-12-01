@@ -1,5 +1,5 @@
 /**
- * The Game: owns the career state, the cross-career meta, the stat cache and
+ * The Game: owns the game state, the cross-playthrough meta, the stat cache and
  * the outbox, and runs the step pipeline. Identical in the browser, in tests
  * and in the balance bot.
  *
@@ -17,7 +17,7 @@ import type { Content } from './core/content.ts';
 import { applyEffects, expireMods } from './core/effects.ts';
 import { Outbox } from './core/outbox.ts';
 import { rngFrom, seedStream } from './core/rng.ts';
-import { createMeta, pushLog, type MetaState, type NewCareerOptions } from './core/state.ts';
+import { createMeta, pushLog, type MetaState, type NewGameOptions } from './core/state.ts';
 import { StatTable, type Explanation } from './core/stats.ts';
 import type { AnySystem, CommandResult, SystemCtx } from './core/system.ts';
 import type { Cond, Modifier } from './core/types.ts';
@@ -49,7 +49,7 @@ export class Game {
   private dirty = true;
   private readonly maxDt: number;
 
-  static newCareer(content: Content, opts: NewCareerOptions & { checks?: boolean; meta?: MetaState }): Game {
+  static create(content: Content, opts: NewGameOptions & { checks?: boolean; meta?: MetaState }): Game {
     return new Game({ content, state: createState(content, opts), meta: opts.meta, checks: opts.checks });
   }
 
@@ -64,14 +64,14 @@ export class Game {
 
   /** Swaps in a loaded or imported save. */
   load(root: SaveRoot): void {
-    this.state = root.career;
+    this.state = root.game;
     this.meta = root.meta;
     this.dirty = true;
   }
 
   /** The save root for this game (live references, not a copy). */
   root(): SaveRoot {
-    return { meta: this.meta, career: this.state };
+    return { meta: this.meta, game: this.state };
   }
 
   // ── reading ──────────────────────────────────────────────────────────────

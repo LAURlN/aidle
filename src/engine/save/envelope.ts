@@ -21,7 +21,7 @@ export interface Envelope {
   savedAt: number;
   /** FNV-1a of `data`, hex. Catches truncated or hand-edited saves. */
   sum: string;
-  /** JSON of the save root `{ meta, career }`. */
+  /** JSON of the save root `{ meta, game }`. */
   data: string;
 }
 
@@ -62,7 +62,7 @@ export function loadEnvelope(env: Partial<Envelope>, content: Content): LoadResu
   }
   const defaults = createRoot(content, { seed: 0, nowMs: 0 });
   const { value, report } = hydrate(defaults, raw, rootShapes());
-  const slices = value.career as unknown as Record<string, unknown>;
+  const slices = value.game as unknown as Record<string, unknown>;
   for (const sys of orderedSystems) sys.repair?.(slices[sys.id], content);
   const envelope: Envelope = { game: 'aidle', v: env.v, build: env.build ?? '?', savedAt: Number(env.savedAt) || 0, sum: env.sum ?? '', data: env.data };
   return { ok: true, root: value, envelope, report };

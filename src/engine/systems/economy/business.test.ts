@@ -5,7 +5,7 @@ import { Game } from '#engine/game.ts';
 import { utilization } from '../compute/index.ts';
 import { netRate, runwaySec } from './selectors.ts';
 
-const newGame = (): Game => Game.newCareer(content, { seed: 1, nowMs: 0, checks: true });
+const newGame = (): Game => Game.create(content, { seed: 1, nowMs: 0, checks: true });
 const stat = (g: Game) => (id: string): number => g.stat(id);
 
 /** A lab burning cash: 10 GPU rigs (−$6/s upkeep) against one grant writer (+$1/s). */

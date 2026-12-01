@@ -22,6 +22,7 @@
     "import/no-named-as-default": "off",
     "import/no-named-as-default-member": "off",
     "unicorn/consistent-function-scoping": "off",
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
     "import/no-cycle": "error",
     "react/react-in-jsx-scope": "off",
     "react/jsx-key": "error",

@@ -1,7 +1,7 @@
 /**
  * State shapes. A save holds two roots (direction.md §2d, §4):
- *   meta   persists across careers (settings, Lab Notebook, endings seen)
- *   career the current run: core slices below plus one slice per system
+ *   meta   persists across playthroughs (settings, Lab Notebook, endings seen)
+ *   game   the current playthrough: core slices below plus one slice per system
  *          (added by the generated registry, `engine/registry.gen.ts`).
  * Everything is a plain JSON tree; derived values (stats) are never stored.
  */
@@ -31,7 +31,7 @@ export type AutoPause = 'all' | 'important' | 'never';
 
 export interface CoreState {
   info: {
-    /** Wall-clock ms when the career started (injected; the engine never reads clocks). */
+    /** Wall-clock ms when the game started (injected; the engine never reads clocks). */
     createdAt: number;
     seed: number;
     /** Set once the dev panel changed anything, so bug reports can tell. */
@@ -40,7 +40,7 @@ export interface CoreState {
   };
   time: {
     /**
-     * Simulated seconds this career. Only advances while the game is open,
+     * Simulated seconds this playthrough. Only advances while the game is open,
      * visible and unpaused: there is no offline progress (§2d). The calendar
      * date derives from it (see `calendar.ts`).
      */
@@ -55,7 +55,7 @@ export interface CoreState {
   };
   rng: Record<string, RngState>;
   resources: Record<Id, number>;
-  /** Total earned per resource this career; spending never lowers it. */
+  /** Total earned per resource this playthrough; spending never lowers it. */
   lifetime: Record<Id, number>;
   owned: Record<Id, number>;
   flags: Record<string, Primitive>;
@@ -68,14 +68,14 @@ export interface CoreState {
   log: LogEntry[];
 }
 
-/** Persists across careers: settings, knowledge and legacy (§4: no power creep). */
+/** Persists across playthroughs: settings, knowledge and legacy (§4: no power creep). */
 export interface MetaState {
-  /** Careers finished (any ending). */
-  careers: number;
+  /** Playthroughs finished (any ending). */
+  playthroughs: number;
   settings: {
     autoPause: AutoPause;
   };
-  /** Lab Notebook entries seen: entry id → careers count when first seen. */
+  /** Lab Notebook entries seen: entry id → playthroughs count when first seen. */
   notebook: Record<Id, number>;
   /** Endings reached: ending id → times reached. */
   endings: Record<Id, number>;
@@ -83,16 +83,16 @@ export interface MetaState {
 
 export const SAVE_VERSION = 1;
 
-export interface NewCareerOptions {
+export interface NewGameOptions {
   seed: number;
   nowMs: number;
 }
 
 export function createMeta(): MetaState {
-  return { careers: 0, settings: { autoPause: 'important' }, notebook: {}, endings: {} };
+  return { playthroughs: 0, settings: { autoPause: 'important' }, notebook: {}, endings: {} };
 }
 
-export function createCoreState(content: Content, opts: NewCareerOptions): CoreState {
+export function createCoreState(content: Content, opts: NewGameOptions): CoreState {
   const resources: Record<Id, number> = {};
   const lifetime: Record<Id, number> = {};
   for (const r of content.resources) {
