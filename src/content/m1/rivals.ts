@@ -6,9 +6,9 @@
  * makes them release sooner and aim higher. History is free, so they enter an
  * area on its historical year or soon after the player first ships there.
  *
- * Specials that need products (Para's price cuts, Caveat's enterprise fit,
- * PondMind's and Ajar's chat dates) are read by S6 from these rows or added
- * there.
+ * `products` (S6) says what each lab sells and from when: Para's price cuts,
+ * Caveat's enterprise fit, PondMind's and Ajar's chat dates. A dated form
+ * also opens `followDays` after the player first launches that form.
  *
  * [NEON] every name, kind and label in this file is a placeholder.
  */
@@ -16,7 +16,7 @@ import type { PanelDef, RivalDef, RivalsDef, StatDef, UnlockDef } from '#engine/
 import { fieldEras } from './world-standard.ts';
 
 export const rivals: RivalDef[] = [
-  { id: 'uni_team', name: 'Uni Lab', kind: 'academic', areas: [{ area: 'vision', from: 2012 }], offset: 0, sigma: 0.2, cadence: 365, priceMult: 0, aggr: 0.5, leaveYear: 2016 },
+  { id: 'uni_team', name: 'Uni Lab', kind: 'academic', areas: [{ area: 'vision', from: 2012 }], offset: 0, sigma: 0.2, cadence: 365, priceMult: 0, aggr: 0.5, leaveYear: 2016, products: { forms: [{ form: 'licence' }] } },
   {
     id: 'pondmind',
     name: 'PondMind',
@@ -34,6 +34,7 @@ export const rivals: RivalDef[] = [
     poach: 0.1,
     focus: { reasoning: 0.3, coding: 0.2, creative: 0.15, agentic: 0.15, speed: 0.2 },
     personality: 'cautious',
+    products: { forms: [{ form: 'licence' }, { form: 'api' }, { form: 'image_api' }, { form: 'chat', from: 2023 }, { form: 'enterprise', from: 2023.5 }] },
   },
   {
     id: 'ajar',
@@ -52,6 +53,7 @@ export const rivals: RivalDef[] = [
     focus: { reasoning: 0.25, coding: 0.2, creative: 0.25, agentic: 0.15, speed: 0.15 },
     answersLaunch: { chance: 0.4, days: 14 },
     personality: 'balanced',
+    products: { forms: [{ form: 'api' }, { form: 'image_api' }, { form: 'chat', from: 2022.8 }, { form: 'enterprise', from: 2023.5 }] },
   },
   {
     id: 'para',
@@ -67,6 +69,7 @@ export const rivals: RivalDef[] = [
     priceMult: 0.2,
     aggr: 0.4,
     focus: { reasoning: 0.2, coding: 0.2, creative: 0.15, agentic: 0.1, speed: 0.35 },
+    products: { forms: [{ form: 'licence' }, { form: 'api' }], prefCut: { mult: 0.85, days: 180 } },
   },
   {
     id: 'caveat',
@@ -80,6 +83,7 @@ export const rivals: RivalDef[] = [
     aggr: 0.5,
     focus: { reasoning: 0.3, coding: 0.25, creative: 0.15, agentic: 0.15, speed: 0.15 },
     personality: 'cautious',
+    products: { forms: [{ form: 'api' }, { form: 'chat', from: 2023.2 }, { form: 'enterprise', from: 2023.5 }], segFit: { text_ent: 0.3 } },
   },
   {
     id: 'deepseep',
@@ -93,6 +97,7 @@ export const rivals: RivalDef[] = [
     aggr: 0.6,
     focus: { reasoning: 0.25, coding: 0.25, creative: 0.1, agentic: 0.1, speed: 0.3 },
     distills: { bonus: 0.3, when: { not: { flag: 'research.weight_security' } } },
+    products: { forms: [{ form: 'api' }] },
   },
   {
     id: 'xenon',
@@ -110,6 +115,7 @@ export const rivals: RivalDef[] = [
     benchBias: 0.1,
     poach: 0.15,
     personality: 'edgy',
+    products: { forms: [{ form: 'api' }, { form: 'image_api' }, { form: 'chat', from: 2023.9 }] },
   },
 ];
 

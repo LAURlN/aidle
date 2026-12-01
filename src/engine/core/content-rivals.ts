@@ -3,6 +3,7 @@
  * field-state era (slice S7, GDD §2.6, §5.6–5.7, owner answer #1).
  * Re-exported from `content-m1.ts`.
  */
+import type { RivalProductsDef } from './content-market.ts';
 import type { AreaId, Cond, Id } from './types.ts';
 
 /** World standard W_area(t) for one area (GDD §5.6): [year, W] anchors, linear, held at the ends. */
@@ -53,8 +54,10 @@ export interface RivalDef {
   distills?: { bonus: number; when: Cond };
   /** Chance to release within `days` of a player launch (request flag `req.models.playerLaunch`). */
   answersLaunch?: { chance: number; days: number };
-  /** Product personality id for S6 (Cautious, Balanced, Edgy). */
+  /** Product personality id for S6 (Cautious, Balanced, Edgy): a `personality` launch option. */
   personality?: Id;
+  /** What it sells (S6 market). A lab without it sells nothing. */
+  products?: RivalProductsDef;
 }
 
 /** A field-state era threshold: the field reached `cap` in `area`, or `when` holds. */

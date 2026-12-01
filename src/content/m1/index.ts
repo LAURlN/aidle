@@ -13,19 +13,20 @@ import { researchNodes, researchPanels, researchStats, researchTuning, researchU
 import { staffCurves, staffPanels, staffRoles, staffStats, staffTuning, staffUnlocks } from './staff.ts';
 import { benchmarks } from './benchmarks.ts';
 import { rivalPanels, rivals, rivalStats, rivalsTuning, rivalUnlocks } from './rivals.ts';
+import { launchOptions, marketPanels, marketStats, marketTuning, marketUnlocks, segments } from './market.ts';
 import { stubStats } from './stubs.ts';
 import { worldStandard } from './world-standard.ts';
 
 export const pack: ContentPack = {
   id: 'm1',
-  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning, rivals: rivalsTuning },
+  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning, rivals: rivalsTuning, market: marketTuning },
   resources: [cash, ...dataResources],
-  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...rivalStats, ...stubStats],
+  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...rivalStats, ...marketStats, ...stubStats],
   curves: [...financeCurves, ...hardwareCurves, ...dataCurves, ...staffCurves],
   endings,
   events: [crisisEvent],
-  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks, ...rivalUnlocks],
-  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels, ...rivalPanels],
+  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks, ...rivalUnlocks, ...marketUnlocks],
+  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels, ...rivalPanels, ...marketPanels],
   hardware,
   facilities,
   split,
@@ -38,4 +39,6 @@ export const pack: ContentPack = {
   rivals,
   benchmarks,
   worldStandard,
+  segments,
+  launchOptions,
 };

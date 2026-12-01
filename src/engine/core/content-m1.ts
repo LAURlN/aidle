@@ -5,12 +5,14 @@
  */
 import type { DataDef } from './content-data.ts';
 import type { ComputeDef, FleetDef } from './content-infra.ts';
+import type { MarketDef } from './content-market.ts';
 import type { ResearchDef, StaffDef } from './content-people.ts';
 import type { RivalsDef } from './content-rivals.ts';
-import type { AreaId, Cond, Id, RlMethod } from './types.ts';
+import type { Cond, Id, RlMethod } from './types.ts';
 
 export type * from './content-data.ts';
 export type * from './content-infra.ts';
+export type * from './content-market.ts';
 export type * from './content-people.ts';
 export type * from './content-rivals.ts';
 
@@ -37,12 +39,7 @@ export interface EndingDef {
 // own interface; keep the fields here minimal until then. ──────────────────
 
 // HardwareDef and FacilityDef (S2) live in content-infra.ts; ResearchNodeDef (S3) in content-people.ts.
-/** A market segment (S6, GDD §5.5). */
-export interface SegmentDef {
-  id: Id;
-  name: string;
-  area: AreaId;
-}
+// SegmentDef and LaunchOptionDef (S6) live in content-market.ts.
 // BenchmarkDef, RivalDef and WorldStandardDef (S7) live in content-rivals.ts.
 // DataSourceDef (S5) lives in content-data.ts.
 /** A board-seat archetype (S8, GDD §5.10). Finance offers two as round leads and records the pick. */
@@ -65,11 +62,6 @@ export interface NotebookDef {
   id: Id;
   title: string;
   text: string;
-}
-/** A Launch Table option (S6, GDD §5.5). */
-export interface LaunchOptionDef {
-  id: Id;
-  name: string;
 }
 /** Finance tuning (GDD §2.1–2.3). Scalars here; year tables are `curves`. */
 export interface FinanceDef {
@@ -220,4 +212,5 @@ export interface Tuning {
   research?: ResearchDef;
   staff?: StaffDef;
   rivals?: RivalsDef;
+  market?: MarketDef;
 }

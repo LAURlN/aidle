@@ -10,6 +10,4 @@ import type { StatDef } from '#engine/core/content.ts';
 export const stubStats: StatDef[] = [
   // S8 world
   { id: 'safety.coverage', name: 'Safety coverage', base: 0, unit: 'pct', min: 0, max: 1 },
-  // S5 data reads this (writer: models market, S6)
-  { id: 'users.tokens', name: 'Tokens served per year', base: 0, unit: 'tokens', min: 0 },
 ];
