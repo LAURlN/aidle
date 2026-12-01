@@ -1,0 +1,101 @@
+.sheet {
+  margin: auto;
+  width: min(560px, calc(100vw - 2 * var(--sp-4)));
+  max-height: min(84dvh, 760px);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 12px 40px var(--shade-3);
+  overflow: hidden;
+}
+
+.wide {
+  width: min(760px, calc(100vw - 2 * var(--sp-4)));
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.handle {
+  display: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.head h2 {
+  flex: 1;
+  font-size: var(--fs-lg);
+  font-weight: 750;
+  font-stretch: var(--stretch-wide);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r);
+  color: var(--ink-2);
+}
+
+.close:hover {
+  background: var(--hall);
+  color: var(--ink);
+}
+
+.body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4);
+}
+
+/* Below desktop: a bottom sheet in the thumb zone, above the home indicator. */
+@media (max-width: 1023px) {
+  .sheet,
+  .wide {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: transform 0.2s var(--ease);
+  }
+
+  .handle {
+    display: block;
+    height: 20px;
+    margin-bottom: -8px;
+    cursor: grab;
+    touch-action: none;
+    position: relative;
+  }
+
+  .handle::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--rule);
+  }
+}

@@ -1,0 +1,40 @@
+.box {
+  min-width: 220px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--rule);
+  font-weight: 700;
+}
+
+.head b,
+.line dd {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.lines {
+  display: grid;
+  gap: 2px;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  color: var(--ink-2);
+}
+
+.line dd {
+  color: var(--ink);
+}
+
+.empty {
+  margin-top: var(--sp-2);
+  color: var(--ink-3);
+}

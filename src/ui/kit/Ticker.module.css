@@ -1,0 +1,46 @@
+.ticker {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--ticker-h);
+  padding: 0 var(--sp-4);
+  background: var(--ticker);
+  color: var(--ticker-ink);
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow: hidden;
+}
+
+.tag {
+  flex: none;
+  padding: 1px var(--sp-2);
+  border-radius: var(--r);
+  background: var(--raceway);
+  color: var(--on-raceway);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: slide 0.4s var(--ease);
+}
+
+.expanded .line {
+  white-space: normal;
+  padding: var(--sp-1) 0;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

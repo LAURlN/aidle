@@ -1,0 +1,49 @@
+.teaser {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--ink-2);
+  border: 1px dashed var(--rule);
+  border-radius: var(--r);
+}
+
+.row {
+  margin: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.page {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 240px;
+  padding: var(--sp-5);
+  text-align: center;
+  border-radius: var(--r-lg);
+}
+
+.lock {
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+
+.text {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.page .text {
+  width: 100%;
+}
+
+.text b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.text span {
+  font-size: var(--fs-sm);
+}

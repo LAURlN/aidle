@@ -1,0 +1,124 @@
+/* Shared primitives: buttons, segmented controls, cards, meters. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 650;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+
+.btn:disabled {
+  color: var(--ink-3);
+  background: var(--hall);
+}
+
+.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+.danger {
+  color: var(--heat);
+  border-color: var(--heat);
+}
+
+.small {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--hall);
+}
+
+.seg button {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  border-radius: calc(var(--r) - 1px);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px var(--shade-3);
+}
+
+.card {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.cardHead h3 {
+  font-size: var(--fs-md);
+  font-weight: 750;
+  font-stretch: var(--stretch-wide);
+}
+
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hall);
+  overflow: hidden;
+}
+
+.meter > i {
+  display: block;
+  height: 100%;
+  background: var(--run);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: var(--sp-5) var(--sp-4);
+  color: var(--ink-2);
+  text-align: center;
+}

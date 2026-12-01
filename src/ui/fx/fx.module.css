@@ -1,0 +1,10 @@
+.float {
+  position: fixed;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--research);
+  white-space: nowrap;
+}

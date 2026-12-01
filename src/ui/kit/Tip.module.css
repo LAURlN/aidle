@@ -1,0 +1,27 @@
+.tip {
+  cursor: help;
+  border-radius: var(--r);
+  text-decoration: underline dotted var(--ink-3);
+  text-underline-offset: 3px;
+  -webkit-touch-callout: none;
+}
+
+.tip:focus-visible {
+  outline-offset: 1px;
+}
+
+.host {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-tooltip);
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--shade-3);
+  font-size: var(--fs-sm);
+}
