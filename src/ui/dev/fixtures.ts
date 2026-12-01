@@ -304,6 +304,12 @@ export function buildFixture(name: string, content: Content, nowMs: number): Gam
   if (!build) return null;
   const g = Game.create(content, { seed: 42, nowMs });
   build(g);
+  // Fixtures run starter jobs during setup; clear any setup-time review modal and its auto-pause.
+  g.state.models.pendingReview = '';
+  if (g.state.clock.paused && g.state.clock.pauseReason?.endsWith('finished')) {
+    g.state.clock.paused = false;
+    g.state.clock.pauseReason = null;
+  }
   g.outbox.drain();
   return g;
 }
