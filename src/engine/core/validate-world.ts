@@ -43,7 +43,7 @@ export function validateWorld(c: Content, cond: (where: string, when: Cond) => v
   if (!w) return errors;
   for (const id of [w.hype, w.heat, w.cash]) if (!c.byId.resources.has(id)) err('tuning.world', `unknown resource "${id}"`);
   for (const id of [w.hypeUnlock, w.board.unlock]) if (!c.byId.unlocks.has(id)) err('tuning.world', `unknown unlock "${id}"`);
-  for (const id of [w.coverage.usedStat, w.coverage.needStat, w.incidents.exposureStat, w.incidents.multStat, w.incidents.capabilityStat, w.board.gapStat, w.leak.stat]) stat('tuning.world', id);
+  for (const id of [w.coverage.usedStat, w.coverage.needStat, w.incidents.exposureStat, ...(w.incidents.multStat ? [w.incidents.multStat] : []), w.incidents.capabilityStat, w.board.gapStat, w.leak.stat]) stat('tuning.world', id);
   if (!(w.gauges.max > 0) || !(w.gauges.hypeHalfLifeDays > 0) || !(w.gauges.heatHalfLifeDays > 0) || !(w.board.halfLifeDays > 0)) err('tuning.world', 'gauge max and half-lives must be > 0');
   if (!(w.board.promise.days > 0) || !(w.board.gapScale > 0)) err('tuning.world', 'promise days and gapScale must be > 0');
   if (w.incidents.severities.length === 0) err('tuning.world', 'needs at least one incident severity');

@@ -13,7 +13,8 @@
  *   req.world.moonshot        number of Moonshot rounds closed (finance)
  *   req.world.distilled       a rival distilled the lab's API (rivals)
  *   req.world.outcome.<id>    an event choice's outcome (`tuning.world.outcomes`)
- * Sends: whatever an outcome's `send` names, `req.staff.moraleDelta`, `req.game.end`.
+ * Sends: whatever an outcome's `send` names, `req.staff.moraleDelta`, `req.game.end`,
+ *   `req.models.scandal` (true: the market hits its riskiest product).
  */
 import type { SeverityDef, WorldDef, WorldOutcomeDef } from '#engine/core/content.ts';
 import { END_REQUEST } from '#engine/core/ending.ts';
@@ -38,6 +39,7 @@ export const REQ = {
   heatFrom: 'req.world.heat.',
   hypeFrom: 'req.world.hype.',
   morale: 'req.staff.moraleDelta',
+  scandal: 'req.models.scandal',
 } as const;
 
 /** Card flags the world raises; each card's choices clear its flag. */
@@ -177,7 +179,7 @@ function applySeverity(ctx: Ctx, w: WorldDef, sev: SeverityDef): void {
   if (sev.board) moveBoard(s, sev.board);
   if (sev.morale) sendFlag(ctx, REQ.morale, sev.morale);
   if (sev.fineShare) ctx.state.resources[w.cash] = (ctx.state.resources[w.cash] ?? 0) - sev.fineShare * s.flows.revenue;
-  if (sev.utility && sev.utilityDays) s.timed.push({ stat: 'world.utilityHit', op: 'flat', value: sev.utility, untilDay: day + sev.utilityDays, label: sev.name });
+  if (sev.productHit) ctx.state.flags[REQ.scandal] = true;
   if (sev.card) ctx.state.flags[sev.card] = true;
   // Stays set: conditions ask "has a scandal ever happened?" (the safety row, notebook, feed).
   ctx.state.flags[`world.seen.${sev.id}`] = true;

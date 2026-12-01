@@ -23,8 +23,7 @@ export const worldStats: StatDef[] = [
   { id: 'board.target', name: 'Where the board is heading', base: 0, unit: 'count', description: 'Benchmarks, runway, Heat, broken promises and the seats.' },
   count('board.seats', 'Investor seats', 'Lead investors on the board.', 3),
   count('board.ouster', 'The board could oust you', 'Confidence under 15, under half the company, and two investor seats.', 1),
-  count('world.incidentRate', 'Incidents per year', 'Exposure from live products, cut by safety coverage.'),
-  { id: 'world.utilityHit', name: 'Scandal penalty', base: 0, unit: 'count', max: 0, description: 'Product utility lost after a scandal.' },
+  count('world.incidentRate', 'Incidents per year', 'Expected from your live products, after safety coverage.'),
   count('world.benchInflation', 'Benchmark inflation', 'How far your benchmark scores run above real capability.'),
   { id: 'hype.launchMult', name: 'Launch buzz ×', base: 1, unit: 'mult', min: 0, description: 'Scales the hype a launch brings.' },
 ];
@@ -39,13 +38,13 @@ export const worldTuning: WorldDef = {
   coverage: { usedStat: 'split.used.safety', needStat: 'safety.need' },
   incidents: {
     exposureStat: 'risk.incidentRate',
-    coverageCut: 0.6,
-    multStat: 'incident.mult',
+    // S6 already applies the safety cut (0.6 × coverage) and incident.mult per product.
+    coverageCut: 0,
     capabilityStat: 'lab.bestReal.text',
     capFrom: 24,
     severities: [
       { id: 'embarrassment', name: 'An embarrassing answer went viral', weight: 70, heat: 4, hype: -2 },
-      { id: 'scandal', name: 'Scandal', weight: 25, perCapability: 5, heat: 12, hype: -6, board: -5, utility: -0.4, utilityDays: 60, card: 'world.card.scandal' },
+      { id: 'scandal', name: 'Scandal', weight: 25, perCapability: 5, heat: 12, hype: -6, board: -5, productHit: true, card: 'world.card.scandal' },
       { id: 'breach', name: 'Data breach', weight: 5, heat: 25, hype: 0, board: -10, morale: -5, fineShare: 0.02, card: 'world.card.breach' },
     ],
     keep: 20,

@@ -9,10 +9,12 @@
  * - The preview runs `marketFlows` with the draft appended, so it matches the
  *   steady state after launch when nothing else changes.
  * - Cross-system effects go through request flags, accumulated as numbers:
- *   `req.world.hypeDelta` (launch hype, unserved demand), `req.world.heatDelta`
+ *   `req.world.launchHype` (launch buzz, × `hype.launchMult` in the world),
+ *   `req.world.hypeDelta` (a flop, unserved demand), `req.world.heatDelta`
  *   (Edgy personality, unserved Chat demand), `req.world.boardDelta` (a flopped
  *   world tour), `req.models.playerLaunch` (= area, read by rivals.ts).
- * - Consumes `req.models.scandal` (= product id): its utility penalty (world, S8).
+ * - Consumes `req.models.scandal` (= product id, or `true` for the riskiest live
+ *   product): its utility penalty. The world sends `true` on a scandal (S8).
  */
 import type { Content, LaunchOptionDef, MarketDef } from '#engine/core/content.ts';
 import type { CommandResult, SystemCtx } from '#engine/core/system.ts';
@@ -40,7 +42,7 @@ export const MARKET_READS = {
   credit: 'finance.creditLimit',
 } as const;
 
-export const MARKET_REQ = { hype: 'req.world.hypeDelta', heat: 'req.world.heatDelta', board: 'req.world.boardDelta', scandal: 'req.models.scandal' } as const;
+export const MARKET_REQ = { hype: 'req.world.hypeDelta', launchHype: 'req.world.launchHype', heat: 'req.world.heatDelta', board: 'req.world.boardDelta', scandal: 'req.models.scandal' } as const;
 
 export interface LaunchDraft {
   form: string;
@@ -207,7 +209,8 @@ function launch(ctx: Ctx, d: LaunchDraft): CommandResult {
   s.products.push(product);
   s.firstLaunch[p.form] ??= p.day;
   const fx = launchEffects(ctx.content, t, product);
-  addReq(ctx, MARKET_REQ.hype, fx.hype);
+  // Launch buzz goes through the world's launch multiplier (board seats, a conference talk); a flop's cost does not.
+  addReq(ctx, fx.hype > 0 ? MARKET_REQ.launchHype : MARKET_REQ.hype, fx.hype);
   addReq(ctx, MARKET_REQ.heat, fx.heat);
   addReq(ctx, MARKET_REQ.board, fx.board);
   if (product.model !== '') {
@@ -269,7 +272,8 @@ function tidyProducts(ctx: Ctx, t: MarketDef): void {
   const hit = flags[MARKET_REQ.scandal];
   if (hit === undefined) return;
   delete flags[MARKET_REQ.scandal];
-  const p = s.products.find((x) => x.id === String(hit));
+  const risk = (id: string): number => s.flows.market?.products.find((f) => f.id === id)?.incident ?? 0;
+  const p = hit === true ? s.products.toSorted((a, b) => risk(b.id) - risk(a.id))[0] : s.products.find((x) => x.id === String(hit));
   if (p) {
     p.penalty = t.scandal.utility;
     p.penaltyUntil = ctx.state.time.day + t.scandal.days;

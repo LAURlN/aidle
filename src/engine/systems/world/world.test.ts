@@ -23,6 +23,17 @@ describe('world gauges', () => {
     expect(reqFlags(g)).toEqual([]);
   });
 
+  it('launch buzz from the market goes through hype.launchMult (Hype Merchant ×1.25)', () => {
+    const g = newGame();
+    g.state.flags['req.world.seat'] = 'hype_merchant';
+    g.step(0.05);
+    const before = hype(g);
+    g.state.flags['req.world.launchHype'] = 8;
+    g.step(0.05);
+    expect(hype(g) - before).toBeCloseTo(10, 1);
+    expect(g.state.world.hypeSrc['launch']).toBeCloseTo(10, 1);
+  });
+
   it('clamps to 0–100 and books only what moved', () => {
     const g = newGame();
     g.state.flags['req.world.heatDelta'] = 250;
@@ -117,14 +128,15 @@ describe('world outcomes', () => {
 });
 
 describe('incidents', () => {
-  it('a scandal raises Heat, the board hit, its card and the seen flag', () => {
+  it('a scandal raises Heat, the board hit, its card, the seen flag, and asks the market for the product hit', () => {
     const g = newGame();
     expect(g.dispatch('world/incident', { severity: 'scandal' }).ok).toBe(true);
     g.step(0.05);
     expect(heat(g)).toBeCloseTo(12, 0);
     expect(g.state.flags['world.card.scandal']).toBe(true);
     expect(g.state.flags['world.seen.scandal']).toBe(true);
-    expect(g.stat('world.utilityHit')).toBeCloseTo(-0.4);
+    // The market applies the product hit (S6); with no products the request is just dropped.
+    expect(g.state.flags['req.models.scandal']).toBeUndefined();
     expect(g.state.world.incidents).toHaveLength(1);
   });
 

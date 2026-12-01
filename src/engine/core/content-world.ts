@@ -123,9 +123,8 @@ export interface SeverityDef {
   morale?: number;
   /** Fine: this share of annual revenue. */
   fineShare?: number;
-  /** Product utility hit (S6 reads `world.utilityHit`) for `utilityDays` in-game days. */
-  utility?: number;
-  utilityDays?: number;
+  /** Ask the market to hit the riskiest live product's utility (`req.models.scandal`; S6 owns size and length). */
+  productHit?: boolean;
   /** Flag set to ask for this incident's decision card (the card's choices clear it). */
   card?: string;
 }
@@ -142,11 +141,14 @@ export interface WorldDef {
   /** Safety coverage = min(1, used ÷ need) (GDD §3.9). */
   coverage: { usedStat: Id; needStat: Id };
   incidents: {
-    /** Incident exposure per year before safety (S6 writes it: Σ products base × users^0.5 × risk). */
+    /**
+     * Expected incidents per year (S6 writes it per product, already cut by
+     * safety coverage and × `incident.mult`). The world applies
+     * (1 − `coverageCut` × coverage) × `multStat` on top only when set.
+     */
     exposureStat: Id;
-    /** Rate = exposure × (1 − `coverageCut` × coverage) × `multStat`. */
     coverageCut: number;
-    multStat: Id;
+    multStat?: Id;
     capabilityStat: Id;
     capFrom: number;
     severities: SeverityDef[];

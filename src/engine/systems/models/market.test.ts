@@ -1,13 +1,16 @@
 /** The market and launches (GDD §2.7, §5.5; S6 acceptance in §7.3). */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { content } from '#content/index.ts';
+import { content as m1 } from '#content/index.ts';
 import { dayAtYear, simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
 import { realCap } from './formula.ts';
 import { flopPerToken, logitShares, marketFlows, yearAtW, type MarketEnv } from './market.ts';
 import { launchPreview } from './products.ts';
 import { initModels, MODEL, PRODUCT, type ModelEntry, type ModelsState, type Product, type RivalModel } from './state.ts';
+
+/** The world system off: request flags sent to it stay in `flags`, where these tests read them (world.test.ts covers consuming them). */
+const content = { ...m1, tuning: { ...m1.tuning, world: undefined } };
 
 const t = content.tuning.market!;
 const cal = content.pacing.calendar;

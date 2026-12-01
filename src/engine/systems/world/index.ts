@@ -3,19 +3,16 @@
  * the board and its confidence, event outcomes, staff remarks and the Lab
  * Notebook. Tuning lives in `content.tuning.world`; without it the system is idle.
  *
- * Stats read:    `split.used.safety` (compute), `safety.need` (models: train part;
- *                S6 adds 0.03 × serve demand), `risk.incidentRate` (S6: incident
- *                EXPOSURE per year, Σ products base_form × (users/1e13)^0.5 × risk,
- *                before safety; the world applies (1 − 0.6 × coverage) × `incident.mult`),
- *                `incident.mult`, `research.leakRate` (research), `lab.bestReal.text`,
- *                `lab.bench.text`, `lab.benchGap.text` (models), `finance.runwayMo`,
- *                `finance.ownership`, `finance.valuation` (finance), `cost.*`, `income.*`,
- *                `staff.total`, `data.scrapedShare`, `hype.launchMult`.
+ * Stats read:    `split.used.safety` (compute), `safety.need` (models), `risk.incidentRate`
+ *                (S6: expected incidents per year, already cut by safety and × `incident.mult`),
+ *                `research.leakRate` (research), `lab.bestReal.text`, `lab.bench.text`,
+ *                `lab.benchGap.text` (models), `finance.runwayMo`, `finance.ownership`,
+ *                `finance.valuation` (finance), `cost.*`, `income.*`, `staff.total`,
+ *                `data.scrapedShare`, `hype.launchMult`.
  * Stats written: `safety.coverage`, `board.confidence`, `board.target` (B*, one line
  *                per term), `board.seats`, `board.ouster` (0/1), `world.incidentRate`,
- *                `world.utilityHit` (S6 adds it to every product's utility),
  *                `world.benchInflation`; seat upsides and timed outcome modifiers on
- *                any stat (e.g. `incident.mult`, `finance.valuationMult`, `cost.payroll`).
+ *                any stat (e.g. `incident.mult`, `finance.valuation`, `cost.payroll`).
  * Resources:     `hype` and `heat` (gauges, 0–100), changed only here.
  * Request flags: see `outcomes.ts`. Raises card flags `world.card.*` that event triggers read.
  */
@@ -118,7 +115,7 @@ export const world = defineSystem({
     });
     add('board.seats', 'flat', s.seats.filter(Boolean).length, 'Investor seats');
     add('board.ouster', 'flat', f.ouster, 'The board could oust you');
-    add('world.incidentRate', 'flat', f.incidentRate, 'Exposure after safety and research');
+    add('world.incidentRate', 'flat', f.incidentRate, 'Your products, after safety'); // [NEON]
     add('world.benchInflation', 'flat', f.inflation, 'Benchmarks above real capability');
     for (const m of s.timed) add(m.stat, m.op, m.value, m.label);
     // Ousting can't fire before the board exists, whatever the other numbers say.

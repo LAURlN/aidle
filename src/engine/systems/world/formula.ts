@@ -47,11 +47,11 @@ export function coverageOf(w: WorldDef, stat: StatFn): number {
   return need > 0 ? clamp(0, 1, safe(stat, w.coverage.usedStat) / need) : 0;
 }
 
-/** Incidents per year: exposure × (1 − cut × coverage) × incident.mult (GDD §3.9). */
+/** Incidents per year (GDD §3.9): S6's expected rate, × (1 − cut × coverage) × mult only where content asks for it. */
 export function incidentRate(w: WorldDef, stat: StatFn, coverage: number): number {
   const i = w.incidents;
   const exposure = Math.max(0, safe(stat, i.exposureStat));
-  return exposure * Math.max(0, 1 - i.coverageCut * clamp(0, 1, coverage)) * Math.max(0, safe(stat, i.multStat, 1));
+  return exposure * Math.max(0, 1 - i.coverageCut * clamp(0, 1, coverage)) * (i.multStat ? Math.max(0, safe(stat, i.multStat, 1)) : 1);
 }
 
 /** Severity weights for one incident roll: scandals get likelier with capability (GDD §3.9). */
