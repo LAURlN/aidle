@@ -6,11 +6,13 @@
 import type { DataDef } from './content-data.ts';
 import type { ComputeDef, FleetDef } from './content-infra.ts';
 import type { ResearchDef, StaffDef } from './content-people.ts';
+import type { RivalsDef } from './content-rivals.ts';
 import type { AreaId, Cond, Id, RlMethod } from './types.ts';
 
 export type * from './content-data.ts';
 export type * from './content-infra.ts';
 export type * from './content-people.ts';
+export type * from './content-rivals.ts';
 
 /**
  * A piecewise table over a number, usually the calendar year (decisions D20).
@@ -41,17 +43,7 @@ export interface SegmentDef {
   name: string;
   area: AreaId;
 }
-/** A benchmark (S7, GDD §5.6). */
-export interface BenchmarkDef {
-  id: Id;
-  name: string;
-  area: AreaId;
-}
-/** A rival lab (S7, GDD §5.7). */
-export interface RivalDef {
-  id: Id;
-  name: string;
-}
+// BenchmarkDef, RivalDef and WorldStandardDef (S7) live in content-rivals.ts.
 // DataSourceDef (S5) lives in content-data.ts.
 /** A board-seat archetype (S8, GDD §5.10). Finance offers two as round leads and records the pick. */
 export interface BoardSeatDef {
@@ -79,12 +71,6 @@ export interface LaunchOptionDef {
   id: Id;
   name: string;
 }
-/** World standard W_area(t) for one area (S7, GDD §5.6): [year, W] anchors, linear. */
-export interface WorldStandardDef {
-  id: AreaId;
-  points: [number, number][];
-}
-
 /** Finance tuning (GDD §2.1–2.3). Scalars here; year tables are `curves`. */
 export interface FinanceDef {
   /** The cash resource. */
@@ -233,4 +219,5 @@ export interface Tuning {
   data?: DataDef;
   research?: ResearchDef;
   staff?: StaffDef;
+  rivals?: RivalsDef;
 }

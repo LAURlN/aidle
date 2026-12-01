@@ -11,18 +11,21 @@ import { computeTuning, facilities, fleetTuning, hardware, hardwareCurves, hardw
 import { areas, focus, modelPanels, modelStats, modelsTuning, modelUnlocks, sizes } from './models.ts';
 import { researchNodes, researchPanels, researchStats, researchTuning, researchUnlocks } from './research.ts';
 import { staffCurves, staffPanels, staffRoles, staffStats, staffTuning, staffUnlocks } from './staff.ts';
+import { benchmarks } from './benchmarks.ts';
+import { rivalPanels, rivals, rivalStats, rivalsTuning, rivalUnlocks } from './rivals.ts';
 import { stubStats } from './stubs.ts';
+import { worldStandard } from './world-standard.ts';
 
 export const pack: ContentPack = {
   id: 'm1',
-  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning },
+  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning, rivals: rivalsTuning },
   resources: [cash, ...dataResources],
-  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...stubStats],
+  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...rivalStats, ...stubStats],
   curves: [...financeCurves, ...hardwareCurves, ...dataCurves, ...staffCurves],
   endings,
   events: [crisisEvent],
-  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks],
-  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels],
+  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks, ...rivalUnlocks],
+  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels, ...rivalPanels],
   hardware,
   facilities,
   split,
@@ -32,4 +35,7 @@ export const pack: ContentPack = {
   dataSources,
   research: researchNodes,
   staff: staffRoles,
+  rivals,
+  benchmarks,
+  worldStandard,
 };

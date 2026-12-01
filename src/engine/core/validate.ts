@@ -9,6 +9,7 @@ import { AREAS, HUBS, RL_METHODS, SIZE_TIERS, type Cond, type Effect, type ModSp
 import { validateData } from './validate-data.ts';
 import { validateInfra } from './validate-infra.ts';
 import { validatePeople } from './validate-people.ts';
+import { validateRivals } from './validate-rivals.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
 /** Stat ids are dotted, with lowerCamel segments allowed (e.g. "compute.flopsPeak"). */
@@ -159,6 +160,7 @@ export function validateContent(c: Content): string[] {
   }
 
   errors.push(...validateInfra(c));
+  errors.push(...validateRivals(c, cond));
   const tm = c.tuning.models;
   if (tm) {
     if (!has.resources.has(tm.freshData)) err('tuning.models', `unknown data resource "${tm.freshData}"`);
