@@ -110,17 +110,18 @@ function split(g: Game): void {
 const bestIn = (g: Game, area: string) => g.state.models.list.filter((m) => m.area === area && !m.retired && m.teacher === null).toSorted((a, b) => b.base.runC - a.base.runC)[0];
 
 function training(g: Game): void {
-  if (!has(g, 'train_runs') || g.state.models.queue.length > 0) return;
+  if (!has(g, 'train_runs')) return;
+  const textOpen = has(g, 'text_area');
+  // Data: crawl whenever the waiting run is short and nothing is on the way.
+  if (textOpen && stat(g, 'data.shortfall') > 0 && g.state.data.crawls.length === 0) ok(g, 'data/crawl', { share: 0.25 });
+  // One run at a time in vision; with text open, keep one waiting so its data need shows.
+  if (g.state.models.queue.length > (textOpen ? 1 : 0)) return;
   const text = bestIn(g, 'text');
   // Post-training and distillation once they open (one at a time, like a careful lab).
   if (text && has(g, 'rlhf') && !text.post.some((r) => r.method === 'rlhf') && ok(g, 'models/queueRun', { kind: 'rl', model: text.id, method: 'rlhf', intensity: 'standard' })) return;
   if (text && has(g, 'distill') && stat(g, 'models.distilled') < 1 && ok(g, 'models/queueRun', { kind: 'distill', teacher: text.id, size: 'mini' })) return;
   const lengths = g.content.tuning.models?.lengths.filter((l) => isUnlocked(g.state, l.unlock)) ?? [];
   const days = lengths.at(-1)?.days ?? 7;
-  const textOpen = has(g, 'text_area');
-  if (textOpen && (g.state.resources['data'] ?? 0) < stat(g, 'train.dataNeed')) {
-    if (g.state.data.crawls.length === 0) ok(g, 'data/crawl', { share: 0.25 });
-  }
   for (const area of textOpen ? ['text', 'vision'] : ['vision']) if (ok(g, 'models/queueRun', { kind: 'pretrain', area, days })) return;
 }
 
