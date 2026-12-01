@@ -82,7 +82,8 @@ describe('uneven calendar (GDD §1)', () => {
     a.advance(target);
     for (let t = 0; t < target; t += 0.05) b.step(0.05);
     expect(a.state.time.day).toBeCloseTo(b.state.time.day, 3);
-  });
+    // ~100k steps (~3 s alone); the full parallel suite can push it past the 5 s default.
+  }, 20_000);
 
   it('with the field-state era, the era edge lags by at most a step or two (decisions D16)', () => {
     const a = Game.create(content, { seed: 1, nowMs: 0 });

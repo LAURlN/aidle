@@ -228,3 +228,20 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   await expect(chart.getByRole('columnheader', { name: 'Speed' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Products: the Launch Table previews a launch, it goes on sale, and Contracts shows the licence', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'market');
+  await page.getByTestId('pause').click();
+  await page.getByTestId('hub-market').click();
+  await page.getByTestId('tab-market_products').click();
+  await expect(page.getByRole('region', { name: 'On sale' })).toContainText('Chatterbox 2 API');
+  const table = page.getByRole('region', { name: 'Launch Table' });
+  // The API is already on sale, so the preview says why it can't launch again; Budget pricing changes nothing.
+  await table.getByTestId('launch-price').getByRole('button', { name: /^Budget/ }).click();
+  await expect(table).toContainText('already on sale');
+  await expect(table.getByTestId('launch-go')).toBeDisabled();
+  await page.getByTestId('tab-market_contracts').click();
+  await expect(page.getByTestId('contract-licence')).toContainText('Signed');
+  expect(errors).toEqual([]);
+});
