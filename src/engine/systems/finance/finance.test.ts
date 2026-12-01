@@ -183,12 +183,13 @@ describe('funding rounds and Hype Debt', () => {
     expect(g.dispatch('finance/raise', { k: 3, dilution: 0.2, lead: '' }).ok).toBe(false);
     expect(g.dispatch('finance/raise', { k: 2.5, dilution: 0.2, lead: '' })).toEqual({ ok: true });
     const r = g.state.finance.rounds[0];
-    // Bar = W_text(t + 1 yr) (stub 0 until S7) + 0.3 × log₂ 2.5.
-    expect(r?.bar).toBeCloseTo(0.3 * Math.log2(2.5), 9);
+    // Bar = W_text(t + 1 yr) + 0.3 × log₂ 2.5. In 2013 the text table holds its first anchor.
+    const w = content.byId.worldStandard.get('text')!.points[0]![1];
+    expect(r?.bar).toBeCloseTo(w + 0.3 * Math.log2(2.5), 9);
     expect(r?.status).toBe('open');
     g.step(0.05);
     expect(g.stat('finance.promiseDueDays')).toBeCloseTo(365, 0);
-    mod(g, 'lab.bench.text', 0.5);
+    mod(g, 'lab.bench.text', w + 0.5);
     g.step(0.05);
     expect(g.state.finance.rounds[0]?.status).toBe('kept');
     expect(flag(g, 'req.world.boardDelta')).toBe(10);

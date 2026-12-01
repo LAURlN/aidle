@@ -7,14 +7,14 @@
  * - RL and distillation end when they have their FLOP; `endDay` is the ETA.
  * - Each step is cut at every job end, so one long step equals many short ones.
  */
-import { yearAtDay } from '#engine/core/calendar.ts';
 import type { ModelsDef, RlMethodDef } from '#engine/core/content.ts';
 import type { SystemCtx } from '#engine/core/system.ts';
 import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { clampFinite } from '#shared/num.ts';
-import { ablationKeep, baseCapability, benchCap, closedShare, dataHave, dataNeed, dataPenalty, distillBase, rlOutcome, runC, SEC_PER_DAY, worldAt } from './formula.ts';
+import { ablationKeep, baseCapability, benchCap, closedShare, dataHave, dataNeed, dataPenalty, distillBase, rlOutcome, runC, SEC_PER_DAY } from './formula.ts';
 import { distillReport, pushReport, rlReport, runReport } from './reports.ts';
+import { barOf, leaderboard, YOU } from './rivals.ts';
 import type { Job, ModelEntry, ModelsState } from './state.ts';
 
 type Ctx = SystemCtx<ModelsState>;
@@ -176,11 +176,8 @@ export function consumeRequests(ctx: Ctx): void {
   }
 }
 
-/** World bar for an area at a day (S7 adds the best rival). 0 without world-standard content. */
-export function barAt(ctx: Pick<Ctx, 'content'>, area: AreaId, day: number): number {
-  const w = ctx.content.byId.worldStandard.get(area);
-  return w ? worldAt(w.points, yearAtDay(day, ctx.content.pacing.calendar)) : 0;
-}
+/** The bar for an area at a day: max(world standard, best rival) (rivals.ts). 0 without world-standard content or rivals. */
+export const barAt = (ctx: Pick<Ctx, 'content' | 'slice'>, area: AreaId, day: number): number => barOf(ctx.content, ctx.slice, area, day);
 
 type NewModel = Pick<ModelEntry, 'name' | 'area' | 'size' | 'focus' | 'teacher' | 'base' | 'day'>;
 
@@ -202,7 +199,7 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     const cap = baseCapability(c, j.size, sizes);
     const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H }, day });
     const bar = barAt(ctx, j.area, day);
-    const rank = 1 + s.rivals[j.area].filter((r) => r.capability > cap).length;
+    const rank = 1 + leaderboard(s, j.area).filter((r) => r.lab !== YOU && r.bench > cap).length;
     pushReport(s, runReport(t, j, m, bar, rank, sizes.get(j.size)?.capabilityOffset ?? 0, day));
     ctx.log(`${m.name} finished training: C ${c.toFixed(2)}.`); // [NEON]
   } else if (j.kind === 'rl') {

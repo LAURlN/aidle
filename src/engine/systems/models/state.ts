@@ -66,11 +66,21 @@ export interface ModelEntry {
  */
 export interface RivalModel {
   id: string;
+  /** Rival lab id (content `rivals`). */
   lab: string;
   name: string;
+  /** Real capability (what customers see). */
   capability: number;
-  /** Price per million tokens (or the area's equivalent unit). */
+  /** Benchmark capability: real plus the lab's bench bias (what leaderboards see). */
+  bench: number;
+  /** Launch price per million tokens; it falls with age (`rivalPrice`). 0 = free or unpriced. */
   price: number;
+  /** In-game day of the release. */
+  day: number;
+  /** Release number of this lab in this area (1, 2, …). */
+  gen: number;
+  /** The player model it distilled ('' for none): a straw on the Pareto chart. */
+  straw: string;
 }
 
 /** `synth`: a teacher model writes synthetic tokens for the data system (GDD §5.8). */
@@ -138,12 +148,23 @@ export interface ModelsFlows {
   trainDemand: number;
   jobs: number;
   yolo: number;
-  /** World bar per area at today's date (S7 adds rivals). */
+  /** Bar per area today: max(world standard, best rival). */
   bar: Record<string, number>;
   /** Tokens the next waiting data-area pre-training run needs, at today's train rate. */
   dataNeed: number;
   /** Serving compute staff use through engineer access (`serve.internal`, research), FLOP/s. */
   internal: number;
+  /** Rival and benchmark stats by stat id (rivals.ts `rivalPub`). */
+  pub: Record<string, number>;
+  /** `playerSig` when `pub` was last computed (rivals.ts `fieldDue`). */
+  fieldSig: number;
+}
+
+/** Benchmarks (bench.ts): activation and retirement days, and the Intelligence Index version. */
+export interface BenchState {
+  on: Record<string, number>;
+  off: Record<string, number>;
+  version: number;
 }
 
 /** Last pre-training config, for "repeat last run". */
@@ -173,11 +194,21 @@ export interface ModelsState {
   hasLast: boolean;
   autopilot: { repeat: boolean; rlToClosed: number };
   flows: ModelsFlows;
+  /** Next release day per `lab/area` (rivals.ts). Absent until the lab enters the area. */
+  rivalNext: Record<string, number>;
+  /** Capability added to the next rival release (poached staff, leaks; request flag). */
+  rivalBoost: number;
+  /** Lab id at #1 per area ('you' for the player) and the day it got there. */
+  crown: Record<string, string>;
+  crownDay: Record<string, number>;
+  bench: BenchState;
+  /** The field-state era (owner answer #1): never goes back. 0 until the first tick. */
+  fieldEra: number;
 }
 
 export const REPORT_LIMIT = 20;
 
-export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0, internal: 0 });
+export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0, internal: 0, pub: {}, fieldSig: -1 });
 
 export function initModels(): ModelsState {
   const rivals = {} as Record<AreaId, RivalModel[]>;
@@ -194,12 +225,18 @@ export function initModels(): ModelsState {
     hasLast: false,
     autopilot: { repeat: false, rlToClosed: 0 },
     flows: emptyFlows(),
+    rivalNext: {},
+    rivalBoost: 0,
+    crown: {},
+    crownDay: {},
+    bench: { on: {}, off: {}, version: 0 },
+    fieldEra: 0,
   };
 }
 
 // ── hydration templates ─────────────────────────────────────────────────────
 
-export const RIVAL: RivalModel = { id: '', lab: '', name: '', capability: 0, price: 0 };
+export const RIVAL: RivalModel = { id: '', lab: '', name: '', capability: 0, bench: 0, price: 0, day: 0, gen: 0, straw: '' };
 export const RL_RUN: RlRun = { method: 'rlhf', compute: 0, environments: 0, gain: 0, rewardHack: 0, at: 0, day: 0 };
 export const MODEL: ModelEntry = {
   id: '',

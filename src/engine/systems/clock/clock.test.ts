@@ -74,12 +74,27 @@ describe('uneven calendar (GDD §1)', () => {
   });
 
   it('is dt-invariant: one big advance equals many small steps', () => {
-    const a = Game.create(content, { seed: 1, nowMs: 0 });
-    const b = Game.create(content, { seed: 1, nowMs: 0 });
+    // Without the field-state era (no rivals tuning) the calendar year sets the speed, integrated exactly.
+    const plain = { ...content, tuning: { ...content.tuning, rivals: undefined } };
+    const a = Game.create(plain, { seed: 1, nowMs: 0 });
+    const b = Game.create(plain, { seed: 1, nowMs: 0 });
     const target = secTo(2017) + 300;
     a.advance(target);
     for (let t = 0; t < target; t += 0.05) b.step(0.05);
     expect(a.state.time.day).toBeCloseTo(b.state.time.day, 3);
+  });
+
+  it('with the field-state era, the era edge lags by at most a step or two (decisions D16)', () => {
+    const a = Game.create(content, { seed: 1, nowMs: 0 });
+    const b = Game.create(content, { seed: 1, nowMs: 0 });
+    const target = secTo(2017) + 300;
+    a.advance(target);
+    // Quarter-second steps: still 10× finer than an advance chunk, and quick.
+    for (let t = 0; t < target; t += 0.25) b.step(0.25);
+    expect(b.stat('field.era')).toBe(2);
+    // One advance chunk is target / 2000 s; the field era is read from the previous step's stats.
+    const chunkDays = (target / 2000) * 365 * (1 / (18 * 60) - 1 / (30 * 60));
+    expect(Math.abs(a.state.time.day - b.state.time.day)).toBeLessThan(2 * chunkDays + 1e-3);
   });
 });
 

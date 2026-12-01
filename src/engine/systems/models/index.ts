@@ -10,20 +10,24 @@
  *                `ceiling.headroom`, `rl.hackMult` (research), `data.quality` (data),
  *                `safety.coverage` (world). Resources: fresh and reused Data tokens.
  * Stats written: `lab.c`, `models.count`, `lab.bench.<area>`, `lab.bestReal.<area>`,
- *                `lab.benchGap.<area>`, `bar.<area>` (world standard; S7 adds rivals),
+ *                `lab.benchGap.<area>`, `bar.<area>` (max of the world standard and the best rival),
  *                `train.demand` (what the jobs could use given all compute, capped
  *                only by the cluster cap), `train.jobs`, `train.yolo`, `safety.need` (train part),
  *                `train.dataNeed` (the next waiting text or image run's tokens, read by data).
+ *                Rivals and benchmarks (rivals.ts, bench.ts): `rival.best.<area>`, `lab.rank.<area>`,
+ *                `lab.no1Days.<area>`, `lab.leadAreas`, `lab.ii`, `bench.version`, `talent.pressure`, `field.era`.
  * Flags read:    `tuning.models.gates.*` (unlocks and research flags).
- * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event);
- *                sets `req.data.synth` (tokens) when a synthetic-data job ends.
+ * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event), `req.models.rivalBoost`,
+ *                `req.models.playerLaunch` (rivals.ts); sets `req.data.synth` (tokens) when a synthetic-data job ends.
  */
 import type { Content, ModelsDef } from '#engine/core/content.ts';
+import type { CoreState } from '#engine/core/state.ts';
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
 import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, SEC_PER_DAY, smallerThan } from './formula.ts';
 import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, running, trainCompute, trainDemand } from './training.ts';
+import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick } from './rivals.ts';
 import { emptyFlows, initModels, JOB, MODEL, REPORT, RIVAL, RL_RUN, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
 export type { BaseRun, Job, ModelEntry, ModelsState, Report, RivalModel, RlRun } from './state.ts';
@@ -145,7 +149,7 @@ function autopilot(ctx: Ctx, t: ModelsDef): void {
   if (s.autopilot.repeat && s.hasLast) queueRun(ctx, { kind: 'pretrain', ...s.lastCfg, name: '' });
 }
 
-function computeFlows(ctx: Ctx, t: ModelsDef): ModelsFlows {
+function computeFlows(ctx: Ctx, t: ModelsDef, due: boolean): ModelsFlows {
   const c = trainCompute(ctx, t);
   const active = running(ctx.slice);
   const bar: Record<string, number> = {};
@@ -154,7 +158,11 @@ function computeFlows(ctx: Ctx, t: ModelsDef): ModelsFlows {
   const dataNeed = next ? needOf(t, next.days * SEC_PER_DAY * ratePerJob(c, 1), ctx.content.byId.sizes.get(next.size)?.dataMult ?? 1) : 0;
   const raw = ctx.content.byId.stats.has(READS.internal) ? ctx.stat(READS.internal) : 0;
   const internal = Number.isFinite(raw) ? Math.max(0, raw) : 0;
-  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed, internal };
+  const r = ctx.content.tuning.rivals;
+  const old = ctx.slice.flows;
+  const pub = !r ? {} : due ? rivalPub(ctx.content, r, ctx.slice, ctx.state.time.day) : old.pub;
+  const fieldSig = due ? playerSig(ctx.slice) : old.fieldSig;
+  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed, internal, pub, fieldSig };
 }
 
 /** Rebuild stats only when a flow moves by more than 0.5 % (C-like values: 0.005). */
@@ -163,10 +171,28 @@ function flowsChanged(a: ModelsFlows, b: ModelsFlows): boolean {
   if (Math.abs(a.dataNeed - b.dataNeed) > 0.005 * Math.max(a.dataNeed, b.dataNeed)) return true;
   if (Math.abs(a.internal - b.internal) > 0.005 * Math.max(a.internal, b.internal)) return true;
   if (Math.abs(a.trainDemand - b.trainDemand) > 0.005 * Math.max(Math.abs(a.trainDemand), Math.abs(b.trainDemand))) return true;
+  if (Object.keys(b.pub).some((k) => a.pub[k] !== b.pub[k])) return true;
   return Object.keys(b.bar).some((k) => Math.abs((a.bar[k] ?? 0) - (b.bar[k] ?? 0)) > 0.005);
 }
 
-function portfolioMods(s: Readonly<ModelsState>, content: Content): Modifier[] {
+/** Breakdown labels for the stats rivals.ts publishes, by stat-id prefix. [NEON] */
+const PUB_LABEL: [string, string][] = [
+  ['rival.best.', 'Best rival release'],
+  ['lab.rank.', 'Leaderboard rank'],
+  ['lab.no1Days.', 'Days on top'],
+  ['lab.leadAreas', 'Leaderboards you top'],
+  ['lab.ii', 'Your best text model'],
+  ['bench.version', 'Benchmark set changes'],
+  ['talent.pressure', 'Rival releases poaching staff'],
+];
+
+function rivalMods(s: Readonly<ModelsState>): Modifier[] {
+  const out: Modifier[] = Object.entries(s.flows.pub ?? {}).map(([stat, value]) => ({ stat, op: 'flat', value, source: src(PUB_LABEL.find(([p]) => stat.startsWith(p))?.[1] ?? 'Rivals') }));
+  if (s.fieldEra > 0) out.push({ stat: 'field.era', op: 'flat', value: s.fieldEra, source: src('Where the field has got to') }); // [NEON]
+  return out;
+}
+
+function portfolioMods(state: Readonly<CoreState>, s: Readonly<ModelsState>, content: Content): Modifier[] {
   const out: Modifier[] = [];
   const live = s.list.filter((m) => !m.retired);
   const best = s.list.filter((m) => m.teacher === null).reduce<(typeof s.list)[number] | undefined>((b, m) => (!b || m.base.runC > b.base.runC ? m : b), undefined);
@@ -175,7 +201,7 @@ function portfolioMods(s: Readonly<ModelsState>, content: Content): Modifier[] {
   for (const a of content.areas) {
     const inArea = live.filter((m) => m.area === a.id);
     const bar = s.flows.bar[a.id] ?? 0;
-    if (bar > 0) out.push({ stat: `bar.${a.id}`, op: 'flat', value: bar, source: src('World standard') }); // [NEON]
+    if (bar > 0) out.push({ stat: `bar.${a.id}`, op: 'flat', value: bar, source: src(barLabel(content, s, a.id, state.time.day)) }); // [NEON]
     if (inArea.length === 0) continue;
     const top = inArea.reduce((b, m) => (benchCap(m) > benchCap(b) ? m : b));
     const real = Math.max(...inArea.map(realCap));
@@ -205,23 +231,33 @@ export const models = defineSystem({
     'reports.*.nums': { map: 0 },
     'lastCfg.focus': { map: 0 },
     'flows.bar': { map: 0 },
+    'flows.pub': { map: 0 },
+    rivalNext: { map: 0 },
+    crown: { map: '' },
+    crownDay: { map: 0 },
+    'bench.on': { map: 0 },
+    'bench.off': { map: 0 },
   },
 
   tick(ctx) {
     const t = ctx.content.tuning.models;
+    const r = ctx.content.tuning.rivals;
+    const due = r !== undefined && fieldDue(ctx);
+    if (r && due && rivalsTick(ctx, r)) ctx.markDirty();
     if (!t) return;
     consumeRequests(ctx);
     advanceJobs(ctx, t);
     autopilot(ctx, t);
-    const next = computeFlows(ctx, t);
+    const next = computeFlows(ctx, t, due);
     if (flowsChanged(ctx.slice.flows, next)) ctx.markDirty();
     ctx.slice.flows = next;
   },
 
-  modifiers(_state, s, content) {
+  modifiers(state, s, content) {
     const f = s.flows ?? emptyFlows();
     const all: Modifier[] = [
-      ...portfolioMods(s, content),
+      ...portfolioMods(state, s, content),
+      ...rivalMods(s),
       { stat: 'train.demand', op: 'flat', value: f.trainDemand, source: src(f.jobs > 1 ? `${f.jobs} jobs running` : 'Training job running') }, // [NEON]
       { stat: 'train.jobs', op: 'flat', value: f.jobs, source: src('Jobs running') }, // [NEON]
       { stat: 'train.yolo', op: 'flat', value: f.yolo, source: src('A YOLO run is going') }, // [NEON]
