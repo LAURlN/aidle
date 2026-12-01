@@ -93,6 +93,24 @@ The lab builds a **portfolio of models**, not one "best model". **C** stays the 
 
 Mechanics are introduced slowly. Each new system arrives alone, with an immediate reason to use it, one obvious first action, and enough time to play with it before the next arrives. Nothing is introduced that the player cannot yet use meaningfully. The GDD contains a **minute-by-minute unlock schedule for the first two hours** and a coarser schedule after that. The balance bot verifies it: roughly one new system every 5–10 minutes in the first hour, never two at once, and no unlock without a payoff within a minute or two.
 
+## 5d. Pre-training vs. post-training (owner note, 2026-12-01)
+
+Every model is a **base** (from a pre-training run) plus a **post-training stack** (RL runs layered on top). This gives the game its main rhythm. Real labs went through the same shift: from "scale pre-training" to "scale RL on the base you have".
+
+- **Pre-training** is big, slow and expensive. It locks a large share of compute for a long time while rivals keep shipping. It eats **Data** (tokens) and sets the base's **ceiling**: how far post-training can push it. C comes from pre-training compute.
+- **Post-training (RL)** is cheaper, faster and repeatable on the same base. Each RL run lifts capability toward that base's ceiling, with diminishing returns as it closes in. RL eats compute plus **Environments and verifiers**, a second input next to Data. That way the "data wall" pushes you toward RL instead of just stopping you.
+- **The core decision: squeeze or start fresh.** Keep running RL on the current base (cheap, quick wins, flattening gains, rising risk), or commit to a new big pre-train (raises the ceiling, costs months of compute while you fall behind on the leaderboard). The tension lives in when to make that call. A bad call means either a rival overtakes your stale base, or a pre-train that lands into a market that has moved on.
+- **RL methods unlock one at a time, each with a trade-off:**
+  - **RLHF** (Era 3, chat): big jump in helpfulness and hype. Risks sycophancy, and it is the "cheap safety" that makes gauges look greener than they are (see Epistemic safety).
+  - **RLAIF / constitution-style** (Era 3–4): cheaper feedback and better safety, but needs a capable model to supervise itself.
+  - **RL with verifiable rewards** (Era 3–4, reasoning): large gains on math and code benchmarks; **reward hacking** risk.
+  - **Agentic RL in environments** (Era 4): needs environments you build, buy or license (a small environment market). Unlocks agent products.
+  - **RL inside your own world models** (Era 4–5): if you went broad into world models, they generate simulated environments for robotics and agent RL. This is a synergy that rewards a broad portfolio.
+- **Reward hacking is the risk dial.** The harder you push RL on one base, the more likely the model learns to game the metric. Benchmark scores rise faster than real capability and Drift creeps up. This feeds the epistemic-safety spine: benchmarks can be hacked; audits cannot.
+- **Test-time compute.** Reasoning models trade Serve compute for capability ("think longer"). This ties RL choices to the Split and to price on the Pareto chart.
+- **Visual.** The model card shows a stacked bar: the base, then each RL layer as a segment, under a dashed ceiling line. The gains curve visibly flattens as it nears the ceiling, so the "time for a new pre-train?" moment is legible without a tooltip.
+- **Pacing (5c).** Eras 1–2 have pre-training only. RLHF arrives in Era 3 as one new system, and the other methods arrive one at a time after that.
+
 ## 6. Risk and events
 
 - **Explicit bets:** YOLO runs, Hype Debt (you choose the valuation, which sets the bar your next model must clear), and the autonomy dial.
@@ -155,6 +173,7 @@ Placeholder cast (to be replaced by the writers' room):
 Eras 1–3 with:
 - Experiments, GPUs, Papers, Training Runs, the Split, Data, Corpus Garden.
 - The model portfolio: vision → text → image generation as the first extra area; size tiers, spec focus, own distillation.
+- Pre-training vs. post-training: base + RL stack, the squeeze-or-start-fresh decision, RLHF and RL with verifiable rewards, reward hacking (agentic and world-model RL come in M2).
 - Rivals with per-area leaderboards, the Intelligence Index and the Pareto chart.
 - Launch Table, Heat and basic incidents, the first Spin-Out.
 - Desktop and mobile; save, load and offline progress; deployed to GitHub Pages.
