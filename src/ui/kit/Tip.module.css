@@ -25,3 +25,13 @@
   box-shadow: 0 8px 24px var(--shade-3);
   font-size: var(--fs-sm);
 }
+
+/* Tip triggers are buttons that look like the value they wrap. */
+.tip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}

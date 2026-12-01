@@ -18,6 +18,12 @@ export const debug = defineSystem({
   order: 100,
 
   commands: {
+    /** For dev tools that act outside commands (skipping time with `game.advance`). */
+    touch(ctx: Ctx, _p: Record<string, never>): CommandResult {
+      touched(ctx);
+      return { ok: true };
+    },
+
     grant(ctx: Ctx, p: { res: string; amount: number }): CommandResult {
       const def = ctx.content.byId.resources.get(p.res);
       if (!def || !Number.isFinite(p.amount)) return { ok: false, reason: 'Unknown resource or bad amount' };

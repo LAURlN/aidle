@@ -1,0 +1,232 @@
+.hud {
+  grid-area: hud;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: var(--hud-h);
+  padding: env(safe-area-inset-top) max(var(--sp-4), env(safe-area-inset-right)) 0 max(var(--sp-4), env(safe-area-inset-left));
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.brand img {
+  border-radius: 6px;
+}
+
+.name {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  min-height: 40px;
+}
+
+.date {
+  min-width: 72px;
+  font-weight: 750;
+  font-stretch: var(--stretch-wide);
+  white-space: nowrap;
+}
+
+.pause {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.pause[aria-pressed='true'] {
+  background: var(--raceway);
+  border-color: var(--raceway);
+  color: var(--on-raceway);
+}
+
+.speeds button {
+  min-width: 36px;
+}
+
+.paused {
+  max-width: 180px;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r);
+  background: var(--raceway);
+  color: var(--on-raceway);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resources {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  flex: 1;
+  min-width: 0;
+}
+
+.res {
+  display: grid;
+  min-width: 96px;
+  line-height: 1.2;
+}
+
+.label {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.value[data-neg='true'] {
+  color: var(--heat);
+}
+
+.rate {
+  min-height: 1.2em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.rate[data-burn='true'] {
+  color: var(--heat);
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: var(--tap);
+  color: var(--ink-2);
+}
+
+.tools {
+  display: flex;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r);
+  color: var(--ink-2);
+}
+
+.tool:hover {
+  background: var(--hall);
+  color: var(--ink);
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--run-tint);
+  color: var(--run);
+}
+
+/* Compact: date and controls stay; resources wrap under them. */
+@media (max-width: 1023px) {
+  .hud {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: var(--sp-1);
+  }
+
+  .resources {
+    order: 4;
+    flex-basis: 100%;
+    gap: var(--sp-4);
+    padding: var(--sp-1) 0 var(--sp-1);
+    border-top: 1px solid var(--rule);
+  }
+}
+
+/* Phone: two rows. Row 1 date, time controls, tools; row 2 three pinned resources. */
+@media (max-width: 599px) {
+  .hud {
+    gap: 6px;
+    padding-left: max(var(--sp-3), env(safe-area-inset-left));
+    padding-right: max(var(--sp-2), env(safe-area-inset-right));
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .time {
+    padding: 0;
+    border: 0;
+    gap: var(--sp-1);
+  }
+
+  .date {
+    min-width: 0;
+    font-size: var(--fs-sm);
+  }
+
+  .paused {
+    display: none;
+  }
+
+  .pause {
+    width: 36px;
+    height: 36px;
+  }
+
+  .speeds button {
+    min-width: 30px;
+    padding: 0 4px;
+  }
+
+  .tools {
+    gap: 0;
+  }
+
+  .tool {
+    width: 38px;
+  }
+
+  .resources {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: var(--sp-2);
+  }
+
+  .res {
+    min-width: 0;
+  }
+
+  .value {
+    font-size: var(--fs-md);
+  }
+}

@@ -1,0 +1,111 @@
+.railNav {
+  grid-area: rail;
+  position: sticky;
+  top: var(--hud-h);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-2);
+}
+
+.rail,
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r);
+  color: var(--ink-2);
+  font-weight: 700;
+  text-align: left;
+}
+
+.rail:hover {
+  background: var(--hall);
+  color: var(--ink);
+}
+
+.rail[aria-current='page'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--run), 0 1px 2px var(--shade-3);
+}
+
+.rail[data-locked='true'],
+.tab[data-locked='true'] {
+  color: var(--ink-3);
+}
+
+.label {
+  font-stretch: var(--stretch-wide);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--raceway);
+  box-shadow: 0 0 0 2px var(--sheet);
+}
+
+/* Compact: icon rail with small labels under the icons. */
+@media (max-width: 1023px) {
+  .rail {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: var(--sp-1) 2px;
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+
+  .rail .dot {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+  }
+
+  .rail[aria-current='page'] {
+    box-shadow: inset 0 -3px 0 var(--run), 0 1px 2px var(--shade-3);
+  }
+}
+
+.tabbar {
+  grid-area: tabbar;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 2px max(var(--sp-1), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--sp-1), env(safe-area-inset-left));
+  border-top: 1px solid var(--rule);
+  background: var(--sheet);
+}
+
+.tab {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tabbar-h);
+  padding: 0;
+  font-size: var(--fs-xs);
+}
+
+.tab[aria-current='page'] {
+  color: var(--run);
+  box-shadow: inset 0 3px 0 var(--run);
+}
+
+.tab .dot {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 8px);
+  margin: 0;
+}

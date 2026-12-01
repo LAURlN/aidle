@@ -1,0 +1,132 @@
+/*
+ * Shell grid per breakpoint (decisions.md D3). The page scrolls; HUD, rail,
+ * side column and ticker are sticky, so the main pane never nests a scroller.
+ */
+.app {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--inspector-w);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'hud hud hud'
+    'rail pane side'
+    'ticker ticker ticker';
+  min-height: 100dvh;
+}
+
+.pane {
+  grid-area: pane;
+  container: pane / inline-size;
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  width: 100%;
+  max-width: 960px;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+}
+
+.ticker {
+  grid-area: ticker;
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--raceway);
+  border-radius: var(--r);
+  background: var(--flash);
+  font-size: var(--fs-sm);
+}
+
+.skip {
+  position: absolute;
+  left: var(--sp-2);
+  top: -100px;
+  z-index: var(--z-tooltip);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.skip:focus {
+  top: var(--sp-2);
+}
+
+.devButton {
+  position: fixed;
+  right: var(--sp-3);
+  bottom: calc(var(--ticker-h) + var(--sp-3));
+  z-index: var(--z-sticky);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px dashed var(--ink-3);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+}
+
+.allRes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-4);
+}
+
+.problem {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.problemActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 1439px) {
+  .pane {
+    padding: var(--sp-4);
+  }
+}
+
+/* Compact: icon rail + main pane; inspector and log become sheets. */
+@media (max-width: 1023px) {
+  .app {
+    grid-template-columns: var(--rail-w-compact) minmax(0, 1fr);
+    grid-template-areas:
+      'hud hud'
+      'rail pane'
+      'ticker ticker';
+  }
+
+  .pane {
+    max-width: none;
+    padding-bottom: 72px;
+  }
+}
+
+/* Phone: one column; the tab bar (and the decision peek) are fixed at the bottom. */
+@media (max-width: 599px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'hud'
+      'pane';
+  }
+
+  .pane {
+    padding: var(--sp-3) max(var(--sp-3), env(safe-area-inset-right)) calc(var(--tabbar-h) + 72px + env(safe-area-inset-bottom)) max(var(--sp-3), env(safe-area-inset-left));
+  }
+
+  .devButton {
+    bottom: calc(var(--tabbar-h) + 64px + env(safe-area-inset-bottom));
+  }
+}

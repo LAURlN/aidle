@@ -12,42 +12,44 @@ import css from './Sheet.module.css';
 const DISMISS_PX = 80;
 
 export function Sheet(props: { open: boolean; title: string; onClose: () => void; children: ComponentChildren; wide?: boolean; testId?: string }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const drag = useRef<{ startY: number; dy: number } | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dragRef = useRef<{ startY: number; dy: number } | null>(null);
 
   useEffect(() => {
-    const d = ref.current;
+    const d = dialogRef.current;
     if (!d) return;
     if (props.open && !d.open) d.showModal();
     if (!props.open && d.open) d.close();
   }, [props.open]);
 
   const onPointerDown = (e: PointerEvent): void => {
-    drag.current = { startY: e.clientY, dy: 0 };
+    dragRef.current = { startY: e.clientY, dy: 0 };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent): void => {
-    const d = drag.current;
-    if (!d || !ref.current) return;
+    const d = dragRef.current;
+    if (!d || !dialogRef.current) return;
     d.dy = Math.max(0, e.clientY - d.startY);
-    ref.current.style.transform = `translateY(${d.dy}px)`;
+    dialogRef.current.style.transform = `translateY(${d.dy}px)`;
   };
   const onPointerUp = (): void => {
-    const d = drag.current;
-    drag.current = null;
-    if (ref.current) ref.current.style.transform = '';
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (dialogRef.current) dialogRef.current.style.transform = '';
     if (d && d.dy > DISMISS_PX) props.onClose();
   };
 
+  // Mouse convenience: a click on the backdrop lands on the dialog itself. Esc and the close
+  // button cover keyboard and touch, so the backdrop needs no key handler.
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
-      ref={ref}
+      ref={dialogRef}
       class={`${css['sheet']} ${props.wide ? css['wide'] : ''}`}
       aria-label={props.title}
       data-testid={props.testId}
       onClose={props.onClose}
-      // A click on the backdrop lands on the dialog element itself.
-      onClick={(e) => e.target === ref.current && props.onClose()}
+      onClick={(e) => e.target === dialogRef.current && props.onClose()}
     >
       {props.open && (
         <div class={css['inner']}>

@@ -24,12 +24,12 @@ export function ActionButton({ id }: { id: string }) {
     const r = g.content.byId.resources.get(grant.res);
     return `+${fmt.unit(r?.unit ?? 'count', g.stat(grant.amountStat))} ${r?.name ?? grant.res}`;
   }, [id]).value;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const repeated = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const repeatedRef = useRef(false);
 
   const stop = (): void => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    timerRef.current = null;
   };
   useEffect(() => stop, []);
   if (!def || !grant) return null;
@@ -39,8 +39,8 @@ export function ActionButton({ id }: { id: string }) {
     else command('economy/tap', { id });
   };
   const repeat = (delay: number): void => {
-    timer.current = setTimeout(() => {
-      repeated.current = true;
+    timerRef.current = setTimeout(() => {
+      repeatedRef.current = true;
       act();
       repeat(Math.max(REPEAT_MIN_MS, delay * 0.85));
     }, delay);
@@ -55,15 +55,15 @@ export function ActionButton({ id }: { id: string }) {
         data-testid={`action-${id}`}
         onPointerDown={(e) => {
           if (e.button !== 0 || inspectMode.value) return;
-          repeated.current = false;
-          timer.current = setTimeout(() => repeat(REPEAT_START_MS), HOLD_DELAY_MS - REPEAT_START_MS);
+          repeatedRef.current = false;
+          timerRef.current = setTimeout(() => repeat(REPEAT_START_MS), HOLD_DELAY_MS - REPEAT_START_MS);
         }}
         onPointerUp={stop}
         onPointerLeave={stop}
         onPointerCancel={stop}
         onClick={() => {
           // After a hold, the release click would add one more; skip it.
-          if (repeated.current) repeated.current = false;
+          if (repeatedRef.current) repeatedRef.current = false;
           else act();
         }}
       >

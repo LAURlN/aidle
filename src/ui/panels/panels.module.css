@@ -1,0 +1,85 @@
+/* Shared layout bits for hub panels. Panels adapt to the pane via container queries. */
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}
+
+.note {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.split li {
+  display: grid;
+  grid-template-columns: 6rem 8rem minmax(60px, 1fr) 4rem;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+}
+
+.split li:first-child,
+.models li:first-child {
+  border-top: 0;
+}
+
+.split li > :last-child {
+  text-align: right;
+}
+
+.models li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--rule);
+}
+
+.role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--rule);
+}
+
+.role:first-child {
+  border-top: 0;
+}
+
+.role span {
+  font-size: var(--fs-sm);
+}
+
+.roleActions {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+@container pane (max-width: 480px) {
+  .split li {
+    grid-template-columns: 5rem minmax(0, 1fr) 3.5rem;
+  }
+
+  .split li > :nth-child(2) {
+    display: none;
+  }
+
+  .tiles {
+    gap: var(--sp-4);
+  }
+}

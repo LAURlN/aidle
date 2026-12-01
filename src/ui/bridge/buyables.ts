@@ -19,7 +19,7 @@ export interface BuyView {
   /** Levels the button buys (Max shows its count). */
   n: number;
   price: string;
-  /** "" when affordable, else time until affordable at current net rates. */
+  /** "" when affordable; else "in 2m 05s" at current net rates, or the shortfall ("need 40 Insight") when income can't get there. */
   eta: string;
   /** 0..1 share of the price the player already has (fills the "almost" button). */
   frac: number;
@@ -39,15 +39,19 @@ export function buyView(g: Game, id: string, q: Qty): BuyView {
   const prices = priceFor(def.cost, owned, n);
   let frac = 1;
   for (const p of prices) frac = Math.min(frac, p.amount > 0 ? Math.max(0, have(p.res)) / p.amount : 1);
-  const price = prices
-    .map((p) => {
-      const r = g.content.byId.resources.get(p.res);
-      return `${fmt.unit(r?.unit ?? 'count', p.amount)}${r?.unit === 'money' ? '' : ` ${r?.name ?? p.res}`}`;
-    })
-    .join(' + ');
+  const label = (res: string, amount: number): string => {
+    const r = g.content.byId.resources.get(res);
+    return `${fmt.unit(r?.unit ?? 'count', amount)}${r?.unit === 'money' ? '' : ` ${r?.name ?? res}`}`;
+  };
+  const price = prices.map((p) => label(p.res, p.amount)).join(' + ');
   if (frac >= 1) return { status: 'ready', owned, n, price, eta: '', frac: 1 };
   const eta = etaSec(prices, have, (res) => netRate(g.content, res, (st) => g.stat(st)));
-  return { status: frac >= 0.5 ? 'almost' : 'short', owned, n, price, eta: fmt.duration(eta), frac };
+  let when = `in ${fmt.duration(eta)}`;
+  if (!Number.isFinite(eta)) {
+    const short = prices.find((p) => have(p.res) < p.amount);
+    when = short ? `need ${label(short.res, short.amount - Math.max(0, have(short.res)))}` : '';
+  }
+  return { status: frac >= 0.5 ? 'almost' : 'short', owned, n, price, eta: when, frac };
 }
 
 export const sameBuyView = (a: BuyView, b: BuyView): boolean =>

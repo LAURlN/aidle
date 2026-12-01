@@ -26,6 +26,7 @@
     "import/no-cycle": "error",
     "react/react-in-jsx-scope": "off",
     "react/jsx-key": "error",
+    "react/no-unstable-nested-components": ["warn", { "allowAsProps": true }],
     "react/no-unknown-property": "off",
     "jsx-a11y/no-autofocus": "off",
     "unicorn/no-array-for-each": "off",

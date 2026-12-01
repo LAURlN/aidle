@@ -94,8 +94,10 @@ export const pack: ContentPack = {
   ],
 
   panels: [
-    // Lab sub-tabs follow the owner's list: Frontier, Training, Models, Evals.
-    { id: 'lab_frontier', hub: 'lab', order: 10, title: 'Frontier' },
+    // Lab sub-tabs follow the owner's list: Frontier, Training, Models, Evals. Frontier has
+    // nothing to show before the first model, so it arrives with Models and the
+    // game opens on Training, the opening verb.
+    { id: 'lab_frontier', hub: 'lab', order: 10, title: 'Frontier', unlock: 'models_tab' },
     { id: 'lab_training', hub: 'lab', order: 20, title: 'Training' },
     { id: 'lab_models', hub: 'lab', order: 30, title: 'Models', unlock: 'models_tab' },
     { id: 'lab_evals', hub: 'lab', order: 40, title: 'Evals', unlock: 'evals_tab' },

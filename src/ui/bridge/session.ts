@@ -31,6 +31,11 @@ export function refresh(): void {
   frame.value++;
 }
 
+/** Reading the signal is what subscribes a view to "the sim advanced". */
+function track(): number {
+  return frame.value;
+}
+
 export type Eq<T> = (a: T, b: T) => boolean;
 
 /** Equality for id arrays and other flat lists of primitives. */
@@ -43,7 +48,7 @@ export function view<T>(sel: (g: Game) => T, eq: Eq<T> = Object.is): ReadonlySig
   let prev: T;
   let has = false;
   return computed(() => {
-    void frame.value;
+    track();
     const next = sel(game());
     if (has && eq(prev, next)) return prev;
     has = true;

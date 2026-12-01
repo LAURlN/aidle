@@ -17,7 +17,7 @@ export function Toasts() {
   }, []);
 
   return (
-    <div class={css['stack']} role="status" aria-live="polite">
+    <div class={css['stack']} aria-live="polite">
       {toasts.value.map((t) => (
         <div key={t.id} class={css['toast']} data-tone={t.tone} data-testid="toast">
           <span class={css['text']}>

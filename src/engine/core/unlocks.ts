@@ -50,10 +50,13 @@ export function hubLock(hub: HubId, ctx: CondCtx): LockInfo {
   return entry ? lockInfo(entry, ctx) : OPEN;
 }
 
-export function panelLock(panel: PanelDef, ctx: CondCtx): LockInfo {
-  const entry = panel.unlock ? ctx.content.byId.unlocks.get(panel.unlock) : undefined;
+/** Visibility of anything gated by an unlock-schedule entry (panels, buyables). No entry: open. */
+export function entryLock(id: Id | undefined, ctx: CondCtx): LockInfo {
+  const entry = id === undefined ? undefined : ctx.content.byId.unlocks.get(id);
   return entry ? lockInfo(entry, ctx) : OPEN;
 }
+
+export const panelLock = (panel: PanelDef, ctx: CondCtx): LockInfo => entryLock(panel.unlock, ctx);
 
 export function isUnlocked(state: Readonly<CoreState>, id: Id | undefined): boolean {
   return id === undefined || state.unlocks[id] !== undefined;

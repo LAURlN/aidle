@@ -1,0 +1,52 @@
+.dev {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.dev section {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.dev h3 {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.grid {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.label {
+  min-width: 110px;
+  font-weight: 650;
+}
+
+.note {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.dev select {
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-size: 16px;
+}
+
+.dev a {
+  text-decoration: none;
+}

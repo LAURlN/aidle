@@ -45,13 +45,13 @@ export function BuyRow({ id }: { id: string }) {
         disabled={maxed}
         style={v.status === 'almost' ? { '--fill': String(v.frac) } : undefined}
         onClick={() => (inspectMode.value ? select({ kind: 'buyable', id }) : buyNow(id))}
-        aria-label={maxed ? `${def.name}: maxed` : `Buy ${v.n} ${def.name} for ${v.price}${v.eta ? `, affordable in ${v.eta}` : ''}`}
+        aria-label={maxed ? `${def.name}: maxed` : `Buy ${v.n} ${def.name} for ${v.price}${v.eta ? `, ${v.eta}` : ''}`}
       >
         <span class={css['line1']}>
           <span aria-hidden="true">{GLYPH[v.status]}</span> {maxed ? 'Maxed' : `Buy ×${v.n}`}
         </span>
         {!maxed && <span class={css['price']}>{v.price}</span>}
-        {v.eta && <span class={css['eta']}>in {v.eta}</span>}
+        {v.eta && <span class={css['eta']}>{v.eta}</span>}
       </button>
     </li>
   );
