@@ -99,13 +99,16 @@ test('progress is saved and restored on reload', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('pause').click();
   for (let i = 0; i < 3; i++) await page.getByTestId('action-run_experiment').click();
+  // Experiments on the starting card add a little insight before the pause lands (M1, S3).
+  const before = await hudAmount(page, 'insight');
+  expect(before).toBeGreaterThanOrEqual(3);
   // Hiding the page saves immediately (the same path as closing it).
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await page.reload();
-  expect(await hudAmount(page, 'insight')).toBe(3);
+  expect(await hudAmount(page, 'insight')).toBe(before);
 });
 
 test('Finance shows the cash chart, the P&L and the round builder; a cell previews its round', async ({ page }) => {
@@ -126,7 +129,10 @@ test('an ending stops the game and offers a new one', async ({ page }) => {
   await expect(ending).toContainText('Bankrupt');
   await page.getByTestId('ending-new-game').click();
   await expect(ending).toBeHidden();
-  expect(await hudAmount(page, 'cash')).toBe(40000);
+  // The new game is running: a few frames of upkeep may already be paid.
+  const cash = await hudAmount(page, 'cash');
+  expect(cash).toBeLessThanOrEqual(40000);
+  expect(cash).toBeGreaterThan(39900);
   expect(errors).toEqual([]);
 });
 
@@ -186,5 +192,19 @@ test('Data: a crawl is ordered and a garden plot moves by tap, then a weed is pu
   await page.locator('[data-testid^="plot-"][data-weed]').first().click();
   await page.getByTestId('pull-weed').click();
   await expect(page.locator('[data-testid^="plot-"][data-weed]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('Research: a paper can be read and a researcher hired', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'talent');
+  await page.getByTestId('hub-research').click();
+  const paper = page.getByTestId('paper-batchnorm');
+  await paper.getByRole('button', { name: /^Read Batch norm/ }).click();
+  await expect(paper).toHaveAttribute('data-status', 'done');
+  await page.getByTestId('tab-research_talent').click();
+  const role = page.getByTestId('role-research');
+  await role.getByRole('button', { name: /^Hire 1 Researcher/ }).click();
+  await expect(role).toContainText('joining');
   expect(errors).toEqual([]);
 });

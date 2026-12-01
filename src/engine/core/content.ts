@@ -170,16 +170,18 @@ export interface FocusDef {
   name: string;
 }
 
-/** A staff role on the roster. Heads arrive `hireSec` after hiring. */
+/** A staff role on the roster (GDD §5.3). Heads arrive `hireDays` in-game days after hiring. */
 export interface StaffRoleDef {
   id: StaffRole;
   name: string;
-  /** Salary per head per in-game year, added to `payrollStat`. */
+  /** Salary per head per in-game year in the start year; the talent index scales it (GDD §2.1). */
   salary: number;
   payrollStat: Id;
   /** Stat that holds the headcount, so other systems can read it. */
   countStat: Id;
-  hireSec: number;
+  hireDays: number;
+  /** Unlock-schedule entry that opens hiring for the role. Omit for always open. */
+  unlock?: Id;
   /** Per-head modifiers (scaled by headcount), e.g. research demand for compute. */
   mods?: ModSpec[];
 }

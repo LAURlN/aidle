@@ -1,4 +1,4 @@
-/** Running costs and staff (direction.md §2b). The Split is tested in systems/compute. */
+/** Running costs (direction.md §2b). Staff is tested in systems/staff, the Split in systems/compute. */
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { Game } from '#engine/game.ts';
@@ -38,25 +38,5 @@ describe('running costs', () => {
     const g = burningLab(0);
     expect(g.explain('cost.hardware').lines).toEqual([expect.objectContaining({ source: { kind: 'buyable', id: 'gpu_rig' }, level: 10 })]);
     expect(g.stat('cost.hardware')).toBeCloseTo(6 * 1080);
-  });
-});
-
-describe('staff', () => {
-  it('hires after a delay, pays salaries and publishes headcount', () => {
-    const g = newGame();
-    expect(g.dispatch('staff/hire', { role: 'research', count: 2 })).toEqual({ ok: true, count: 2 });
-    expect(g.stat('staff.research')).toBe(0);
-    g.advance(61);
-    expect(g.stat('staff.research')).toBe(2);
-    expect(g.stat('cost.payroll')).toBeCloseTo(1080);
-    expect(g.dispatch('staff/layoff', { role: 'research', count: 5 })).toEqual({ ok: true, count: 2 });
-    expect(g.stat('cost.payroll')).toBe(0);
-  });
-
-  it('rejects unknown roles and empty hires', () => {
-    const g = newGame();
-    expect(g.dispatch('staff/hire', { role: 'wizard' as 'safety', count: 1 }).ok).toBe(false);
-    expect(g.dispatch('staff/hire', { role: 'safety', count: 0 }).ok).toBe(false);
-    expect(g.dispatch('staff/layoff', { role: 'safety', count: 1 }).ok).toBe(false);
   });
 });

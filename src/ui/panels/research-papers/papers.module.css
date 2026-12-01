@@ -1,0 +1,282 @@
+/*
+ * Research › Papers. Colours, sizes and spacing come from tokens only.
+ * Narrow panes: tiers stack as lists. Wide panes: tiers become columns
+ * (196 px wide, 28 px apart; papers 128 px tall, 10 px apart, under a 30 px
+ * year heading) and the edge layer behind them uses the same grid
+ * (index.tsx: COL_W, GAP_X, NODE_H, GAP_Y, HEAD_H).
+ */
+
+.hero {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-5);
+}
+
+/* A grid item would otherwise grow to the DAG's width and push the pane wider. */
+.treeCard {
+  min-width: 0;
+}
+
+.scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.tree {
+  position: relative;
+}
+
+.edges {
+  display: none;
+}
+
+.tier + .tier {
+  border-top: 1px solid var(--rule);
+}
+
+.year {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3) 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.node + .node {
+  border-top: 1px solid var(--rule);
+}
+
+.info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--tap);
+  align-content: center;
+  text-align: left;
+  border-radius: var(--r);
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-weight: 700;
+}
+
+.glyph {
+  flex: none;
+  width: 1em;
+  font-family: var(--font-mono);
+  color: var(--research);
+}
+
+.node[data-status='locked'] .name,
+.node[data-status='locked'] .glyph {
+  color: var(--ink-3);
+}
+
+.effect {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.when {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--heat);
+}
+
+/* Read papers stay listed but compact, so open ones are easy to find. */
+.node[data-status='done'] .info {
+  min-height: 0;
+}
+
+.node[data-status='done'] .effect {
+  color: var(--ink-2);
+}
+
+.buy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  min-width: 104px;
+  min-height: var(--tap);
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--hall);
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+
+.buy[data-ready='true'] {
+  border-color: var(--research);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--research);
+}
+
+.buy:disabled {
+  color: var(--ink-3);
+}
+
+.buy b {
+  font-size: var(--fs-sm);
+}
+
+.price {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.read {
+  min-width: 104px;
+  text-align: right;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--research);
+}
+
+/* ── wide panes: the DAG ─────────────────────────────── */
+
+@container pane (min-width: 600px) {
+  .scroll {
+    padding: var(--sp-3);
+  }
+
+  .tree {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 196px);
+    column-gap: 28px;
+    align-items: start;
+    width: max-content;
+  }
+
+  .edges {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    fill: none;
+    stroke-width: 1.5;
+  }
+
+  .tier + .tier {
+    border-top: 0;
+  }
+
+  .year {
+    height: 30px;
+    padding: 0;
+  }
+
+  .list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .node {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: start;
+    height: 128px;
+    padding: var(--sp-2);
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper);
+    overflow: hidden;
+  }
+
+  .node + .node {
+    border-top: 1px solid var(--rule);
+  }
+
+  .node[data-status='open'] {
+    border-color: var(--research);
+  }
+
+  .node[data-status='locked'] {
+    background: var(--hall);
+    border-style: dashed;
+  }
+
+  .info {
+    min-height: 0;
+    align-content: start;
+  }
+
+  .name {
+    font-size: var(--fs-sm);
+    line-height: 1.25;
+  }
+
+  .effect {
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+  }
+
+  .buy {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 var(--sp-2);
+  }
+
+  .read {
+    min-width: 0;
+    text-align: left;
+    font-size: var(--fs-xs);
+  }
+
+  .edgeDone {
+    stroke: var(--research);
+  }
+
+  .edgeOpen {
+    stroke: var(--research);
+    stroke-dasharray: 4 3;
+    animation: pulse 1.8s var(--ease) infinite alternate;
+  }
+
+  .edgeLocked {
+    stroke: var(--ink-3);
+    stroke-dasharray: 2 4;
+    opacity: 0.7;
+  }
+}
+
+/* Light along edges into papers that just opened (opacity only). */
+@keyframes pulse {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

@@ -68,7 +68,8 @@ describe('Game', () => {
   });
 
   it('fast-forwards exactly the requested span, treating negative and NaN spans as zero', () => {
-    const g = newGame();
+    // Demo content only: the M1 experiments line would add insight from the starting card.
+    const g = newGame(calm);
     g.state.owned['grad_student'] = 2;
     g.markDirty();
     g.advance(3600);

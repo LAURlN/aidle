@@ -25,7 +25,7 @@ Fixtures (`src/ui/dev/fixtures.ts`) build a state by running real commands, and 
 |---|---|
 | `fresh` | new game: the opening verb, one teased row |
 | `early` | a few minutes in: generators bought, income running |
-| `research` | Research and World hubs open, cash, a model, staff hired |
+| `research` | Research and World hubs open, cash, a model |
 | `decision` | `research` plus an open decision card (the game auto-paused) |
 | `late` | every unlock fired, lots of resources |
 | `funding` | Market open, investors calling, a round taken, a year of burn (Finance chart, P&L, offer) |
@@ -34,6 +34,7 @@ Fixtures (`src/ui/dev/fixtures.ts`) build a state by running real commands, and 
 | `ended` | bankrupt: the ending report and "New game" |
 | `infra` | 2017, Split live: a mixed fleet with idle racks, cards on order, three leases and one being built |
 | `data` | mid-2023, Lab › Data: crawls in and on the way, four licences and book scans, Corpus Garden combos and a weed, a queued run's need |
+| `talent` | 2017, Split live: papers read, two years of hiring history, a fading layoff, infra staff and the engineer access dial |
 
 Add a fixture when you need a new state; build it from commands, never from stored JSON. `?debug=1` also shows the **Dev** button (time warp ×1–×1000, skip time, give resources, unlock all, fire an event, stat explainer). `?theme=light|dark` forces a theme without saving it.
 

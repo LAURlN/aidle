@@ -142,6 +142,8 @@ export interface ModelsFlows {
   bar: Record<string, number>;
   /** Tokens the next waiting data-area pre-training run needs, at today's train rate. */
   dataNeed: number;
+  /** Serving compute staff use through engineer access (`serve.internal`, research), FLOP/s. */
+  internal: number;
 }
 
 /** Last pre-training config, for "repeat last run". */
@@ -175,7 +177,7 @@ export interface ModelsState {
 
 export const REPORT_LIMIT = 20;
 
-export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0 });
+export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0, internal: 0 });
 
 export function initModels(): ModelsState {
   const rivals = {} as Record<AreaId, RivalModel[]>;

@@ -30,6 +30,7 @@ export const READS = {
   headroom: 'ceiling.headroom',
   hackMult: 'rl.hackMult',
   safety: 'safety.coverage',
+  internal: 'serve.internal',
 } as const;
 
 /** Request flags from events (D18): roll back a loss spike, or push on through it. */

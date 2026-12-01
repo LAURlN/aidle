@@ -9,18 +9,20 @@ import { dataCurves, dataPanels, dataResources, dataSources, dataStats, dataTuni
 import { cash, crisisEvent, endings, financeCurves, financePanels, financeStats, financeTuning, financeUnlocks } from './finance.ts';
 import { computeTuning, facilities, fleetTuning, hardware, hardwareCurves, hardwarePanels, hardwareStats, hardwareUnlocks, split } from './hardware.ts';
 import { areas, focus, modelPanels, modelStats, modelsTuning, modelUnlocks, sizes } from './models.ts';
+import { researchNodes, researchPanels, researchStats, researchTuning, researchUnlocks } from './research.ts';
+import { staffCurves, staffPanels, staffRoles, staffStats, staffTuning, staffUnlocks } from './staff.ts';
 import { stubStats } from './stubs.ts';
 
 export const pack: ContentPack = {
   id: 'm1',
-  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning },
+  tuning: { finance: financeTuning, fleet: fleetTuning, compute: computeTuning, models: modelsTuning, data: dataTuning, research: researchTuning, staff: staffTuning },
   resources: [cash, ...dataResources],
-  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...stubStats],
-  curves: [...financeCurves, ...hardwareCurves, ...dataCurves],
+  stats: [...calendarStats, ...financeStats, ...hardwareStats, ...modelStats, ...dataStats, ...researchStats, ...staffStats, ...stubStats],
+  curves: [...financeCurves, ...hardwareCurves, ...dataCurves, ...staffCurves],
   endings,
   events: [crisisEvent],
-  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks],
-  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels],
+  unlocks: [...financeUnlocks, ...hardwareUnlocks, ...modelUnlocks, ...dataUnlocks, ...researchUnlocks, ...staffUnlocks],
+  panels: [...financePanels, ...hardwarePanels, ...modelPanels, ...dataPanels, ...researchPanels, ...staffPanels],
   hardware,
   facilities,
   split,
@@ -28,4 +30,6 @@ export const pack: ContentPack = {
   sizes,
   focus,
   dataSources,
+  research: researchNodes,
+  staff: staffRoles,
 };

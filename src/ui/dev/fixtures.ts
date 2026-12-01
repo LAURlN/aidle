@@ -32,7 +32,6 @@ const research: Build = (g) => {
   g.dispatch('debug/grant', { res: 'cash', amount: 2000 });
   settle(g);
   g.dispatch('economy/buy', { id: 'gpu_rig', qty: 3 });
-  g.dispatch('staff/hire', { role: 'research', count: 2 });
   settle(g, 120);
   g.dispatch('models/register', { name: 'Garage-1', area: 'vision', size: 'mini', focus: { reasoning: 1, speed: 1 }, runC: 17.7, dataTokens: 1.2e9 });
 };
@@ -189,7 +188,37 @@ const data: Build = (g) => {
   settle(g, 2);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data };
+
+/**
+ * Research and people (S3): two years of hiring with monthly history, papers
+ * read (one ahead of its year), a layoff still fading, then 2017 with the
+ * Split, infra staff and the engineer access dial open.
+ */
+const talent: Build = (g) => {
+  research(g);
+  for (const id of ['research_hub', 'talent']) g.dispatch('debug/unlock', { id });
+  g.dispatch('debug/grant', { res: 'cash', amount: 4e7 });
+  g.dispatch('debug/grant', { res: 'insight', amount: 4_000 });
+  for (const node of ['relu_dropout', 'cuda_kernels', 'data_aug', 'multi_gpu', 'word_vectors', 'adam', 'attention']) g.dispatch('research/buy', { node });
+  for (let month = 0; month < 30; month++) {
+    g.dispatch('staff/hire', { role: 'research', count: 1 });
+    settle(g, 90);
+  }
+  g.dispatch('staff/layoff', { role: 'research', count: 3 });
+  settle(g, 180);
+  g.state.time.day += 365 * 2.2; // to spring 2017
+  for (const id of ['infra_hub', 'split', 'engineer_access']) g.dispatch('debug/unlock', { id });
+  g.dispatch('debug/mod', { stat: 'lab.bestReal.text', value: 25.6 });
+  g.dispatch('debug/mod', { stat: 'lab.c', value: 24 });
+  g.dispatch('research/setAccess', { a: 0.3 });
+  for (let i = 0; i < 4; i++) {
+    g.dispatch('staff/hire', { role: 'infra', count: 1 });
+    g.dispatch('staff/hire', { role: 'research', count: 5 });
+    settle(g, 150);
+  }
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

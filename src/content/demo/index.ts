@@ -12,7 +12,7 @@
  * as before in 2012–2016. Cash and its P&L lines now come from the m1 pack.
  */
 import type { ContentPack } from '#engine/core/content.ts';
-import { economyStats, staff } from './economy.ts';
+import { economyStats } from './economy.ts';
 import { trainingInputs } from './models.ts';
 import { events, feed, news } from './stories.ts';
 
@@ -99,5 +99,4 @@ export const pack: ContentPack = {
   events,
   feed,
   news,
-  staff,
 };

@@ -23,7 +23,7 @@ import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/s
 import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, SEC_PER_DAY, smallerThan } from './formula.ts';
-import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, running, trainCompute, trainDemand } from './training.ts';
+import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, running, trainCompute, trainDemand } from './training.ts';
 import { emptyFlows, initModels, JOB, MODEL, REPORT, RIVAL, RL_RUN, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
 export type { BaseRun, Job, ModelEntry, ModelsState, Report, RivalModel, RlRun } from './state.ts';
@@ -152,13 +152,16 @@ function computeFlows(ctx: Ctx, t: ModelsDef): ModelsFlows {
   for (const a of ctx.content.areas) bar[a.id] = barAt(ctx, a.id, ctx.state.time.day);
   const next = ctx.slice.queue.find((j) => j.startDay < 0 && j.kind === 'pretrain' && ctx.content.byId.areas.get(j.area)?.data);
   const dataNeed = next ? needOf(t, next.days * SEC_PER_DAY * ratePerJob(c, 1), ctx.content.byId.sizes.get(next.size)?.dataMult ?? 1) : 0;
-  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed };
+  const raw = ctx.content.byId.stats.has(READS.internal) ? ctx.stat(READS.internal) : 0;
+  const internal = Number.isFinite(raw) ? Math.max(0, raw) : 0;
+  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed, internal };
 }
 
 /** Rebuild stats only when a flow moves by more than 0.5 % (C-like values: 0.005). */
 function flowsChanged(a: ModelsFlows, b: ModelsFlows): boolean {
   if (a.jobs !== b.jobs || a.yolo !== b.yolo) return true;
   if (Math.abs(a.dataNeed - b.dataNeed) > 0.005 * Math.max(a.dataNeed, b.dataNeed)) return true;
+  if (Math.abs(a.internal - b.internal) > 0.005 * Math.max(a.internal, b.internal)) return true;
   if (Math.abs(a.trainDemand - b.trainDemand) > 0.005 * Math.max(Math.abs(a.trainDemand), Math.abs(b.trainDemand))) return true;
   return Object.keys(b.bar).some((k) => Math.abs((a.bar[k] ?? 0) - (b.bar[k] ?? 0)) > 0.005);
 }
@@ -224,6 +227,8 @@ export const models = defineSystem({
       { stat: 'train.yolo', op: 'flat', value: f.yolo, source: src('A YOLO run is going') }, // [NEON]
       { stat: 'safety.need', op: 'flat', value: 0.02 * f.trainDemand, source: src('2 % of training work') }, // [NEON]
       { stat: 'train.dataNeed', op: 'flat', value: f.dataNeed, source: src('Next queued run at today’s compute') }, // [NEON]
+      // Engineer access (GDD §2.4): staff using the best model is serving work. S6 adds products' demand.
+      { stat: 'serve.demand', op: 'flat', value: f.internal ?? 0, source: src('Engineers using the model') }, // [NEON]
     ];
     return all.filter((m) => content.byId.stats.has(m.stat) && m.value !== 0);
   },

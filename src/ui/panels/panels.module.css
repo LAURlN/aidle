@@ -48,28 +48,6 @@
   border-top: 1px solid var(--rule);
 }
 
-.role {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
-  border-top: 1px solid var(--rule);
-}
-
-.role:first-child {
-  border-top: 0;
-}
-
-.role span {
-  font-size: var(--fs-sm);
-}
-
-.roleActions {
-  display: flex;
-  gap: var(--sp-1);
-}
-
 @container pane (max-width: 480px) {
   .split li {
     grid-template-columns: 5rem minmax(0, 1fr) 3.5rem;

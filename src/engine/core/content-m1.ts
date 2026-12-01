@@ -5,10 +5,12 @@
  */
 import type { DataDef } from './content-data.ts';
 import type { ComputeDef, FleetDef } from './content-infra.ts';
+import type { ResearchDef, StaffDef } from './content-people.ts';
 import type { AreaId, Cond, Id, RlMethod } from './types.ts';
 
 export type * from './content-data.ts';
 export type * from './content-infra.ts';
+export type * from './content-people.ts';
 
 /**
  * A piecewise table over a number, usually the calendar year (decisions D20).
@@ -32,12 +34,7 @@ export interface EndingDef {
 // ── M1 lists, declared empty in S1 (GDD §7.1.5). Each owning slice extends its
 // own interface; keep the fields here minimal until then. ──────────────────
 
-// HardwareDef and FacilityDef (S2) live in content-infra.ts.
-/** A research node (S3, GDD §5.4). */
-export interface ResearchNodeDef {
-  id: Id;
-  name: string;
-}
+// HardwareDef and FacilityDef (S2) live in content-infra.ts; ResearchNodeDef (S3) in content-people.ts.
 /** A market segment (S6, GDD §5.5). */
 export interface SegmentDef {
   id: Id;
@@ -234,4 +231,6 @@ export interface Tuning {
   compute?: ComputeDef;
   models?: ModelsDef;
   data?: DataDef;
+  research?: ResearchDef;
+  staff?: StaffDef;
 }
