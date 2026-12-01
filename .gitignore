@@ -1,2 +1,27 @@
 # Local-only notes (real-name mappings, gossip sources). Never publish.
 docs/private/
+
+# Dependencies and build output
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# Test and tool output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+tools/balance/out/
+shots/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*

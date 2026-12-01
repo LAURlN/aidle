@@ -1,0 +1,11 @@
+{
+  // Purity guard: engine, content and shared code compile with no DOM and no Node
+  // globals. Using `document`, `window`, `localStorage` or `process` here fails `npm run typecheck`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023"],
+    "types": []
+  },
+  "include": ["src/engine", "src/content", "src/shared"],
+  "exclude": ["**/*.test.ts"]
+}
