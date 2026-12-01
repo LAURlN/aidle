@@ -32,7 +32,7 @@
 
 .sliderRow {
   display: grid;
-  gap: var(--sp-1);
+  gap: 0;
 }
 
 .sliderHead {

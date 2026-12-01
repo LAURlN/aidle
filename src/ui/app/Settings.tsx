@@ -44,7 +44,7 @@ function VolumeSlider(props: { id: string; label: string; value: number; muted: 
     <div class={css['sliderRow']} data-muted={props.muted}>
       <div class={css['sliderHead']}>
         <label for={props.id}>{props.label}</label>
-        <span class={`${k['num']} ${css['sliderVal']}`}>{fmt.pct(pct / 100)}</span>
+        <span class={`${k['num']} ${css['sliderVal']}`}>{`${fmt.num(pct)}%`}</span>
       </div>
       <input
         id={props.id}
