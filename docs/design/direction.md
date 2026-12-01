@@ -11,7 +11,7 @@ Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. ver
 ## 1. Pillars (every feature is judged against these)
 
 1. **Ride the curve.** Capability is one honest number on a log scale, in real units. Every order of magnitude should feel like an event.
-2. **Growth never stops; decisions bend it.** An idle economy runs at all times. Every 2–10 minutes a decision (run design, launch, bill, incident) changes multipliers and odds, never just "wait".
+2. **A real business at a calm pace.** Everything costs money, and much of it costs money every month: salaries, power, upkeep. Cash can go negative, and burning it to win the race is a legitimate strategy. The pace is slow and unhurried: few decisions, none of them urgent by default, and plenty of time to look at your lab. (Owner, 2026-12-01; replaces "a decision every 2–10 minutes".)
 3. **The screen never gains more than it loses.** When an era opens, the previous era's busywork retires into one automated line with a policy toggle.
 4. **Your automation is your model, and it can lie.** The genre's core pleasure, handing off the clicking, becomes the late game's dread. Safety is an investigation, not a health bar.
 5. **Grounded and wry.** Real mechanics (scaling laws, HBM shortages, interconnect queues), dry humor, recognizable parodies. Serious when it counts.
@@ -35,6 +35,30 @@ Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. ver
 - **The calendar advances with the field frontier**, not with wall-clock time. History moves when the race does.
 - Costs: physical assets ×1.12–1.15 per unit; headcount ×1.07 with milestone bonuses.
 - Native doubles should suffice: C caps near 30–35 and cash near world GDP. The architect confirms.
+
+## 2b. Running costs, demand and runway (owner, 2026-12-01)
+
+Unlike most incremental games, AIdle is not "everything makes money". You run a company with a burn rate.
+
+- **Recurring costs.** One-off purchases are the exception.
+  - **Staff** are a roster with salaries, paid continuously. Roles: research, infra, product, safety. Hiring takes time. Salaries follow the talent market, so a rival's poaching spree raises everyone's price. Layoffs save money but cost morale and Heat.
+  - **GPUs** cost money to buy and then keep costing: power, maintenance and depreciation. Old generations lose value and burn more watts per FLOP, so "when to retire the old fleet" is a real choice.
+  - **Facilities and power:** datacenter leases, power contracts (Era 4 lets you own the plant), recurring data licences.
+  - The HUD shows the **net** cash rate. When it's negative, the HUD shows **runway** ("runway 14 mo") instead.
+- **Cash can go negative.** Burning is normal, and real labs lose billions. You cover it with funding rounds (hype and valuation; see Hype Debt), debt (including loans backed by your GPUs), or revenue. Hitting zero is not instant game over. It forces bad options: an emergency raise at a down round (dilution, a board seat), fire-selling GPUs, layoffs, or an acquisition offer. These tie into the Spin-Out. **Offline safety:** while you're away, standing orders cut spending (pause hiring, defer runs) before cash runs out, so you never go broke offline without warning.
+- **Compute only earns when it has work.** Each slice of the Split has its own bottleneck. Unused capacity is **idle**: it still costs upkeep and produces nothing. In the rack hall, idle racks are drawn hatched or dark.
+  - **Serve** needs **demand**. Demand comes from model quality vs. price vs. rivals (the Pareto chart), the size of each area's market, hype, and your price per product. Putting 90% of compute on Serve with demand for 40% wastes half of it. Too little Serve brings rate limits, churned users and Heat.
+  - **Train** needs a queued run and enough Data (or Environments for RL; see 5d).
+  - **Research** needs researchers. Compute per researcher has diminishing returns.
+  - **Safety** needs safety staff.
+  - The Split UI shows each slice's **utilization** (used vs. allocated), so misallocation is visible at a glance and never hidden behind a tooltip. Idle capacity can be sold on the Compute Exchange.
+- **Slow pace.** In the mid-game, a meaningful decision arrives roughly every 10–20 minutes, not every 2. Most decisions have no deadline, or a long one. Nothing punishes the player for being away. The balance bot measures decisions per hour and flags anything that crowds the player.
+
+## 2c. Using your own models internally (owner, 2026-12-01; Era 3+)
+
+- **Engineer access.** A dial for how much compute your staff may spend using your own models (coding and research assistants). More access gives a bigger Insight and research-speed multiplier, which grows with model quality. It costs inference compute that would otherwise serve customers. This is the on-ramp to the RSI loop. Starting value: ≈1.7× research speedup, a real 2026 measurement. Risks: leaks, and from Era 5 the model reading its own training code (Drift).
+- **Internal-only models.** Train models you never release: research assistants and coding agents tuned for your team. They earn no revenue and don't appear on leaderboards, so they draw no release Heat and rivals can't see how capable you really are (it ties into Publish vs. Hoard).
+- **Judge and reward models.** Train models whose only job is grading RL runs (see 5d). A better judge makes RL more efficient and harder to reward-hack. A weak judge gets gamed. It's a quiet, unglamorous investment that pays off later.
 
 ## 3. Eras and unlock order
 
@@ -175,6 +199,7 @@ Placeholder cast (to be replaced by the writers' room):
 Eras 1–3 with:
 - Experiments, GPUs, Papers, Training Runs, the Split, Data, Corpus Garden.
 - The model portfolio: vision → text → image generation as the first extra area; size tiers, spec focus, own distillation.
+- Running costs: salaried staff roster, GPU upkeep and depreciation, net rate and runway in the HUD, negative cash with funding rounds and debt, the zero-cash crisis, per-slice utilization with idle compute, Serve demand. Engineer access to your own models (internal-only and judge models in M2).
 - Pre-training vs. post-training: base + RL stack, the squeeze-or-start-fresh decision, RLHF and RL with verifiable rewards, reward hacking (agentic and world-model RL come in M2).
 - Rivals with per-area leaderboards, the Intelligence Index and the Pareto chart.
 - Launch Table, Heat and basic incidents, the first Spin-Out.
