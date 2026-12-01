@@ -7,9 +7,9 @@
 }
 
 .tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3) var(--sp-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--sp-3) var(--sp-4);
 }
 
 /* ── chart ─────────────────────────────────────────────── */
@@ -81,7 +81,9 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: var(--sp-1) var(--sp-3);
+  min-height: 2.6em;
   font-size: var(--fs-xs);
   color: var(--ink-2);
 }
@@ -156,6 +158,13 @@
   color: var(--ink-2);
 }
 
+.pending {
+  min-height: 1.25em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
 .actions {
   display: flex;
   gap: var(--sp-2);
@@ -171,8 +180,8 @@
   flex-direction: column;
   justify-content: center;
   align-items: flex-end;
-  min-width: 96px;
-  min-height: 48px;
+  min-width: 108px;
+  min-height: 58px;
   padding: var(--sp-1) var(--sp-3);
   border: 1px solid var(--rule);
   border-radius: var(--r);
@@ -190,6 +199,7 @@
 
 .hire b {
   font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 
 .price {

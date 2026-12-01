@@ -89,43 +89,6 @@ export function Experiments() {
         <span class={k['muted']}>Pick one · runs on free GPU</span>
       </div>
 
-      {activeDef && (
-        <div class={css['active']} data-state={gpuFree ? 'running' : 'waiting'} data-testid="experiment-active">
-          <div class={css['activeTop']}>
-            <button
-              type="button"
-              class={css['activeInfo']}
-              onClick={() => select({ kind: 'experiment', id: activeDef.id })}
-              aria-label={`${activeDef.name} details`}
-            >
-              <b>{activeDef.name}</b>
-              <span class={css['badge']} data-state={gpuFree ? 'running' : 'waiting'}>
-                {gpuFree ? '▸ Running' : '⏸ Waiting for GPU'}
-              </span>
-            </button>
-            <button
-              type="button"
-              class={`${k['btn']} ${k['small']} ${css['cancelBtn']}`}
-              data-testid="experiment-cancel"
-              onClick={() => command('research/cancelExperiment', {})}
-              aria-label={`Cancel ${activeDef.name}`}
-            >
-              Cancel
-            </button>
-          </div>
-          <Meter value={activePct} label={`${activeDef.name} progress`} />
-          <div class={`${css['activeMeta']} ${k['num']}`}>
-            <span>
-              {fmt.pct(activePctLabel)} ·{' '}
-              {gpuFree
-                ? `${fmt.num(activeLeft)} d left (${fmt.duration(activeSecLeft)})`
-                : `${fmt.num(activeLeft)} d left · paused for training`}
-            </span>
-            <span class={css['payout']}>+✦ {fmt.num(activePayout)}</span>
-          </div>
-        </div>
-      )}
-
       <ul class={css['list']} aria-label="Offered experiments">
         {offered.map((def) => {
           const payout = experimentPayout(def, yieldMult);
@@ -167,6 +130,43 @@ export function Experiments() {
           );
         })}
       </ul>
+
+      {activeDef && (
+        <div class={css['active']} data-state={gpuFree ? 'running' : 'waiting'} data-testid="experiment-active">
+          <div class={css['activeTop']}>
+            <button
+              type="button"
+              class={css['activeInfo']}
+              onClick={() => select({ kind: 'experiment', id: activeDef.id })}
+              aria-label={`${activeDef.name} details`}
+            >
+              <b>{activeDef.name}</b>
+              <span class={css['badge']} data-state={gpuFree ? 'running' : 'waiting'}>
+                {gpuFree ? '▸ Running' : '⏸ Waiting for GPU'}
+              </span>
+            </button>
+            <button
+              type="button"
+              class={`${k['btn']} ${k['small']} ${css['cancelBtn']}`}
+              data-testid="experiment-cancel"
+              onClick={() => command('research/cancelExperiment', {})}
+              aria-label={`Cancel ${activeDef.name}`}
+            >
+              Cancel
+            </button>
+          </div>
+          <Meter value={activePct} label={`${activeDef.name} progress`} />
+          <div class={`${css['activeMeta']} ${k['num']}`}>
+            <span>
+              {fmt.pct(activePctLabel)} ·{' '}
+              {gpuFree
+                ? `${fmt.num(activeLeft)} d left (${fmt.duration(activeSecLeft)})`
+                : `${fmt.num(activeLeft)} d left · paused for training`}
+            </span>
+            <span class={css['payout']}>+✦ {fmt.num(activePayout)}</span>
+          </div>
+        </div>
+      )}
 
       <div class={css['footer']}>
         <StatTile stat="insight.rate" label="Insight" rate />

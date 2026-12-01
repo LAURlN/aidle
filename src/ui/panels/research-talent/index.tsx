@@ -50,12 +50,10 @@ function RoleRow({ def }: { def: StaffRoleDef }) {
       <button type="button" class={css['info']} onClick={() => select({ kind: 'stat', id: def.countStat })} aria-label={`${def.name}: details`}>
         <span class={css['name']}>
           {def.name}
-          <span class={css['count']}>
-            ×{heads}
-            {pending !== '0' && ` +${pending} joining ${next}`}
-          </span>
+          <span class={css['count']}>×{heads}</span>
         </span>
         <span class={css['meta']}>{meta}</span>
+        <span class={css['pending']}>{pending !== '0' ? `+${pending} joining ${next}` : '\u00A0'}</span>
       </button>
       <span class={css['actions']}>
         <button type="button" class={`${k['btn']} ${css['side']}`} disabled={heads === '0'} onClick={() => command('staff/layoff', { role: def.id, count: 1 })} aria-label={`Let one ${def.name} go`}>

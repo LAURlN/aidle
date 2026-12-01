@@ -40,7 +40,9 @@
 .bar figcaption {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: var(--sp-1) var(--sp-4);
+  min-height: 2.8em;
 }
 
 .caption b {
@@ -62,6 +64,10 @@
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-4);
   padding: var(--sp-2) var(--sp-3);
+}
+
+.crawl > button {
+  min-width: 8.5rem;
 }
 
 .choices {
@@ -129,6 +135,7 @@
 }
 
 .hint {
+  min-height: 2.8em;
   font-size: var(--fs-sm);
   color: var(--ink-2);
 }

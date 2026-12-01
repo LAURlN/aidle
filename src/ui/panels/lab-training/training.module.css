@@ -24,6 +24,7 @@
 }
 
 .heroHead p {
+  min-height: 1.4em;
   font-size: var(--fs-sm);
 }
 
@@ -253,7 +254,11 @@
 }
 
 .preview dd {
+  min-height: 1.4em;
   font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .actions {

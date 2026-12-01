@@ -70,6 +70,7 @@ export function LossChart({ game: g }: { game: Game }) {
           <p class={k['muted']}>
             {!name && (labC > 0 ? `Lab C ${fmt.c(labC)}. Queue a run below.` : 'Queue a run below to start the loss curve.')}
             {name && forecastOn !== 1 && `C ${fmt.c(nowC)} so far`}
+            {name && forecastOn === 1 && !last && 'Starting run…'}
             {name && forecastOn === 1 && last && (
               <>
                 Loss running <b data-tone={gap <= 0 ? 'good' : 'bad'}>{fmt.pct(Math.abs(gap))} {gap <= 0 ? 'under' : 'over'}</b> the scaling-law forecast
@@ -77,12 +78,10 @@ export function LossChart({ game: g }: { game: Game }) {
             )}
           </p>
         </div>
-        {name && (
-          <p class={css['progress']}>
-            <b class={k['num']}>{fmt.pct(p)}</b>
-            <span class={k['muted']}>{fmt.duration(secLeft)} left</span>
-          </p>
-        )}
+        <p class={css['progress']} aria-hidden={!name || undefined}>
+          <b class={k['num']}>{name ? fmt.pct(p) : '—'}</b>
+          <span class={k['muted']}>{name ? `${fmt.duration(secLeft)} left` : 'idle'}</span>
+        </p>
       </header>
       <figure class={css['chart']}>
         {sample && (

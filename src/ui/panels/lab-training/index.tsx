@@ -27,9 +27,9 @@ function Training() {
           <LossChart game={g} />
         </section>
       )}
-      <UnreadReport />
       {runs && <RunConfig />}
       <Queue />
+      <UnreadReport />
       <Experiments />
     </>
   );

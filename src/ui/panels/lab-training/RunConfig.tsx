@@ -51,7 +51,7 @@ function preview(g: Game, cfg: Cfg): string[] {
   return [
     F > 0 ? fmt.c(c) : '—',
     F > 0 ? fmt.c(cap) : '—',
-    area?.data ? `${fmt.unit('tokens', have)} of ${fmt.unit('tokens', need)}` : 'public sets, none needed',
+    area?.data ? `${fmt.unit('tokens', have)} of ${fmt.unit('tokens', need)}` : 'public sets',
     need > have ? '1' : '',
     fmt.duration(Math.ceil(sec)),
     bar > 0 ? `${fmt.c(bar)} (${fmt.cDelta(cap - bar)})` : '—',

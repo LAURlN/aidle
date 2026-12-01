@@ -128,20 +128,20 @@ function SourceRow({ def }: { def: DataSourceDef }) {
             {def.short}
           </span>
           {def.name}
-          {held !== '0' && <span class={fl['count']}>×{held}</span>}
+          {(def.kind === 'licence' || def.kind === 'oneoff') && <span class={fl['count']}>×{held}</span>}
         </span>
         <span class={fl['meta']}>{meta}</span>
         {!open && label && <span class={fl['meta']}>not on offer yet</span>}
       </button>
       {label && (
         <span class={fl['actions']}>
-          {def.kind === 'licence' && held !== '0' && (
-            <button type="button" class={`${k['btn']} ${fl['side']}`} onClick={() => command('data/cancel', { source: def.id })} aria-label={`Cancel one ${def.name} licence`}>
+          {def.kind === 'licence' && (
+            <button type="button" class={`${k['btn']} ${fl['side']}`} disabled={held === '0'} onClick={() => command('data/cancel', { source: def.id })} aria-label={`Cancel one ${def.name} licence`}>
               Cancel
             </button>
           )}
           {def.kind === 'optin' ? (
-            <button type="button" class={`${k['btn']} ${held !== '0' ? k['primary'] : ''}`} aria-pressed={held !== '0'} disabled={!open && held === '0'} onClick={act}>
+            <button type="button" class={`${k['btn']} ${fl['toggle']} ${held !== '0' ? k['primary'] : ''}`} aria-pressed={held !== '0'} disabled={!open && held === '0'} onClick={act}>
               {label}
             </button>
           ) : (
