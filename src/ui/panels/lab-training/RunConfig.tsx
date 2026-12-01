@@ -18,6 +18,7 @@ import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
 import { Icon } from '#ui/kit/Icon.tsx';
 import k from '#ui/kit/kit.module.css';
+import { defaultFocusForArea, FocusPicker } from './FocusPicker.tsx';
 import { DistillRunForm, RlRunForm } from './PostTrainForm.tsx';
 import css from './training.module.css';
 
@@ -94,18 +95,19 @@ export function RunConfig() {
       if (!t) return [];
       const rl = t.rlMethods.some((m) => isUnlocked(g.state, m.unlock)) ? '1' : '';
       const dist = isUnlocked(g.state, t.gates.distill) ? '1' : '';
-      return [isUnlocked(g.state, t.gates.sizesFocus) ? '1' : '', String(g.state.models.queue.length), String(t.maxQueue), g.state.models.hasLast ? '1' : '', rl, dist, ...openAreas(g), '|', ...openLengths(g, t).map(String)];
+      const focus = isUnlocked(g.state, t.gates.focus ?? t.gates.sizesFocus) ? '1' : '';
+      return [isUnlocked(g.state, t.gates.sizesFocus) ? '1' : '', focus, String(g.state.models.queue.length), String(t.maxQueue), g.state.models.hasLast ? '1' : '', rl, dist, ...openAreas(g), '|', ...openLengths(g, t).map(String)];
     },
     [],
     shallowEq,
   ).value;
-  const [free, queued, max, hasLast, rlOpen, distillOpen, ...rest] = open;
+  const [free, focusOpen, queued, max, hasLast, rlOpen, distillOpen, ...rest] = open;
   const bar = rest.indexOf('|');
   const areas = rest.slice(0, bar);
   const lengths = rest.slice(bar + 1).map(Number);
 
   const [kind, setKind] = useState<RunKind>('pretrain');
-  const [cfg, setCfg] = useState<Cfg>(() => ({ area: 'vision', size: 'pro', focus: Object.fromEntries(g0.content.focus.map((f) => [f.id, 1])), days: 7, yolo: false }));
+  const [cfg, setCfg] = useState<Cfg>(() => ({ area: 'vision', size: 'pro', focus: defaultFocusForArea('vision', g0.content), days: 7, yolo: false }));
   const [name, setName] = useState('');
 
   const availableKinds: { id: RunKind; name: string }[] = [{ id: 'pretrain', name: 'Pre-train' }];
@@ -121,9 +123,18 @@ export function RunConfig() {
   if (!t) return null;
 
   const set = (patch: Partial<Cfg>): void => setCfg({ ...live, ...patch });
+  const pickArea = (nextArea: string): void => set({ area: nextArea, focus: defaultFocusForArea(nextArea, g0.content) });
   const full = Number(queued) >= Number(max);
   const queue = (): void => {
-    const p: QueueRun = { kind: 'pretrain', area: live.area as AreaId, days: live.days, yolo: live.yolo, ...(name.trim() ? { name: name.trim() } : {}), ...(free ? { size: live.size as SizeTier, focus: live.focus } : {}) };
+    const p: QueueRun = {
+      kind: 'pretrain',
+      area: live.area as AreaId,
+      days: live.days,
+      yolo: live.yolo,
+      ...(name.trim() ? { name: name.trim() } : {}),
+      ...(free ? { size: live.size as SizeTier } : {}),
+      ...(focusOpen ? { focus: live.focus } : {}),
+    };
     if (command('models/queueRun', p).ok) setName('');
   };
 
@@ -164,7 +175,7 @@ export function RunConfig() {
               />
             </label>
             <div class={css['areaGroup']}>
-              <Seg label="Area" options={areaOptions} value={area} onPick={(a) => set({ area: a })} testId="run-area" />
+              <Seg label="Area" options={areaOptions} value={area} onPick={pickArea} testId="run-area" />
               {lockedAreas.length > 0 && (
                 <ul class={css['lockHints']} data-testid="area-locks">
                   {lockedAreas.map((a) => (
@@ -180,18 +191,7 @@ export function RunConfig() {
             </div>
             {free && <Seg label="Size" options={g0.content.sizes.map((s) => ({ id: s.id as string, name: s.name }))} value={live.size} onPick={(s) => set({ size: s })} />}
             <Seg label="Length" options={lengths.map((d) => ({ id: d, name: `${d} d` }))} value={days} onPick={(d) => set({ days: d })} />
-            {free && (
-              <fieldset class={css['focus']}>
-                <legend class={css['fieldLabel']}>Focus</legend>
-                {g0.content.focus.map((f) => (
-                  <label key={f.id}>
-                    <span>{f.name}</span>
-                    <input type="range" min={0} max={4} step={1} value={live.focus[f.id] ?? 0} onInput={(e) => set({ focus: { ...live.focus, [f.id]: Number(e.currentTarget.value) } })} />
-                    <span class={k['num']}>{live.focus[f.id] ?? 0}</span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            {focusOpen && <FocusPicker area={area} content={g0.content} focus={live.focus} onChange={(nextFocus) => set({ focus: nextFocus })} />}
             <label class={css['yolo']}>
               <input type="checkbox" checked={live.yolo} onChange={(e) => set({ yolo: e.currentTarget.checked })} />
               <span>

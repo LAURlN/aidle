@@ -195,6 +195,8 @@ test('Plan a run supports RL and Distil once unlocked; Models hides ceilings eve
   // Portfolio fixture fills all 3 queue slots; cancel one waiting job to test queuing from Plan a run.
   await page.getByRole('region', { name: 'Training queue' }).getByRole('button', { name: /^Cancel/ }).last().click();
   const kind = page.getByTestId('run-kind');
+  await expect(page.getByTestId('focus-picker')).toBeVisible();
+  await page.getByTestId('focus-preset-fast').click();
   await kind.getByRole('button', { name: 'Post-train (RL)' }).click();
   await expect(page.getByTestId('rl-preview')).toBeVisible();
   await expect(page.getByTestId('rl-preview')).not.toContainText(/ceiling/i);
@@ -242,6 +244,10 @@ test('Research: a paper can be read and a researcher hired', async ({ page }) =>
   const paper = page.getByTestId('paper-batchnorm');
   await paper.getByRole('button', { name: /^Read Batch norm/ }).click();
   await expect(paper).toHaveAttribute('data-status', 'done');
+  await page.getByTestId('tab-research_focus').click();
+  await expect(page.getByTestId('track-vision_craft')).toBeVisible();
+  await page.getByTestId('track-focus-vision_craft').click();
+  await expect(page.getByTestId('track-vision_craft')).toContainText('100 %');
   await page.getByTestId('tab-research_talent').click();
   const role = page.getByTestId('role-research');
   await role.getByRole('button', { name: /^Hire 1 Researcher/ }).click();

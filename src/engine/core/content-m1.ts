@@ -186,8 +186,10 @@ export interface ModelsDef {
     runs: Id;
     /** Before this fires, a running job takes all compute (no Split yet, GDD §2.4). */
     split: Id;
-    /** Size and focus choices; before it, runs are Pro with an even focus. */
+    /** Size choices; before it, runs are Pro. */
     sizesFocus: Id;
+    /** Training focus choices (defaults to `sizesFocus` when omitted). */
+    focus?: Id;
     distill: Id;
     autopilot: Id;
     /** Flag that draws the dashed scaling-law forecast. */

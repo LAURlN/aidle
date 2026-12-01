@@ -81,6 +81,7 @@ export const modelsTuning: ModelsDef = {
     runs: 'train_runs',
     split: 'split',
     sizesFocus: 'sizes_focus',
+    focus: 'models_tab',
     distill: 'distill',
     autopilot: 'run_autopilot',
     forecastFlag: 'research.scaling_laws',

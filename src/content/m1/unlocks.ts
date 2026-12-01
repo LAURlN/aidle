@@ -71,7 +71,7 @@ export const unlocks: UnlockDef[] = [
   { id: 'forecast', order: 1180, name: 'Forecast', immediate: true, when: flag('research.scaling_laws'), target: { system: 'forecast' }, blurb: 'A researcher plotted loss against compute. It is a straight line.' },
   // ── After two hours (GDD §4.2) ────────────────────────────────────────────
   { id: 'rivals_text', order: 1300, name: 'Text rivals', when: after('split', LATE, { stat: 'rival.best.text', gte: 1 }), target: { system: 'rivals_text' }, blurb: 'A rival shipped a text model.' },
-  { id: 'sizes_focus', order: 1400, name: 'Sizes and focus', when: after('rivals_text', LATE, { stat: 'lab.bench.text', gte: 1 }, { stat: 'models.count', gte: 4 }), target: { system: 'sizes_focus' }, blurb: 'Smaller is cheaper to run.' },
+  { id: 'sizes_focus', order: 1400, name: 'Model sizes', when: after('rivals_text', LATE, { stat: 'lab.bench.text', gte: 1 }, { stat: 'models.count', gte: 4 }), target: { system: 'sizes_focus' }, blurb: 'Nano, Mini, Pro and Ultra: smaller models are cheaper and faster to serve.' },
   {
     id: 'corpus_garden',
     order: 1520,

@@ -112,11 +112,12 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     const area = ctx.content.byId.areas.get(p.area);
     if (!area || !openAreas(ctx).includes(p.area)) return 'That area is not open yet';
     if (!openLengths(ctx, t).includes(p.days)) return 'That run length is not available';
-    const free = isUnlocked(ctx.state, t.gates.sizesFocus);
-    const size = free ? (p.size ?? 'pro') : 'pro';
+    const sizesOpen = isUnlocked(ctx.state, t.gates.sizesFocus);
+    const focusOpen = isUnlocked(ctx.state, t.gates.focus ?? t.gates.sizesFocus);
+    const size = sizesOpen ? (p.size ?? 'pro') : 'pro';
     if (!oneOf(SIZE_TIERS, size) || !ctx.content.byId.sizes.has(size)) return `Unknown size ${size}`;
     if (p.focus && Object.keys(p.focus).some((f) => !ctx.content.byId.focus.has(f))) return 'Unknown focus axis';
-    const focus = free && p.focus ? normaliseFocus(p.focus) : evenFocus(ctx.content);
+    const focus = focusOpen && p.focus ? normaliseFocus(p.focus) : evenFocus(ctx.content);
     if (!focus) return 'Allocate some focus';
     const n = nextModelNumber(s, p.area);
     if ((p.name?.trim().length ?? 0) > MAX_MODEL_NAME) return `Names are 1–${MAX_MODEL_NAME} characters`;

@@ -1,0 +1,122 @@
+/* Model training focus picker: presets, sliders, % share and live effect badges. Tokens only. */
+
+.box {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.legend {
+  padding: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.preset {
+  min-height: 32px;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--sheet);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.preset:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+
+.presetOn {
+  border-color: var(--run);
+  background: var(--run-tint);
+  color: var(--run);
+}
+
+.rows {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.3fr) minmax(5rem, 1fr) 5.5rem;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.meta {
+  display: grid;
+  min-width: 0;
+}
+
+.meta b {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.meta small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.row input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--run);
+}
+
+.readout {
+  display: grid;
+  justify-items: end;
+  line-height: 1.2;
+}
+
+.readout b {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.readout small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.readout small[data-tone='good'] {
+  color: var(--ok);
+}
+
+@container pane (max-width: 520px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+  }
+
+  .row input[type='range'] {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+}

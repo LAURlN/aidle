@@ -6,7 +6,9 @@ import { Game } from '#engine/game.ts';
 import { portfolioView } from '#ui/panels/lab-models/index.tsx';
 import { cardView } from '#ui/panels/lab-models/ModelCard.tsx';
 import { reportProps } from '#ui/panels/lab-models/reports.tsx';
+import { axesForArea, defaultFocusForArea, presetsForArea } from '#ui/panels/lab-training/FocusPicker.tsx';
 import { rlFuzzyPreview } from '#ui/panels/lab-training/PostTrainForm.tsx';
+import { researchFocusView } from '#ui/panels/research-focus/index.tsx';
 
 const days = (d: number): number => simSecForDays(d, 1, content.pacing.calendar);
 
@@ -75,5 +77,22 @@ describe('hidden ceilings & pre-RL UI', () => {
       ['image', 0],
     ]);
     expect(view.latestArea).toBe('text');
+  });
+
+  it('builds Research › Focus view with open vs locked tracks and area-tailored training focus presets', () => {
+    const g = freshLab(['research_hub']);
+    g.state.research.trackXp['vision_craft'] = 200;
+    const focus = researchFocusView(g);
+    expect(focus.tracks.map((t) => t.id)).toEqual(['vision_craft', 'systems_ops', 'research_craft']);
+    expect(focus.locked.map((t) => t.id)).toContain('text_craft');
+    expect(focus.tracks[0]!.level).toBe(1);
+    expect(focus.tracks[0]!.bonus).toContain('Vision algorithms');
+
+    expect(axesForArea('vision', content).map((a) => a.id)).toEqual(['speed', 'reasoning', 'creative']);
+    expect(axesForArea('text', content)).toHaveLength(5);
+    expect(axesForArea('image', content).map((a) => a.id)).toEqual(['creative', 'reasoning', 'speed']);
+    expect(presetsForArea('text').length).toBeGreaterThanOrEqual(4);
+    expect(defaultFocusForArea('vision', content)['coding']).toBe(0);
+    expect(defaultFocusForArea('vision', content)['speed']).toBeGreaterThan(0);
   });
 });
