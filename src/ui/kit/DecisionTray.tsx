@@ -65,15 +65,17 @@ function DecisionCard({ cardId }: { cardId: string }) {
   );
 }
 
-export function DecisionTray({ showEmpty = true }: { showEmpty?: boolean }) {
+/** `heading` is off inside the tray sheet, whose title already says "Decisions". */
+export function DecisionTray({ heading = true }: { heading?: boolean }) {
   const ids = useView((g) => g.state.events.tray.map((c) => c.cardId), [], shallowEq).value;
   const max = game().content.pacing.decisionTrayMax;
-  if (ids.length === 0 && !showEmpty) return null;
   return (
     <section class={css['tray']} aria-label="Decisions">
-      <h3 class={css['title']}>
-        Decisions <span>{`${ids.length}/${max}`}</span>
-      </h3>
+      {heading && (
+        <h3 class={css['title']}>
+          Decisions <span>{`${ids.length}/${max}`}</span>
+        </h3>
+      )}
       {ids.length === 0 ? <p class={css['none']}>Nothing needs you right now.</p> : ids.map((id) => <DecisionCard key={id} cardId={id} />)}
     </section>
   );

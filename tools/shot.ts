@@ -7,6 +7,11 @@
  *   node tools/shot.ts --fixture research --hub research
  *   node tools/shot.ts --url "?debug=1&fixture=decision" --viewport mobile --theme dark
  *   node tools/shot.ts --base http://localhost:5173/aidle/ --name lab --full
+ *   node tools/shot.ts --fixture decision --viewport mobile --click tray-peek   # open a sheet first
+ *
+ * Viewports: desktop 1440×900, mobile 390×844 (the two the "done" check needs),
+ * plus laptop 1280×800 and compact 820×1180 for the in-between breakpoints.
+ * "both" means desktop + mobile; "all" means every viewport.
  *
  * Files land in `shots/` (git-ignored) as <name>-<viewport>-<theme>.png and the
  * paths are printed, so an agent can open them with its image viewer.
@@ -19,6 +24,8 @@ import { chromium } from '@playwright/test';
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900, isMobile: false, deviceScaleFactor: 1 },
   mobile: { width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 },
+  laptop: { width: 1280, height: 800, isMobile: false, deviceScaleFactor: 1 },
+  compact: { width: 820, height: 1180, isMobile: true, deviceScaleFactor: 2 },
 } as const;
 type ViewportName = keyof typeof VIEWPORTS;
 
@@ -28,6 +35,8 @@ const { values } = parseArgs({
     url: { type: 'string' },
     fixture: { type: 'string' },
     hub: { type: 'string' },
+    /** data-testid to click before the shot (e.g. open-settings, tray-peek). */
+    click: { type: 'string' },
     viewport: { type: 'string', default: 'both' },
     theme: { type: 'string', default: 'both' },
     name: { type: 'string' },
@@ -36,7 +45,8 @@ const { values } = parseArgs({
   },
 });
 
-const viewports: ViewportName[] = values.viewport === 'both' ? ['desktop', 'mobile'] : [values.viewport as ViewportName];
+const viewports: ViewportName[] =
+  values.viewport === 'both' ? ['desktop', 'mobile'] : values.viewport === 'all' ? (Object.keys(VIEWPORTS) as ViewportName[]) : [values.viewport as ViewportName];
 const themes = values.theme === 'both' ? ['light', 'dark'] : [values.theme ?? 'light'];
 const query = values.url ?? (values.fixture ? `?debug=1&fixture=${values.fixture}` : '?debug=1&fixture=fresh');
 const name = values.name ?? values.fixture ?? 'shot';
@@ -55,6 +65,7 @@ try {
       await page.goto(`${values.base}${query}${sep}theme=${theme}`);
       await page.waitForSelector('main');
       if (values.hub) await page.getByTestId(`hub-${values.hub}`).click();
+      if (values.click) await page.getByTestId(values.click).first().click();
       // Let fonts settle and one UI frame render.
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);

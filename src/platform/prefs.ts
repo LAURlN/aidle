@@ -51,6 +51,8 @@ function apply(p: Prefs): void {
   const root = document.documentElement;
   root.dataset['theme'] = effectiveTheme(p);
   root.dataset['reduced'] = String(p.reducedEffects);
+  // Lets fixed bottom bars (the decision peek) sit above the ticker when it is shown.
+  root.dataset['ticker'] = String(p.ticker);
   root.style.setProperty('--ui-scale', String(p.uiScale));
 }
 

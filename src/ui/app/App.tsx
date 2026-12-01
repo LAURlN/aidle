@@ -92,7 +92,7 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
         <LogList />
       </Sheet>
       <Sheet open={s === 'tray'} title="Decisions" onClose={close}>
-        <DecisionTray />
+        <DecisionTray heading={false} />
       </Sheet>
       <Sheet open={s === 'resources'} title="Resources" onClose={close}>
         <div class={css['allRes']}>
