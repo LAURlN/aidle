@@ -66,7 +66,7 @@ function Autopilot() {
     <section class={k['card']} aria-label="Autopilot">
       <div class={k['cardHead']}>
         <h3>Autopilot</h3>
-        <span class={k['muted']}>infra orders cards for you</span>
+        <span class={k['muted']}>orders cards within budget; only retires old cards once replaced</span>
       </div>
       <div class={css['policy']}>
         <button type="button" class={`${k['btn']} ${css['toggle']} ${on ? k['primary'] : ''}`} aria-pressed={Boolean(on)} onClick={() => set({ on: !on })}>

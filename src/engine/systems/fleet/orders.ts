@@ -131,7 +131,12 @@ export function fireSale(ctx: Ctx, fleet: FleetDef, share: number): void {
   ctx.log(`Fire sale: ${sold} cards sold for ${money(proceeds)}.`); // [NEON]
 }
 
-/** Autopilot (GDD §3.10 retirements): once a month, buy the newest generation while busy and retire old cards. */
+/**
+ * Autopilot (GDD §3.10): once a month, safely retire obsolete cards ONLY when
+ * already replaced by installed newer cards (or to free exact power for newer
+ * cards already delivered and waiting), and buy the newest affordable generation
+ * while busy. Never strips a lab to zero compute or sells unreplaced cards.
+ */
 export function runAutopilot(ctx: Ctx, fleet: FleetDef): void {
   const ap = ctx.slice.autopilot;
   const month = Math.floor(ctx.state.time.day / (365 / 12));
@@ -140,20 +145,78 @@ export function runAutopilot(ctx: Ctx, fleet: FleetDef): void {
   const year = yearOf(ctx.state, ctx.content);
   const labC = safeStat(ctx.stat, 'lab.c');
   const sale = onSale(ctx.content, year, labC);
-  const newest = sale.at(-1);
-  if (!newest) return;
+  if (sale.length === 0) return;
+
+  const isOld = (def: HardwareDef): boolean => ap.retireAfterGens > 0 && gensBehind(ctx.content, def, year, labC) >= ap.retireAfterGens;
+
   if (ap.retireAfterGens > 0) {
-    for (const def of sale) {
-      if (gensBehind(ctx.content, def, year, labC) < ap.retireAfterGens) continue;
-      const n = ctx.slice.lots.filter((l) => l.gen === def.id).reduce((a, l) => a + l.count, 0);
-      if (n > 0) ctx.log(`Autopilot retired ${n} × ${def.name}.`); // [NEON]
-      if (n > 0) sellCards(ctx, fleet, def.id, n);
+    let newerCards = 0;
+    let newerFlops = 0;
+    let totalCards = 0;
+    for (const l of ctx.slice.lots) {
+      const def = ctx.content.byId.hardware.get(l.gen);
+      if (!def || l.count <= 0) continue;
+      totalCards += l.count;
+      if (!isOld(def)) {
+        newerCards += l.count;
+        newerFlops += def.peak * l.count;
+      }
+    }
+
+    // Case A: newer cards already arrived and are strictly waiting for power — free just enough kW from old cards.
+    let waitingKw = 0;
+    for (const o of ctx.slice.pending) {
+      if (!o.waiting || o.count <= 0) continue;
+      const def = ctx.content.byId.hardware.get(o.gen);
+      if (def && !isOld(def)) waitingKw += def.kw * o.count;
+    }
+    if (waitingKw > 0) {
+      const freeKw = Math.max(0, capKw(ctx.slice, ctx.content) - installedKw(ctx.slice, ctx.content));
+      let needKw = Math.max(0, waitingKw - freeKw);
+      for (const def of sale) {
+        if (!(needKw > 1e-9) || !isOld(def) || !(def.kw > 0)) continue;
+        const have = ctx.slice.lots.filter((l) => l.gen === def.id).reduce((a, l) => a + l.count, 0);
+        const sell = Math.min(have, Math.ceil(needKw / def.kw));
+        if (sell > 0) {
+          sellCards(ctx, fleet, def.id, sell);
+          ctx.log(`Autopilot retired ${sell} × ${def.name} to make room for waiting cards.`);
+          needKw -= sell * def.kw;
+          totalCards -= sell;
+        }
+      }
+    }
+
+    // Case B: normal retirement — ONLY retire old cards once installed newer cards already provide ≥ 2× their FLOP/s.
+    if (newerCards > 0 && newerFlops > 0) {
+      let retiredFlops = 0;
+      const retireBudgetFlops = newerFlops * 0.5;
+      for (const def of sale) {
+        if (!isOld(def)) continue;
+        const have = ctx.slice.lots.filter((l) => l.gen === def.id).reduce((a, l) => a + l.count, 0);
+        if (have <= 0) continue;
+        const maxKeepSafe = Math.max(0, totalCards - 1);
+        const maxByFlops = def.peak > 0 ? Math.floor((retireBudgetFlops - retiredFlops) / def.peak) : have;
+        const sell = Math.min(have, maxKeepSafe, Math.max(0, maxByFlops));
+        if (sell > 0) {
+          sellCards(ctx, fleet, def.id, sell);
+          ctx.log(`Autopilot retired ${sell} × ${def.name}.`);
+          retiredFlops += sell * def.peak;
+          totalCards -= sell;
+        }
+      }
     }
   }
+
   const util = 1 - safeStat(ctx.stat, 'split.idleShare');
   if (ap.budgetPerMo <= 0 || util < ap.targetUtil) return;
-  const n = maxBuyable(ctx, fleet, newest, ap.budgetPerMo);
-  if (n <= 0) return;
-  placeOrder(ctx, fleet, newest, n);
-  ctx.log(`Autopilot ordered ${n} × ${newest.name}.`); // [NEON]
+  // Pick the newest affordable generation that isn't already obsolete (or any generation if fleet is empty).
+  const hasAny = ctx.slice.lots.some((l) => l.count > 0);
+  const candidates = sale.filter((d) => !hasAny || !isOld(d)).toReversed();
+  for (const def of candidates) {
+    const n = maxBuyable(ctx, fleet, def, ap.budgetPerMo);
+    if (n <= 0) continue;
+    placeOrder(ctx, fleet, def, n);
+    ctx.log(`Autopilot ordered ${n} × ${def.name}.`);
+    return;
+  }
 }

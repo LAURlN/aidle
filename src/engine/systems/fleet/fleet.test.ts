@@ -237,18 +237,45 @@ describe('rent-out and the fire sale', () => {
 });
 
 describe('autopilot', () => {
-  it('buys the newest generation monthly while busy, within the budget, and retires old cards', () => {
+  it('buys the newest generation monthly while busy, and never retires old cards until newer cards are installed', () => {
     const g = lab({ year: 2020.6, cash: 1e9, unlock: ['fleet_autopilot', 'facilities'] });
     g.state.fleet.facilities.push({ tier: 'colo_suite', readyDay: 0, ready: true });
     g.markDirty();
     expect(g.dispatch('fleet/setAutopilot', { on: true, targetUtil: 0, budgetPerMo: 160_000, retireAfterGens: 3 }).ok).toBe(true);
     g.step(0.05);
-    // Gaming card I is 6 generations behind Datacenter A: retired. 160k buys 10 A cards.
-    expect(g.state.fleet.lots).toHaveLength(0);
+    // Gaming card I is old, but NO newer cards are installed yet: autopilot MUST keep it instead of stripping the fleet!
+    expect(g.state.fleet.lots).toEqual([expect.objectContaining({ gen: 'gpu_g1', count: 1 })]);
     expect(g.state.fleet.pending).toEqual([expect.objectContaining({ gen: 'gpu_a', count: 10 })]);
     g.advance(secs(10, 2));
     expect(g.state.fleet.pending).toHaveLength(1);
+    // Once the 10 Datacenter A cards arrive and install, the next monthly pass retires the obsolete Gaming card I safely.
+    g.advance(secs(85, 2));
+    expect(g.state.fleet.lots.some((l) => l.gen === 'gpu_a')).toBe(true);
+    expect(g.state.fleet.lots.some((l) => l.gen === 'gpu_g1')).toBe(false);
     expect(lab().dispatch('fleet/setAutopilot', { on: true }).ok).toBe(false);
+  });
+
+  it('never sells unreplaced old cards when cash or budget is too low to buy newer ones', () => {
+    const g = lab({ year: 2020.6, cash: 1_000, unlock: ['fleet_autopilot'] });
+    g.state.fleet.lots[0]!.count = 4;
+    g.markDirty();
+    expect(g.dispatch('fleet/setAutopilot', { on: true, targetUtil: 0, budgetPerMo: 0, retireAfterGens: 2 }).ok).toBe(true);
+    g.step(0.05);
+    expect(g.state.fleet.lots).toEqual([expect.objectContaining({ gen: 'gpu_g1', count: 4 })]);
+  });
+
+  it('retires just enough old cards to free power for newer cards that arrived and are waiting', () => {
+    const g = lab({ year: 2020.6, cash: 1e6, unlock: ['fleet_autopilot'] });
+    // Garage has 3 kW: 10 × G1 = 3.0 kW (full). 1 × Datacenter A (0.9 kW) has arrived and is waiting for power.
+    g.state.fleet.lots[0]!.count = 10;
+    g.state.fleet.pending.push({ gen: 'gpu_a', count: 1, boughtDay: 0, arriveDay: 0, waiting: true });
+    g.markDirty();
+    expect(g.dispatch('fleet/setAutopilot', { on: true, targetUtil: 1, budgetPerMo: 0, retireAfterGens: 2 }).ok).toBe(true);
+    g.step(0.05);
+    // Retires exactly 3 × G1 (0.9 kW) so the waiting A installs on the next tick, keeping 7 × G1 + 1 × A.
+    expect(g.state.fleet.lots.find((l) => l.gen === 'gpu_g1')?.count).toBe(7);
+    g.step(0.05);
+    expect(g.state.fleet.lots.some((l) => l.gen === 'gpu_a' && l.count === 1)).toBe(true);
   });
 });
 
