@@ -267,7 +267,11 @@ export function chartBounds(d: FrontierData): { start: number; end: number; lo: 
   const allYears = [d.now, ...d.runs.map((r) => r.year), ...d.rivals.map((r) => r.year)];
   const start = Math.floor(Math.min(...allYears));
   const end = Math.max(start + 2, d.now + 0.5, d.ahead?.year ?? 0, ...d.promises.map((p) => p.due)) + 0.1;
-  const worldSample = d.world.flatMap((w) => [worldAt(w.pts, start), worldAt(w.pts, d.now), worldAt(w.pts, end)]);
+  const worldSample = d.world.flatMap((w) => {
+    const first = w.pts[0]?.[0];
+    if (first === undefined || first > d.now) return [];
+    return [worldAt(w.pts, Math.max(start, first)), worldAt(w.pts, d.now)];
+  });
   const cs = [
     ...d.runs.map((r) => r.bench),
     ...d.rivals.map((r) => r.bench),
@@ -275,8 +279,8 @@ export function chartBounds(d: FrontierData): { start: number; end: number; lo: 
     ...d.promises.map((p) => p.bar),
     ...worldSample,
   ].filter(Number.isFinite);
-  const lo = cs.length > 0 ? Math.floor(Math.min(...cs) - 0.3) : 15;
-  const hi = cs.length > 0 ? Math.ceil(Math.max(...cs) + 0.3) : 20;
+  const lo = cs.length > 0 ? Math.floor(Math.min(...cs) - 0.25) : 15;
+  const hi = cs.length > 0 ? Math.ceil(Math.max(...cs) + 0.25) : 20;
 
   const firstYear = Math.ceil(start);
   const lastYear = Math.floor(end);

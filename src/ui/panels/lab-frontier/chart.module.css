@@ -53,7 +53,7 @@
   margin-bottom: 1.75rem;
 }
 
-.plot svg {
+.plot > svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -116,6 +116,11 @@
   color: var(--lab-c, var(--ink-2));
 }
 
+.markerPos:hover,
+.markerPos:focus-within {
+  z-index: 4;
+}
+
 .markerYou {
   z-index: 2;
   color: var(--run);
@@ -124,11 +129,12 @@
 .markerBtn {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   cursor: pointer;
   text-decoration: none;
+  scroll-margin-top: calc(var(--hud-h) + var(--sp-4));
 }
 
 .markerBtn:hover,
@@ -138,14 +144,14 @@
 
 .markerGlyph {
   display: block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 
 .markerGlyphYou {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
 }
 
 .aheadLabel {

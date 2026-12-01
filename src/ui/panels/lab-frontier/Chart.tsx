@@ -123,15 +123,19 @@ export function Chart({ d, hidden, onToggle }: { d: FrontierData; hidden: Readon
           ))}
           <rect class={css['aheadBand']} x={x(d.now)} y="0" width={Math.max(0, W - x(d.now))} height={H} />
           <line class={css['nowLine']} x1={x(d.now)} x2={x(d.now)} y1="0" y2={H} />
-          {d.world.map((w) => (
-            <path
-              key={w.area}
-              class={css['world']}
-              d={Array.from({ length: 41 }, (_, i) => start + ((end - start) * i) / 40)
-                .map((yr, i) => `${i === 0 ? 'M' : 'L'}${x(yr).toFixed(1)},${y(worldAt(w.pts, yr)).toFixed(1)}`)
-                .join(' ')}
-            />
-          ))}
+          {d.world.map((w) => {
+            const wStart = Math.max(start, w.pts[0]?.[0] ?? start);
+            if (wStart >= end) return null;
+            return (
+              <path
+                key={w.area}
+                class={css['world']}
+                d={Array.from({ length: 41 }, (_, i) => wStart + ((end - wStart) * i) / 40)
+                  .map((yr, i) => `${i === 0 ? 'M' : 'L'}${x(yr).toFixed(1)},${y(worldAt(w.pts, yr)).toFixed(1)}`)
+                  .join(' ')}
+              />
+            );
+          })}
           {d.promises.map((p, i) => (
             <line key={i} class={css['promise']} x1={x(d.now)} x2={x(p.due)} y1={y(p.bar)} y2={y(p.bar)} />
           ))}
