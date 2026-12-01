@@ -18,6 +18,7 @@ import { Toasts } from '#ui/kit/Toasts.tsx';
 import { TooltipHost } from '#ui/kit/Tip.tsx';
 import css from './App.module.css';
 import { BootProblem, type BootNotice } from './BootProblem.tsx';
+import { Ending } from './Ending.tsx';
 import { Hud, HudResource, hudResources } from './Hud.tsx';
 import { HubView } from './HubView.tsx';
 import { Inspector } from './Inspector.tsx';
@@ -110,6 +111,7 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
         </Sheet>
       )}
       {notice && <BootProblem notice={notice} />}
+      <Ending />
       <Toasts />
       <TooltipHost />
     </div>

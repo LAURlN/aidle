@@ -107,3 +107,25 @@ test('progress is saved and restored on reload', async ({ page }) => {
   await page.reload();
   expect(await hudAmount(page, 'insight')).toBe(3);
 });
+
+test('Finance shows the cash chart, the P&L and the round builder; a cell previews its round', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'hype');
+  await page.getByTestId('hub-market').click();
+  await expect(page.getByRole('img', { name: /^Cash .* now/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Profit and loss' })).toContainText('Payroll');
+  await page.getByRole('table').getByRole('button').first().click();
+  await expect(page.getByTestId('round-preview')).toContainText('post-money');
+  expect(errors).toEqual([]);
+});
+
+test('an ending stops the game and offers a new one', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'ended');
+  const ending = page.getByTestId('ending');
+  await expect(ending).toContainText('Bankrupt');
+  await page.getByTestId('ending-new-game').click();
+  await expect(ending).toBeHidden();
+  expect(await hudAmount(page, 'cash')).toBe(40000);
+  expect(errors).toEqual([]);
+});

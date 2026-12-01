@@ -50,7 +50,44 @@ const late: Build = (g) => {
   settle(g, 60);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late };
+/** Investors open, a round taken, a year of burn behind: the Finance chart, P&L and offer. */
+const funding: Build = (g) => {
+  research(g);
+  g.dispatch('debug/unlock', { id: 'market_hub' });
+  g.dispatch('debug/unlock', { id: 'funding' });
+  g.dispatch('debug/mod', { stat: 'income.licensing', value: 60_000 });
+  g.dispatch('debug/mod', { stat: 'cost.payroll', value: 180_000 });
+  g.dispatch('debug/mod', { stat: 'fleet.resale', value: 40_000 });
+  settle(g);
+  g.dispatch('finance/acceptOffer', {});
+  settle(g, 600);
+};
+
+/** Hype Debt open: the round builder with an open promise from a stretch round. */
+const hype: Build = (g) => {
+  funding(g);
+  g.dispatch('debug/unlock', { id: 'hype_debt' });
+  settle(g, 300);
+  g.dispatch('finance/raise', { k: 1.5, dilution: 0.15, lead: '' });
+  settle(g, 300);
+};
+
+/** Past the credit line after the grace period: the urgent crisis card is open. */
+const crisis: Build = (g) => {
+  funding(g);
+  g.dispatch('debug/grant', { res: 'cash', amount: -2.5e6 - (g.state.resources['cash'] ?? 0) });
+  settle(g, 300);
+};
+
+/** The playthrough has ended in bankruptcy: the ending report. */
+const ended: Build = (g) => {
+  research(g);
+  g.dispatch('debug/unlock', { id: 'funding' });
+  g.dispatch('debug/grant', { res: 'cash', amount: -1e8 });
+  settle(g, 300);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

@@ -90,6 +90,23 @@
   gap: var(--sp-2);
 }
 
+.endingFacts {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.endingFacts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.endingFacts dd {
+  font-family: var(--font-mono);
+}
+
 @media (max-width: 1439px) {
   .pane {
     padding: var(--sp-4);

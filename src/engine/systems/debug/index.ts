@@ -32,6 +32,23 @@ export const debug = defineSystem({
       return { ok: true };
     },
 
+    /** Fires one unlock-schedule entry now, out of order (fixtures for systems whose turn hasn't come). */
+    unlock(ctx: Ctx, p: { id: string }): CommandResult {
+      if (!ctx.content.byId.unlocks.has(p.id)) return { ok: false, reason: 'Unknown unlock' };
+      touched(ctx);
+      ctx.state.unlocks[p.id] ??= ctx.state.time.simSec;
+      ctx.markDirty();
+      return { ok: true };
+    },
+
+    /** Adds a permanent flat modifier: stands in for a stat whose writer doesn't exist yet. */
+    mod(ctx: Ctx, p: { stat: string; value: number }): CommandResult {
+      if (!ctx.content.byId.stats.has(p.stat) || !Number.isFinite(p.value)) return { ok: false, reason: 'Unknown stat or bad value' };
+      touched(ctx);
+      ctx.applyEffects([{ mod: { stat: p.stat, op: 'flat', value: p.value } }], { kind: 'debug', id: 'dev' });
+      return { ok: true };
+    },
+
     /** Fires every remaining unlock-schedule entry now, in order. */
     unlockAll(ctx: Ctx, _p: Record<string, never>): CommandResult {
       touched(ctx);

@@ -1,0 +1,214 @@
+/* Market › Finance. Colours, sizes and spacing come from tokens only. */
+
+.hero {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+}
+
+/* ── cash chart ─────────────────────────────────────────── */
+
+.chart {
+  margin: 0;
+}
+
+.plot {
+  position: relative;
+  height: 140px;
+  padding-left: 3.75rem;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.band {
+  fill: var(--heat-track);
+  opacity: 0.45;
+}
+
+.zero {
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.past,
+.future {
+  fill: none;
+  stroke: var(--run);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.future {
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+}
+
+.yTop,
+.yBottom {
+  position: absolute;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.yTop {
+  top: 0;
+}
+
+.yBottom {
+  bottom: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.keyPast,
+.keyFuture,
+.keyBand {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--run);
+}
+
+.keyFuture {
+  border-top-style: dashed;
+}
+
+.keyBand {
+  height: 10px;
+  border: 0;
+  background: var(--heat-track);
+}
+
+/* ── P&L ────────────────────────────────────────────────── */
+
+.pnl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  align-items: center;
+  padding: 0 var(--sp-3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+}
+
+.pnl > div:first-child {
+  border-top: 0;
+}
+
+/* ── funding ────────────────────────────────────────────── */
+
+.offer,
+.builder,
+.pickInfo {
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.offer button,
+.builder > button {
+  justify-self: start;
+  min-height: var(--tap);
+}
+
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.grid thead th:first-child {
+  width: 30%;
+}
+
+.grid th {
+  padding: var(--sp-1);
+  font-weight: 650;
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.grid thead th {
+  text-align: center;
+}
+
+.grid td {
+  padding: 2px;
+}
+
+.grid td button {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.grid td button[aria-pressed='true'] {
+  border-color: var(--run);
+  background: var(--run-tint);
+  box-shadow: inset 0 0 0 1px var(--run);
+}
+
+.history {
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.history li {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--rule);
+}
+
+@container pane (max-width: 480px) {
+  .grid th[scope='row'] span {
+    display: block;
+  }
+
+  .grid th {
+    font-size: var(--fs-xs);
+    overflow-wrap: anywhere;
+  }
+}
