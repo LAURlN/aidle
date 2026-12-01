@@ -14,12 +14,16 @@ export const fmt = {
   num: (x: number): string => F.num(x, opts()),
   signed: (x: number): string => F.signed(x, opts()),
   unit: (kind: F.UnitKind, x: number): string => F.byUnit(kind, x, opts()),
-  /** Per-second rate in the unit that keeps the mantissa ≥ 1 ("+1.2/min"). */
-  rate: (kind: F.UnitKind, perSec: number, signed = false): string => F.rate(perSec, (v) => F.byUnit(kind, v, opts()), signed),
+  /** Money in at most ~6 characters for dense grids: "$225k", "$1.05M". */
+  moneyShort: (x: number): string => (Math.abs(x) >= 1e6 || Math.abs(x) < 1e3 ? F.money(x, opts()) : `${x < 0 ? F.MINUS : ''}$${F.toSig(Math.abs(x) / 1e3, 3)}k`),
+  /** A per-in-game-year rate (every rate in the sim, decisions D16) shown per month: "+$1.2k/mo". */
+  rate: (kind: F.UnitKind, perYear: number, signed = false): string => F.perMonth(perYear, (v) => F.byUnit(kind, v, opts()), signed),
   duration: F.duration,
   clock: F.clock,
   pct: (x: number): string => F.pct(x, opts()),
   mult: F.mult,
-  month: (simSec: number, content: Content): string => monthLabel(dateAt(simSec, content.pacing.calendar)),
-  day: (simSec: number, content: Content): string => dayLabel(dateAt(simSec, content.pacing.calendar)),
+  /** "Mar 2012" for an in-game day (`time.day`, log and feed stamps). */
+  month: (day: number, content: Content): string => monthLabel(dateAt(day, content.pacing.calendar)),
+  /** "14 Mar 2012" for an in-game day. */
+  day: (day: number, content: Content): string => dayLabel(dateAt(day, content.pacing.calendar)),
 };

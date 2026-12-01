@@ -7,7 +7,7 @@ import type { Content } from '#engine/core/content.ts';
 import type { ModSpec, Qty } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { netRate } from '#engine/systems/economy/selectors.ts';
+import { netRate, perSimSec } from '#engine/systems/economy/selectors.ts';
 import { fmt } from './fmt.ts';
 
 /** Affordability, each with a non-colour cue in the row (ui-ux.md §5). */
@@ -45,7 +45,7 @@ export function buyView(g: Game, id: string, q: Qty): BuyView {
   };
   const price = prices.map((p) => label(p.res, p.amount)).join(' + ');
   if (frac >= 1) return { status: 'ready', owned, n, price, eta: '', frac: 1 };
-  const eta = etaSec(prices, have, (res) => netRate(g.content, res, (st) => g.stat(st)));
+  const eta = etaSec(prices, have, (res) => perSimSec(netRate(g.content, res, (st) => g.stat(st)), s, g.content));
   let when = `in ${fmt.duration(eta)}`;
   if (!Number.isFinite(eta)) {
     const short = prices.find((p) => have(p.res) < p.amount);

@@ -21,6 +21,13 @@ export interface EngineCtx {
   readonly rng: Rng;
   /** Cross-playthrough state (settings, notebook). Read-mostly for systems. */
   readonly meta: MetaState;
+  /**
+   * In-game time this step covers (decisions D16): every rate is per in-game
+   * year, so a tick integrates `rate × dtYears`; gauges drift by `dtDays`.
+   * Exact across era edges. Zero inside commands.
+   */
+  readonly dtYears: number;
+  readonly dtDays: number;
   // Function properties (not methods) so they can be passed around unbound.
   stat: (id: string) => number;
   check: (cond: Cond) => boolean;

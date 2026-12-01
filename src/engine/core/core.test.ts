@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { describe as describeCond, evaluate, progress, type CondCtx } from './cond.ts';
 import { costOfN, etaSec, maxAffordable, maxBuyable } from './cost.ts';
+import { curveAt } from './curve.ts';
 import { hazard, rngFrom, seedStream } from './rng.ts';
 import { createCoreState } from './state.ts';
 import { combine, resolveMod, StatTable } from './stats.ts';
@@ -135,5 +136,40 @@ describe('conditions', () => {
   it('describes requirements in player terms', () => {
     expect(describeCond({ lifetime: 'cash', gte: 1500 }, content)).toBe('$1,500 Cash earned');
     expect(describeCond({ all: [{ owned: 'grad_student', gte: 4 }, { unlocked: 'models_tab' }] }, content)).toBe('4 Grad Student · Models');
+  });
+});
+
+describe('M1 conditions: stat ≤ and time since an unlock (GDD §4, §7.1.5)', () => {
+  const state = createCoreState(content, { seed: 1, nowMs: 0 });
+  state.time.simSec = 100;
+  state.unlocks['grad_students'] = 70;
+  const ctx: CondCtx = { state, content, stat: () => 7 };
+
+  it('evaluates, measures and describes them', () => {
+    expect(evaluate({ stat: 'finance.runwayMo', lte: 7 }, ctx)).toBe(true);
+    expect(evaluate({ stat: 'finance.runwayMo', lte: 6 }, ctx)).toBe(false);
+    expect(evaluate({ since: 'grad_students', sec: 30 }, ctx)).toBe(true);
+    expect(evaluate({ since: 'grad_students', sec: 31 }, ctx)).toBe(false);
+    expect(evaluate({ since: 'models_tab', sec: 0 }, ctx)).toBe(false);
+    expect(progress({ since: 'grad_students', sec: 60 }, ctx)).toBe(0.5);
+    expect(progress({ since: 'models_tab', sec: 60 }, ctx)).toBe(0);
+    expect(describeCond({ stat: 'finance.runwayMo', lte: 18 }, content)).toBe('Runway (months) ≤ 18');
+    expect(describeCond({ since: 'grad_students', sec: 240 }, content)).toContain('after Hiring');
+  });
+});
+
+describe('curves', () => {
+  it('interpolate linearly, geometrically or by steps, and hold their end values', () => {
+    const pts: [number, number][] = [
+      [2014, 2e7],
+      [2016, 1e8],
+    ];
+    expect(curveAt({ id: 'l', interp: 'linear', points: pts }, 2015)).toBe(6e7);
+    expect(curveAt({ id: 'g', interp: 'log', points: pts }, 2015)).toBeCloseTo(Math.sqrt(2e7 * 1e8), 0);
+    expect(curveAt({ id: 's', interp: 'step', points: pts }, 2015.9)).toBe(2e7);
+    expect(curveAt({ id: 's', interp: 'step', points: pts }, 2016)).toBe(1e8);
+    expect(curveAt({ id: 'l', interp: 'linear', points: pts }, 2000)).toBe(2e7);
+    expect(curveAt({ id: 'l', interp: 'linear', points: pts }, 2100)).toBe(1e8);
+    expect(curveAt({ id: 'e', interp: 'linear', points: [] }, 2015)).toBe(0);
   });
 });

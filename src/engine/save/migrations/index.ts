@@ -9,12 +9,13 @@
  * The fixture test loads every fixture through the whole chain.
  */
 import { SAVE_VERSION } from '../../core/state.ts';
+import { v1 } from './v1.ts';
 
 /** Raw JSON in, raw JSON out. Migrations must not assume hydration has run. */
 export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
-/** v → v+1. Empty while SAVE_VERSION is 1. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+/** v → v+1. */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: v1 };
 
 export function migrate(raw: unknown, from: number, to = SAVE_VERSION, chain: Readonly<Record<number, Migration>> = MIGRATIONS): unknown {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('save data is not an object');

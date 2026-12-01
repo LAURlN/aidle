@@ -27,9 +27,13 @@ export type Cond =
   /** Owned level of a buyable. */
   | { owned: Id; gte?: number }
   | { stat: Id; gte: number }
+  /** A stat at or below a value (runway, days left). */
+  | { stat: Id; lte: number }
   | { flag: string; eq?: Primitive }
   /** An entry of the unlock schedule has fired. */
   | { unlocked: Id }
+  /** At least `sec` sim seconds have passed since an unlock fired (spacing, GDD §4). False until it fires. */
+  | { since: Id; sec: number }
   /** Simulated seconds since the run started. */
   | { simSec: number };
 
@@ -46,11 +50,13 @@ export interface ModSpec {
   durationSec?: number;
 }
 
-export type SourceKind = 'buyable' | 'event' | 'unlock' | 'staff' | 'debug';
+export type SourceKind = 'buyable' | 'event' | 'unlock' | 'staff' | 'debug' | 'system';
 
 export interface ModSource {
   kind: SourceKind;
   id: Id;
+  /** Breakdown label for system-made lines (e.g. "Interest at 9 %"); other kinds name themselves from content. */
+  label?: string;
 }
 
 /** A modifier after its provider resolved level and source. */

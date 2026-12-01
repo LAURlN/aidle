@@ -45,7 +45,7 @@ function Grants() {
       <section class={k['card']} aria-label="Team">
         <div class={k['cardHead']}>
           <h3>Team</h3>
-          <StatTile stat="payroll.total" label="Payroll" rate />
+          <StatTile stat="cost.payroll" label="Payroll" rate />
         </div>
         <ul>
           {STAFF_ROLES.map((r) => (

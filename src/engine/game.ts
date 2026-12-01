@@ -9,12 +9,15 @@
  *
  * Step pipeline (fixed order):
  *   1. expire timed modifiers   2. rebuild dirty stats
- *   3. system ticks by `order`  4. advance time
- *   5. fire due unlocks         6. (checks) assert every resource is finite
+ *   3. system ticks by `order` (given this step's in-game `dtYears`)
+ *   4. advance time and the calendar day   5. settle a requested ending
+ *   6. fire due unlocks         7. (checks) assert every resource is finite
  */
+import { DAYS_PER_YEAR, FIELD_ERA_STAT, stepDays } from './core/calendar.ts';
 import { describe, evaluate, progress, type CondCtx } from './core/cond.ts';
 import type { Content } from './core/content.ts';
 import { applyEffects, expireMods } from './core/effects.ts';
+import { END_REQUEST, ENDED_FLAG, endingOf } from './core/ending.ts';
 import { Outbox } from './core/outbox.ts';
 import { rngFrom, seedStream } from './core/rng.ts';
 import { createMeta, pushLog, type MetaState, type NewGameOptions } from './core/state.ts';
@@ -109,10 +112,22 @@ export class Game {
 
   // ── simulating ───────────────────────────────────────────────────────────
 
+  /** The playthrough's ending id once it has ended (time then stops for good), else null. */
+  ending(): string | null {
+    return endingOf(this.state);
+  }
+
   step(dt: number): void {
+    if (endingOf(this.state) !== null) return;
     if (expireMods(this.state)) this.dirty = true;
-    for (const sys of orderedSystems) sys.tick?.(this.ctxFor(sys), dt);
-    this.state.time.simSec += dt;
+    const time = this.state.time;
+    // The calendar speed follows the field-state era (decisions D16); the stat is read once per step.
+    const days = stepDays(time.day, dt, this.stat(FIELD_ERA_STAT), this.content.pacing.calendar);
+    const span = { dtDays: days, dtYears: days / DAYS_PER_YEAR };
+    for (const sys of orderedSystems) sys.tick?.(this.ctxFor(sys, span), dt);
+    time.simSec += dt;
+    time.day += days;
+    this.settleEnding();
 
     for (const id of detectUnlocks({ ...this.cond(), state: this.state })) {
       const def = this.content.byId.unlocks.get(id);
@@ -136,7 +151,7 @@ export class Game {
     const span = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
     const dt = Math.min(this.maxDt, Math.max(STEP, span / ADVANCE_STEPS));
     const target = this.state.time.simSec + span;
-    for (let left = span; left > 1e-9; ) {
+    for (let left = span; left > 1e-9 && endingOf(this.state) === null; ) {
       // End a chunk where a timed modifier expires, so long chunks don't stretch buffs.
       const d = Math.min(dt, left, this.untilNextExpiry());
       this.step(d);
@@ -144,7 +159,7 @@ export class Game {
     }
     // Summing thousands of float steps drifts by ~1e-10 s; land exactly on the target so
     // callers that loop "until time T" always terminate.
-    this.state.time.simSec = target;
+    if (endingOf(this.state) === null) this.state.time.simSec = target;
   }
 
   // ── commands ─────────────────────────────────────────────────────────────
@@ -154,7 +169,9 @@ export class Game {
     const sys = orderedSystems.find((s) => s.id === sysId);
     const handler = name === undefined ? undefined : sys?.commands?.[name];
     if (!sys || !handler) return { ok: false, reason: `Unknown command ${type as string}` };
-    return (handler as (ctx: SystemCtx<unknown>, p: unknown) => CommandResult)(this.ctxFor(sys), payload);
+    const result = (handler as (ctx: SystemCtx<unknown>, p: unknown) => CommandResult)(this.ctxFor(sys), payload);
+    this.settleEnding();
+    return result;
   }
 
   // ── internals ────────────────────────────────────────────────────────────
@@ -168,7 +185,7 @@ export class Game {
     this.stats.rebuild(mods);
   }
 
-  private ctxFor(sys: AnySystem): SystemCtx<unknown> {
+  private ctxFor(sys: AnySystem, span = { dtDays: 0, dtYears: 0 }): SystemCtx<unknown> {
     const rngState = (this.state.rng[sys.id] ??= seedStream(this.state.info.seed, sys.id));
     const markDirty = (): void => {
       this.dirty = true;
@@ -178,6 +195,8 @@ export class Game {
       meta: this.meta,
       content: this.content,
       outbox: this.outbox,
+      dtDays: span.dtDays,
+      dtYears: span.dtYears,
       rng: rngFrom(rngState),
       slice: (this.state as unknown as Record<string, unknown>)[sys.id],
       stat: (id) => this.stat(id),
@@ -187,6 +206,23 @@ export class Game {
       log: (text) => pushLog(this.state, text),
       requestPause: (reason, important) => this.requestPause(reason, important),
     };
+  }
+
+  /** Applies a requested ending once (core/ending.ts): record it, pause, tell the UI. */
+  private settleEnding(): void {
+    const flags = this.state.flags;
+    const id = flags[END_REQUEST];
+    if (id === undefined) return;
+    delete flags[END_REQUEST];
+    if (typeof id !== 'string' || endingOf(this.state) !== null) return;
+    flags[ENDED_FLAG] = id;
+    this.meta.endings[id] = (this.meta.endings[id] ?? 0) + 1;
+    this.meta.playthroughs += 1;
+    const name = this.content.byId.endings.get(id)?.name ?? id;
+    Object.assign(this.state.clock, { paused: true, pauseReason: name });
+    pushLog(this.state, `The end: ${name}`);
+    this.outbox.push({ type: 'ending', id });
+    this.dirty = true;
   }
 
   private requestPause(reason: string, important: boolean): void {

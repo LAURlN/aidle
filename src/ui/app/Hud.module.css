@@ -39,10 +39,19 @@
 }
 
 .date {
+  display: grid;
   min-width: 72px;
   font-weight: 750;
   font-stretch: var(--stretch-wide);
   white-space: nowrap;
+  line-height: 1.15;
+}
+
+.era {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-stretch: normal;
 }
 
 .pause {

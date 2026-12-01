@@ -8,7 +8,7 @@ import { flops, flopsRate, money, mult, pct, watts } from './units.ts';
 
 export { MINUS, num, signed, toSig, type Notation, type NumOptions } from './number.ts';
 export { clock, duration } from './time.ts';
-export { flops, flopsRate, money, mult, pct, rate, si, watts, type RateUnit } from './units.ts';
+export { flops, flopsRate, money, mult, pct, perMonth, rate, si, watts, type RateUnit } from './units.ts';
 
 /** How a quantity is displayed. Content declares one per resource and stat. */
 export type UnitKind = 'count' | 'money' | 'flops' | 'flopsRate' | 'watts' | 'tokens' | 'pct' | 'mult' | 'seconds';

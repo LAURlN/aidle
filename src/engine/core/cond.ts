@@ -23,12 +23,13 @@ export function evaluate(c: Cond, ctx: CondCtx): boolean {
   if ('res' in c) return (ctx.state.resources[c.res] ?? 0) >= c.gte;
   if ('lifetime' in c) return (ctx.state.lifetime[c.lifetime] ?? 0) >= c.gte;
   if ('owned' in c) return (ctx.state.owned[c.owned] ?? 0) >= (c.gte ?? 1);
-  if ('stat' in c) return ctx.stat(c.stat) >= c.gte;
+  if ('stat' in c) return 'lte' in c ? ctx.stat(c.stat) <= c.lte : ctx.stat(c.stat) >= c.gte;
   if ('flag' in c) {
     const v = ctx.state.flags[c.flag];
     return c.eq === undefined ? v !== undefined && v !== false : v === c.eq;
   }
   if ('unlocked' in c) return ctx.state.unlocks[c.unlocked] !== undefined;
+  if ('since' in c) return ctx.state.time.simSec - (ctx.state.unlocks[c.since] ?? Infinity) >= c.sec;
   return ctx.state.time.simSec >= c.simSec;
 }
 
@@ -39,7 +40,11 @@ export function progress(c: Cond, ctx: CondCtx): number {
   if ('res' in c) return ratio(ctx.state.resources[c.res] ?? 0, c.gte);
   if ('lifetime' in c) return ratio(ctx.state.lifetime[c.lifetime] ?? 0, c.gte);
   if ('owned' in c) return ratio(ctx.state.owned[c.owned] ?? 0, c.gte ?? 1);
-  if ('stat' in c) return ratio(ctx.stat(c.stat), c.gte);
+  if ('stat' in c) return 'lte' in c ? (evaluate(c, ctx) ? 1 : 0) : ratio(ctx.stat(c.stat), c.gte);
+  if ('since' in c) {
+    const at = ctx.state.unlocks[c.since];
+    return at === undefined ? 0 : ratio(ctx.state.time.simSec - at, c.sec);
+  }
   if ('simSec' in c) return ratio(ctx.state.time.simSec, c.simSec);
   return evaluate(c, ctx) ? 1 : 0;
 }
@@ -61,9 +66,11 @@ export function describe(c: Cond, content: Content): string {
   if ('owned' in c) return `${c.gte ?? 1} ${content.byId.buyables.get(c.owned)?.name ?? c.owned}`;
   if ('stat' in c) {
     const s = content.byId.stats.get(c.stat);
-    return `${s?.name ?? c.stat} ≥ ${byUnit(s?.unit ?? 'count', c.gte)}`;
+    const [op, v]: [string, number] = 'lte' in c ? ['≤', c.lte] : ['≥', c.gte];
+    return `${s?.name ?? c.stat} ${op} ${byUnit(s?.unit ?? 'count', v)}`;
   }
   if ('flag' in c) return c.eq === undefined ? c.flag : `${c.flag} = ${String(c.eq)}`;
   if ('unlocked' in c) return content.byId.unlocks.get(c.unlocked)?.name ?? c.unlocked;
+  if ('since' in c) return `${duration(c.sec)} after ${content.byId.unlocks.get(c.since)?.name ?? c.since}`;
   return `${duration(c.simSec)} played`;
 }

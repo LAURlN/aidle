@@ -4,6 +4,8 @@
  * - with the tray full, the oldest unpinned card resolves to its default once its
  *   timeout has run (counted from when the tray filled up, so the player sees a countdown);
  * - opening a card asks the game to auto-pause (honoured per the player's setting).
+ * - urgent cards (the cash crisis) skip spacing, may open over a full tray and
+ *   never auto-resolve;
  * Triggers use hazard rates, so the odds are the same for any dt.
  */
 import type { Content, EventDef } from '#engine/core/content.ts';
@@ -42,7 +44,7 @@ function spacingOk(ctx: Ctx): boolean {
 function roll(ctx: Ctx, dt: number): EventDef | undefined {
   let hit: EventDef | undefined;
   for (const def of ctx.content.events) {
-    if (!isEligible(ctx, def)) continue;
+    if (def.urgent || !isEligible(ctx, def)) continue;
     // Always draw, so the stream position doesn't depend on earlier hits this step.
     const fires = ctx.rng.chance(hazard(def.trigger.ratePerHour, dt));
     if (fires && !hit) hit = def;
@@ -52,6 +54,7 @@ function roll(ctx: Ctx, dt: number): EventDef | undefined {
 
 export function scheduleDecisions(ctx: Ctx, dt: number, resolveDefault: (card: OpenCard) => void): void {
   const s = ctx.slice;
+  for (const def of ctx.content.events) if (def.urgent && isEligible(ctx, def) && ctx.rng.chance(hazard(def.trigger.ratePerHour, dt))) openCard(ctx, def);
   if (s.tray.length >= ctx.content.pacing.decisionTrayMax) {
     s.fullSince ??= ctx.state.time.simSec;
     const due = autoResolveDue(s, ctx.content);
@@ -67,7 +70,7 @@ export function scheduleDecisions(ctx: Ctx, dt: number, resolveDefault: (card: O
 /** The card the governor will auto-resolve next and when (sim seconds), if the tray is full. */
 export function autoResolveDue(s: Readonly<EventsState>, content: Content): { card: OpenCard; at: number } | null {
   if (s.fullSince === null || s.tray.length < content.pacing.decisionTrayMax) return null;
-  const card = s.tray.find((c) => !c.pinned);
+  const card = s.tray.find((c) => !c.pinned && !content.byId.events.get(c.event)?.urgent);
   const def = card && content.byId.events.get(card.event);
   return card && def ? { card, at: Math.max(card.openedAt, s.fullSince) + def.timeoutSec } : null;
 }
@@ -75,6 +78,6 @@ export function autoResolveDue(s: Readonly<EventsState>, content: Content): { ca
 /** Posts every feed item whose condition now holds. Posts are permanent once made. */
 export function postFeed(ctx: Ctx): void {
   for (const post of ctx.content.feed) {
-    if (ctx.slice.feed[post.id] === undefined && ctx.check(post.when)) ctx.slice.feed[post.id] = ctx.state.time.simSec;
+    if (ctx.slice.feed[post.id] === undefined && ctx.check(post.when)) ctx.slice.feed[post.id] = ctx.state.time.day;
   }
 }

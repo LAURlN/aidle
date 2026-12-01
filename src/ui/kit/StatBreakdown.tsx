@@ -12,7 +12,8 @@ import css from './StatBreakdown.module.css';
 function sourceName(m: Modifier, content: Content): string {
   const { kind, id } = m.source;
   const name =
-    kind === 'buyable'
+    m.source.label ??
+    (kind === 'buyable'
       ? content.byId.buyables.get(id)?.name
       : kind === 'event'
         ? content.byId.events.get(id)?.title
@@ -22,7 +23,7 @@ function sourceName(m: Modifier, content: Content): string {
             ? content.byId.unlocks.get(id)?.name
             : kind === 'debug'
               ? 'Dev panel'
-              : undefined;
+              : undefined);
   return `${name ?? id}${m.level !== undefined && m.level > 1 ? ` ×${m.level}` : ''}`;
 }
 

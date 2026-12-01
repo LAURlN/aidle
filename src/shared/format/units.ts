@@ -41,6 +41,16 @@ export const mult = (x: number): string => `×${Number.isFinite(x) && Math.abs(x
 export type RateUnit = '/s' | '/min' | '/h';
 
 /**
+ * A per-in-game-year rate (decisions D16) shown per month ("+$1.2k/mo"), or per
+ * year when a month would round to less than one unit.
+ */
+export function perMonth(perYear: number, body: (x: number) => string = (x) => num(x), signedOut = false): string {
+  const month = perYear / 12;
+  const [value, unit] = Math.abs(month) >= 1 || perYear === 0 ? [month, '/mo'] : [perYear, '/yr'];
+  return `${signedOut && value > 0 ? '+' : ''}${body(value)}${unit}`;
+}
+
+/**
  * Per-second rate shown in the unit that keeps the mantissa ≥ 1
  * (0.02/s reads better as 1.2/min). `body` formats the scaled value.
  */

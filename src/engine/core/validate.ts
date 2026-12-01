@@ -4,6 +4,7 @@
  * Returns human-readable problems; an empty list means valid.
  */
 import type { Content } from './content.ts';
+import { END_REQUEST } from './ending.ts';
 import { AREAS, HUBS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
@@ -18,7 +19,7 @@ export function validateContent(c: Content): string[] {
   const has = { resources: c.byId.resources, stats: c.byId.stats, buyables: c.byId.buyables, unlocks: c.byId.unlocks, panels: c.byId.panels };
 
   // Ids: unique per kind and snake_case. Stat ids are dotted ("insight.rate").
-  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats })) {
+  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats, curves: c.curves, endings: c.endings })) {
     const seen = new Set<string>();
     for (const item of list as { id: string }[]) {
       if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
@@ -37,6 +38,7 @@ export function validateContent(c: Content): string[] {
     else if ('owned' in x && !has.buyables.has(x.owned)) err(where, `unknown buyable "${x.owned}"`);
     else if ('stat' in x && !has.stats.has(x.stat)) err(where, `unknown stat "${x.stat}"`);
     else if ('unlocked' in x && !has.unlocks.has(x.unlocked)) err(where, `unknown unlock "${x.unlocked}"`);
+    else if ('since' in x && !has.unlocks.has(x.since)) err(where, `unknown unlock "${x.since}"`);
   };
   const mod = (where: string, m: ModSpec): void => {
     if (!has.stats.has(m.stat)) err(where, `modifier targets unknown stat "${m.stat}"`);
@@ -46,6 +48,7 @@ export function validateContent(c: Content): string[] {
     for (const e of list) {
       if ('mod' in e) mod(where, e.mod);
       else if ('grant' in e && !has.resources.has(e.grant)) err(where, `grants unknown resource "${e.grant}"`);
+      else if ('setFlag' in e && e.setFlag === END_REQUEST && !c.byId.endings.has(String(e.value))) err(where, `ends the game with unknown ending "${String(e.value)}"`);
     }
   };
 
@@ -53,6 +56,7 @@ export function validateContent(c: Content): string[] {
 
   for (const r of c.resources) {
     if (r.rateStat && !has.stats.has(r.rateStat)) err(`resource ${r.id}`, `unknown rateStat "${r.rateStat}"`);
+    for (const s of r.incomeStats ?? []) if (!has.stats.has(s)) err(`resource ${r.id}`, `unknown income stat "${s}"`);
     for (const s of r.upkeepStats ?? []) if (!has.stats.has(s)) err(`resource ${r.id}`, `unknown upkeep stat "${s}"`);
     if (r.reveal) cond(`resource ${r.id}`, r.reveal);
   }
@@ -128,7 +132,28 @@ export function validateContent(c: Content): string[] {
   for (const s of c.sizes) if (!(SIZE_TIERS as readonly string[]).includes(s.id)) err('sizes', `unknown size tier "${s.id}"`);
   for (const m of c.pacing.milestones) cond(`milestone ${m.id}`, m.when);
   const cal = c.pacing.calendar;
-  if (!(cal.realMinPerYear > 0) || !(cal.startMonth >= 1 && cal.startMonth <= 12)) err('pacing.calendar', 'needs realMinPerYear > 0 and startMonth 1–12');
+  if (!(cal.startMonth >= 1 && cal.startMonth <= 12)) err('pacing.calendar', 'needs startMonth 1–12');
+  if (cal.segments.length === 0 || (cal.segments[0]?.fromYear ?? Infinity) > cal.startYear) err('pacing.calendar', 'the first segment must start by startYear');
+  cal.segments.forEach((s, i) => {
+    if (!(s.realMinPerYear > 0)) err('pacing.calendar', `segment ${i + 1} needs realMinPerYear > 0`);
+    if (i > 0 && !(s.fromYear > (cal.segments[i - 1]?.fromYear ?? -Infinity))) err('pacing.calendar', `segment ${i + 1} must start after the one before`);
+  });
+
+  for (const cv of c.curves) {
+    if (cv.points.length === 0) err(`curve ${cv.id}`, 'needs at least one point');
+    cv.points.forEach(([x, y], i) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) err(`curve ${cv.id}`, 'points must be finite');
+      if (i > 0 && !(x > (cv.points[i - 1]?.[0] ?? -Infinity))) err(`curve ${cv.id}`, 'points must be sorted by x');
+      if (cv.interp === 'log' && !(y > 0)) err(`curve ${cv.id}`, 'log curves need positive values');
+    });
+  }
+  const fin = c.tuning.finance;
+  if (fin) {
+    if (!has.resources.has(fin.cash)) err('tuning.finance', `unknown cash resource "${fin.cash}"`);
+    for (const id of [fin.interestCurve, fin.premiumCurve]) if (!c.byId.curves.has(id)) err('tuning.finance', `unknown curve "${id}"`);
+    for (const id of [fin.creditUnlock, fin.hypeDebtUnlock, fin.hypeUnlock]) if (!has.unlocks.has(id)) err('tuning.finance', `unknown unlock "${id}"`);
+    if (!c.byId.events.has(fin.crisis.event)) err('tuning.finance', `unknown crisis event "${fin.crisis.event}"`);
+  }
 
   return errors;
 }

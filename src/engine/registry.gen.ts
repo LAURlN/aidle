@@ -6,12 +6,13 @@ import { compute } from './systems/compute/index.ts';
 import { debug } from './systems/debug/index.ts';
 import { economy } from './systems/economy/index.ts';
 import { events } from './systems/events/index.ts';
+import { finance } from './systems/finance/index.ts';
 import { models } from './systems/models/index.ts';
 import { seen } from './systems/seen/index.ts';
 import { staff } from './systems/staff/index.ts';
 
 /** Every system, in folder order. The engine runs them sorted by `order`. */
-export const systems = [clock, compute, debug, economy, events, models, seen, staff] as const;
+export const systems = [clock, compute, debug, economy, events, finance, models, seen, staff] as const;
 
 /** Core slices plus one slice per system that declares `init`. */
 export type GameState = CoreState &
@@ -20,6 +21,7 @@ export type GameState = CoreState &
   SliceEntry<typeof debug> &
   SliceEntry<typeof economy> &
   SliceEntry<typeof events> &
+  SliceEntry<typeof finance> &
   SliceEntry<typeof models> &
   SliceEntry<typeof seen> &
   SliceEntry<typeof staff>;
@@ -30,6 +32,7 @@ export type CommandMap = CommandsOf<typeof clock> &
   CommandsOf<typeof debug> &
   CommandsOf<typeof economy> &
   CommandsOf<typeof events> &
+  CommandsOf<typeof finance> &
   CommandsOf<typeof models> &
   CommandsOf<typeof seen> &
   CommandsOf<typeof staff>;

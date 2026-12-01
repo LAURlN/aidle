@@ -6,33 +6,29 @@
  *
  * Real game content arrives in M1 from the GDD and replaces this folder.
  * Text here is deliberately plain; the writers' room owns the final voice.
+ *
+ * Rates are per in-game year (decisions D16). The M0 per-second values were
+ * multiplied by `Y` (1,080 = sim seconds per year in Era 1), so the demo plays
+ * as before in 2012–2016. Cash and its P&L lines now come from the m1 pack.
  */
 import type { ContentPack } from '#engine/core/content.ts';
 import { economyStats, split, staff } from './economy.ts';
 import { areas, focus, sizes, trainingInputs } from './models.ts';
 import { events, feed, news } from './stories.ts';
 
+/** Sim seconds per in-game year in Era 1: converts the M0 per-second numbers. */
+const Y = 1080;
+
 export const pack: ContentPack = {
   id: 'demo',
 
   resources: [
     { id: 'insight', name: 'Insight', unit: 'count', rateStat: 'insight.rate', hud: 1 },
-    {
-      id: 'cash',
-      name: 'Cash',
-      unit: 'money',
-      rateStat: 'cash.rate',
-      upkeepStats: ['compute.upkeep', 'payroll.total'],
-      allowNegative: true,
-      hud: 2,
-      reveal: { unlocked: 'research_hub' },
-    },
     ...trainingInputs,
   ],
 
   stats: [
-    { id: 'insight.rate', name: 'Insight per second', base: 0, unit: 'count', min: 0 },
-    { id: 'cash.rate', name: 'Cash per second', base: 0, unit: 'money', min: 0 },
+    { id: 'insight.rate', name: 'Insight per year', base: 0, unit: 'count', min: 0 },
     { id: 'experiment.yield', name: 'Insight per experiment', base: 1, unit: 'count', min: 0 },
     ...economyStats,
   ],
@@ -46,7 +42,7 @@ export const pack: ContentPack = {
       flavor: 'Placeholder generator. Works for pizza.',
       panel: 'lab_training',
       cost: [{ res: 'insight', base: 10, growth: 1.15 }],
-      mods: [{ stat: 'insight.rate', op: 'flat', value: 0.5 }],
+      mods: [{ stat: 'insight.rate', op: 'flat', value: 0.5 * Y }],
       unlock: 'grad_students',
     },
     {
@@ -67,7 +63,7 @@ export const pack: ContentPack = {
       flavor: 'Placeholder generator. Turns insight into money, on paper.',
       panel: 'research_grants',
       cost: [{ res: 'insight', base: 40, growth: 1.2 }],
-      mods: [{ stat: 'cash.rate', op: 'flat', value: 1 }],
+      mods: [{ stat: 'income.licensing', op: 'flat', value: 1 * Y }],
     },
     {
       id: 'gpu_rig',
@@ -76,16 +72,16 @@ export const pack: ContentPack = {
       panel: 'research_grants',
       cost: [{ res: 'cash', base: 25, growth: 1.15 }],
       mods: [
-        { stat: 'insight.rate', op: 'flat', value: 3 },
+        { stat: 'insight.rate', op: 'flat', value: 3 * Y },
         { stat: 'compute.flops', op: 'flat', value: 1e12 },
-        { stat: 'compute.upkeep', op: 'flat', value: 0.6 },
+        { stat: 'cost.hardware', op: 'flat', value: 0.6 * Y },
       ],
     },
   ],
 
   unlocks: [
     { id: 'grad_students', order: 10, name: 'Hiring', when: { lifetime: 'insight', gte: 15 }, target: { system: 'demo_hiring' }, blurb: 'Hire a grad student to run experiments for you.' },
-    { id: 'models_tab', order: 20, name: 'Models', when: { owned: 'grad_student', gte: 7 }, target: { panel: 'lab_models' }, blurb: 'See where your numbers come from.' },
+    { id: 'models_tab', order: 20, name: 'Models', when: { owned: 'grad_student', gte: 8 }, target: { panel: 'lab_models' }, blurb: 'See where your numbers come from.' },
     { id: 'research_hub', order: 30, name: 'Research', when: { lifetime: 'insight', gte: 2500 }, target: { hub: 'research' }, blurb: 'Grant writers turn insight into cash.' },
     { id: 'world_hub', order: 40, name: 'World', when: { lifetime: 'cash', gte: 1200 }, target: { hub: 'world' }, blurb: 'People are talking about you.' },
     { id: 'market_hub', order: 50, name: 'Market', when: { lifetime: 'cash', gte: 1e5 }, target: { hub: 'market' } },

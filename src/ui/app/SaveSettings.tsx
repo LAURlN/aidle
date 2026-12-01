@@ -5,12 +5,13 @@
  */
 import { useState } from 'preact/hooks';
 import { exportString, importString } from '#engine/save/transfer.ts';
-import { createState, type SaveRoot } from '#engine/state.ts';
-import { backupCurrent, BUILD_ID, resetSaves, saveNow, saveStatus, unblock } from '#platform/persistence.ts';
+import type { SaveRoot } from '#engine/state.ts';
+import { backupCurrent, BUILD_ID, saveNow, saveStatus, unblock } from '#platform/persistence.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, refresh } from '#ui/bridge/session.ts';
 import { toast } from '#ui/bridge/toasts.ts';
 import k from '#ui/kit/kit.module.css';
+import { startNewGame } from './new-game.ts';
 import css from './Settings.module.css';
 import { selection } from './ui-state.ts';
 
@@ -46,7 +47,7 @@ function ImportBox() {
     }
     const sim = res.root.game.time.simSec;
     const saved = new Date(res.envelope.savedAt).toLocaleString();
-    setPreview({ root: res.root, summary: `${fmt.month(sim, game().content)} in game · ${fmt.duration(sim)} played · saved ${saved} · build ${res.envelope.build}` });
+    setPreview({ root: res.root, summary: `${fmt.month(res.root.game.time.day, game().content)} in game · ${fmt.duration(sim)} played · saved ${saved} · build ${res.envelope.build}` });
   };
 
   const confirm = (): void => {
@@ -102,12 +103,8 @@ function NewGame() {
         class={`${k['btn']} ${k['danger']}`}
         disabled={typed.trim().toUpperCase() !== 'NEW GAME'}
         onClick={() => {
-          const g = game();
-          resetSaves({ meta: g.meta, game: createState(g.content, { seed: Math.floor(Math.random() * 2 ** 32), nowMs: Date.now() }) });
-          selection.value = null;
           setTyped('');
-          refresh();
-          toast('New game started.');
+          startNewGame();
         }}
       >
         Start a new game

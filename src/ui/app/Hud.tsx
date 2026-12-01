@@ -1,17 +1,17 @@
 /**
- * The HUD: lab and in-game date, time controls (pause, 1×/2×/3×), resources
- * with net rates (runway when burning), and the meta tools (ⓘ inspect, log,
- * settings). At most 5 resources on desktop, 3 on phones plus an "all" sheet.
+ * The HUD: lab, in-game date and era, time controls (pause, 1×/2×/3×),
+ * resources with net per month (runway in months when burning, GDD §2.1), and
+ * the meta tools (ⓘ inspect, log, settings). At most 5 resources on desktop,
+ * 3 on phones plus an "all" sheet.
  */
-import { gameDays } from '#engine/core/calendar.ts';
 import { SPEEDS, type Speed } from '#engine/core/state.ts';
-import { netRate, runwaySec } from '#engine/systems/economy/selectors.ts';
+import { netRate, runwayMonths } from '#engine/systems/economy/selectors.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
 import { Icon } from '#ui/kit/Icon.tsx';
 import k from '#ui/kit/kit.module.css';
-import { StatBreakdown } from '#ui/kit/StatBreakdown.tsx';
+import { NetBreakdown } from '#ui/kit/NetBreakdown.tsx';
 import { Tip } from '#ui/kit/Tip.tsx';
 import css from './Hud.module.css';
 import { inspectMode, layout, sheet } from './ui-state.ts';
@@ -28,9 +28,11 @@ export function hudResources(): string[] {
     .map((r) => r.id);
 }
 
-function runwayText(sec: number): string {
-  const days = gameDays(sec, game().content.pacing.calendar);
-  return days >= 60 ? `${Math.floor(days / 30.4)} mo` : `${Math.max(0, Math.floor(days))} d`;
+/** Finance publishes runway with the credit line counted (GDD §2.1); other resources use plain amount ÷ burn. */
+const RUNWAY_STAT = 'finance.runwayMo';
+
+function runwayText(months: number): string {
+  return months >= 2 ? `${Math.floor(months)} mo` : `${Math.max(0, Math.floor(months * 30.4))} d`;
 }
 
 export function HudResource({ id }: { id: string }) {
@@ -40,15 +42,16 @@ export function HudResource({ id }: { id: string }) {
       const amount = g.state.resources[id] ?? 0;
       const net = netRate(g.content, id, (s) => g.stat(s));
       const unit = def?.unit ?? 'count';
-      const runway = runwaySec(amount, net);
-      const sub = Number.isFinite(runway) ? `runway ${runwayText(runway)}` : net === 0 ? '' : fmt.rate(unit, net, true);
-      return [fmt.unit(unit, amount), sub, net < 0 ? 'burn' : '', amount < 0 ? 'neg' : ''];
+      const financed = def?.unit === 'money' && g.content.byId.stats.has(RUNWAY_STAT);
+      const runway = net < 0 ? (financed ? g.stat(RUNWAY_STAT) : runwayMonths(amount, net)) : Infinity;
+      const sub = net < 0 ? `runway ${runwayText(runway)}` : net === 0 ? '' : fmt.rate(unit, net, true);
+      return [fmt.unit(unit, amount), sub, net < 0 ? 'burn' : '', amount < 0 ? 'neg' : '', fmt.rate(unit, net, true)];
     },
     [id],
     shallowEq,
   ).value;
   if (!def) return null;
-  const [amount, sub, burn, neg] = v;
+  const [amount, sub, burn, neg, netText] = v;
   const value = (
     <span class={css['value']} data-neg={neg === 'neg'}>
       {amount}
@@ -57,8 +60,8 @@ export function HudResource({ id }: { id: string }) {
   return (
     <div class={css['res']} data-testid={`hud-${id}`}>
       <span class={css['label']}>{def.name}</span>
-      {def.rateStat ? (
-        <Tip label={`${def.name} income`} content={() => <StatBreakdown stat={def.rateStat ?? ''} />}>
+      {def.rateStat || def.incomeStats || def.upkeepStats ? (
+        <Tip label={`${def.name}: income and costs`} content={() => <NetBreakdown res={id} net={netText ?? ''} />}>
           {value}
         </Tip>
       ) : (
@@ -73,13 +76,24 @@ export function HudResource({ id }: { id: string }) {
 }
 
 function TimeControls() {
-  const v = useView((g) => [String(g.state.clock.paused), String(g.state.clock.speed), g.state.clock.pauseReason ?? '', fmt.month(g.state.time.simSec, g.content)], [], shallowEq).value;
-  const [paused, speed, reason, date] = v;
+  const v = useView(
+    (g) => [
+      String(g.state.clock.paused),
+      String(g.state.clock.speed),
+      g.state.clock.pauseReason ?? '',
+      fmt.month(g.state.time.day, g.content),
+      g.content.pacing.calendar.segments[g.state.time.era - 1]?.name ?? '',
+    ],
+    [],
+    shallowEq,
+  ).value;
+  const [paused, speed, reason, date, era] = v;
   const isPaused = paused === 'true';
   return (
     <div class={css['time']}>
       <span class={css['date']} data-testid="hud-date">
         {date}
+        {era && <span class={css['era']}>{era}</span>}
       </span>
       <button
         type="button"

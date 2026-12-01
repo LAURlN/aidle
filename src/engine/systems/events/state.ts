@@ -24,7 +24,7 @@ export interface EventsState {
   lastOpenedAt: number | null;
   /** Sim second the tray last became full; the auto-resolve countdown starts here. */
   fullSince: number | null;
-  /** Feed post id → sim second it was posted. */
+  /** Feed post id → in-game day it was posted (`time.day`). */
   feed: Record<Id, number>;
   seq: number;
 }

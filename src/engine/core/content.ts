@@ -7,15 +7,26 @@ import type { UnitKind } from '#shared/format/index.ts';
 import type { CalendarDef } from './calendar.ts';
 import type { AreaId, Cond, CostSpec, Effect, HubId, Id, ModSpec, SizeTier, SplitSlice, StaffRole } from './types.ts';
 
+import type { BenchmarkDef, BoardSeatDef, CurveDef, DataSourceDef, EndingDef, FacilityDef, HardwareDef, LaunchOptionDef, NotebookDef, RemarkDef, ResearchNodeDef, RivalDef, SegmentDef, Tuning, WorldStandardDef } from './content-m1.ts';
+
+export type { CalendarDef, CalendarSegment } from './calendar.ts';
+export type * from './content-m1.ts';
+
+/**
+ * Every rate below is **per in-game year** (decisions D16): the economy
+ * integrates `rate × dtYears`, so retuning the calendar rescales everything.
+ */
 export interface ResourceDef {
   id: Id;
   name: string;
   unit: UnitKind;
-  /** Stat holding the gross per-second income. Integrated every tick. */
+  /** Stat holding the gross income per in-game year. Integrated every tick. */
   rateStat?: Id;
+  /** More gross income lines per in-game year (cash: market, licensing, rental). Counted like `rateStat`. */
+  incomeStats?: Id[];
   /**
-   * Stats holding recurring costs per second (salaries, upkeep, power). Paid every
-   * tick, idle or not. Net rate = rate − Σ upkeep (see finance selectors).
+   * Stats holding recurring costs per in-game year (salaries, upkeep, power). Paid
+   * every tick, idle or not. Net rate = income − Σ upkeep (see economy selectors).
    */
   upkeepStats?: Id[];
   /** Cash can go negative (direction.md §2b); most resources floor at zero. */
@@ -111,6 +122,11 @@ export interface EventDef {
   /** Picked when the card auto-resolves (tray full and timed out). */
   defaultChoice: Id;
   timeoutSec: number;
+  /**
+   * Urgent cards (the cash crisis) skip the spacing governor and may open over a
+   * full tray, and they never auto-resolve: the player must choose.
+   */
+  urgent?: boolean;
 }
 
 export interface FeedPostDef {
@@ -150,7 +166,7 @@ export interface FocusDef {
 export interface StaffRoleDef {
   id: StaffRole;
   name: string;
-  /** Salary per head per second, added to `payrollStat`. */
+  /** Salary per head per in-game year, added to `payrollStat`. */
   salary: number;
   payrollStat: Id;
   /** Stat that holds the headcount, so other systems can read it. */
@@ -169,6 +185,7 @@ export interface SplitSliceDef {
 
 export interface ContentPack {
   id: Id;
+  tuning?: Tuning;
   resources?: ResourceDef[];
   stats?: StatDef[];
   buyables?: BuyableDef[];
@@ -183,6 +200,20 @@ export interface ContentPack {
   focus?: FocusDef[];
   staff?: StaffRoleDef[];
   split?: SplitSliceDef[];
+  curves?: CurveDef[];
+  endings?: EndingDef[];
+  hardware?: HardwareDef[];
+  facilities?: FacilityDef[];
+  research?: ResearchNodeDef[];
+  segments?: SegmentDef[];
+  benchmarks?: BenchmarkDef[];
+  rivals?: RivalDef[];
+  dataSources?: DataSourceDef[];
+  boardSeats?: BoardSeatDef[];
+  remarks?: RemarkDef[];
+  notebook?: NotebookDef[];
+  launchOptions?: LaunchOptionDef[];
+  worldStandard?: WorldStandardDef[];
 }
 
 export interface MilestoneDef {
@@ -201,23 +232,31 @@ export interface PacingDef {
   decisionTrayMax: number;
   /** No two unlock-schedule entries may fire closer than this (checked by the bot). */
   unlockMinGapSec: number;
-  /** In-game calendar scale (§2d). */
+  /** Minimum gap between two new-system unlocks by play time: [fromSec, gapSec] steps (GDD §6). */
+  systemGapSec: [number, number][];
+  /** Decisions-per-hour ceiling by era (index = era − 1), checked by the bot. */
+  decisionsPerHourByEra: number[];
+  /** In-game calendar: start date and per-era speed (§2d, GDD §1). */
   calendar: CalendarDef;
   /** The bot flags runs where more decisions than this open per hour (§2b: calm pace). */
   decisionsPerHourMax: number;
   milestones: MilestoneDef[];
 }
 
-type ListKey = Exclude<keyof ContentPack, 'id'>;
+type ListKey = Exclude<keyof ContentPack, 'id' | 'tuning'>;
 type Item<K extends ListKey> = NonNullable<ContentPack[K]>[number];
 
 /** Merged, indexed content. Lists keep pack order; maps give O(1) lookup by id. */
 export type Content = { [K in ListKey]: Item<K>[] } & {
   byId: { [K in ListKey]: ReadonlyMap<string, Item<K>> };
   pacing: PacingDef;
+  tuning: Tuning;
 };
 
-const LIST_KEYS: ListKey[] = ['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split'];
+const LIST_KEYS: ListKey[] = [
+  ...['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split'] as const,
+  ...['curves', 'endings', 'hardware', 'facilities', 'research', 'segments', 'benchmarks', 'rivals', 'dataSources', 'boardSeats', 'remarks', 'notebook', 'launchOptions', 'worldStandard'] as const,
+];
 
 export function mergePacks(packs: readonly ContentPack[], pacing: PacingDef): Content {
   const lists = {} as Record<ListKey, { id: string }[]>;
@@ -229,5 +268,6 @@ export function mergePacks(packs: readonly ContentPack[], pacing: PacingDef): Co
     for (const item of lists[key]) if (!byId[key].has(item.id)) byId[key].set(item.id, item);
   }
   lists.unlocks = (lists.unlocks as UnlockDef[]).toSorted((a, b) => a.order - b.order);
-  return { ...(lists as unknown as Omit<Content, 'byId' | 'pacing'>), byId: byId as unknown as Content['byId'], pacing };
+  const tuning = Object.assign({}, ...packs.map((p) => p.tuning ?? {})) as Tuning;
+  return { ...(lists as unknown as Omit<Content, 'byId' | 'pacing' | 'tuning'>), byId: byId as unknown as Content['byId'], pacing, tuning };
 }

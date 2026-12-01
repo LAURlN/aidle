@@ -40,7 +40,7 @@ describe('content validation', () => {
   });
 
   it('checks the calendar', () => {
-    const bad = validateContent(mergePacks([pack], { ...pacing, calendar: { startYear: 2012, startMonth: 13, realMinPerYear: 0 } }));
+    const bad = validateContent(mergePacks([pack], { ...pacing, calendar: { startYear: 2012, startMonth: 13, segments: [{ fromYear: 2012, realMinPerYear: 0, name: 'x' }] } }));
     expect(bad).toContainEqual(expect.stringContaining('pacing.calendar'));
   });
 });

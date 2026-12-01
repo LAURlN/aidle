@@ -17,6 +17,8 @@ export interface StoredMod extends Omit<Modifier, 'level'> {
 export interface LogEntry {
   /** Sim time in seconds. */
   t: number;
+  /** In-game day (`time.day`), for the date shown next to the entry. */
+  day: number;
   text: string;
 }
 
@@ -42,9 +44,16 @@ export interface CoreState {
     /**
      * Simulated seconds this playthrough. Only advances while the game is open,
      * visible and unpaused: there is no offline progress (§2d). The calendar
-     * date derives from it (see `calendar.ts`).
+     * date derives from `day` below, not from this.
      */
     simSec: number;
+    /**
+     * In-game days since the start (fractional). Advanced every step at the
+     * current era's speed (`calendar.ts`); the date derives from it.
+     */
+    day: number;
+    /** Era in force (1-based), as last announced by the clock. */
+    era: number;
   };
   /** Time controls. The engine never steps itself; the loop reads these. */
   clock: {
@@ -81,7 +90,7 @@ export interface MetaState {
   endings: Record<Id, number>;
 }
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface NewGameOptions {
   seed: number;
@@ -97,13 +106,14 @@ export function createCoreState(content: Content, opts: NewGameOptions): CoreSta
   const lifetime: Record<Id, number> = {};
   for (const r of content.resources) {
     resources[r.id] = r.start ?? 0;
-    lifetime[r.id] = r.start ?? 0;
+    // Lifetime counts what was earned, not the starting stake (GDD §4 triggers like "lifetime cash ≥ 15k").
+    lifetime[r.id] = 0;
   }
   const owned: Record<Id, number> = {};
   for (const b of content.buyables) owned[b.id] = 0;
   return {
     info: { createdAt: opts.nowMs, seed: opts.seed >>> 0, debugTouched: false, labName: 'Garage Labs' },
-    time: { simSec: 0 },
+    time: { simSec: 0, day: 0, era: 1 },
     clock: { speed: 1, paused: false, pauseReason: null },
     rng: {},
     resources,
@@ -118,6 +128,6 @@ export function createCoreState(content: Content, opts: NewGameOptions): CoreSta
 }
 
 export function pushLog(state: CoreState, text: string): void {
-  state.log.push({ t: state.time.simSec, text });
+  state.log.push({ t: state.time.simSec, day: state.time.day, text });
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
 }

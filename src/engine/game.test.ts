@@ -33,7 +33,8 @@ describe('Game', () => {
     const res = g.dispatch('economy/buy', { id: 'grad_student', qty: 'max' });
     expect(res).toEqual({ ok: true, count: 6 });
     expect(g.state.resources['insight']).toBeCloseTo(100 - (10 * (1.15 ** 6 - 1)) / 0.15, 9);
-    expect(g.stat('insight.rate')).toBe(3);
+    // Rates are per in-game year (D16): 0.5 per second × 1,080 s per year in Era 1.
+    expect(g.stat('insight.rate')).toBe(3 * 1080);
   });
 
   it('explains a stat with its modifier sources', () => {
@@ -43,16 +44,16 @@ describe('Game', () => {
     g.markDirty();
     const ex = g.explain('insight.rate');
     expect(ex.lines.map((l) => [l.source.id, l.op, l.value])).toEqual([
-      ['grad_student', 'flat', 2],
+      ['grad_student', 'flat', 2 * 1080],
       ['coffee_machine', 'mul', 1.5],
     ]);
-    expect(ex.total).toBe(3);
+    expect(ex.total).toBe(3 * 1080);
   });
 
   it('fires unlocks strictly in schedule order', () => {
     const g = newGame();
     // Both conditions hold, but "models_tab" (order 20) waits for "grad_students" (order 10)...
-    g.state.owned['grad_student'] = 7;
+    g.state.owned['grad_student'] = 8;
     g.step(0.05);
     expect(Object.keys(g.state.unlocks)).toEqual([]);
     // ...until its predecessor fires; then both fire in order.
@@ -86,10 +87,11 @@ describe('Game', () => {
   it('ends timed modifiers exactly on time during long fast-forward chunks', () => {
     const g = newGame(calm);
     g.state.owned['grad_student'] = 2;
-    g.state.mods.push({ stat: 'insight.rate', op: 'flat', value: 3, source: { kind: 'debug', id: 't' }, expiresAt: 100 });
+    g.state.mods.push({ stat: 'insight.rate', op: 'flat', value: 3 * 1080, source: { kind: 'debug', id: 't' }, expiresAt: 100 });
     g.markDirty();
-    g.advance(8 * 3600);
-    expect(g.state.lifetime['insight']).toBeCloseTo(8 * 3600 + 300, 6);
+    // One hour stays inside Era 1 (1,080 s per year), so per-year rates read as per second × 1,080.
+    g.advance(3600);
+    expect(g.state.lifetime['insight']).toBeCloseTo(3600 + 300, 6);
   });
 
   it('is dt-invariant: one advance(T) matches many fixed steps', () => {

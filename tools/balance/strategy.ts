@@ -6,7 +6,7 @@ import { etaSec, priceFor } from '#engine/core/cost.ts';
 import { hubLock, isUnlocked, panelLock } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { choiceBlocker } from '#engine/systems/events/resolve.ts';
-import { netRate } from '#engine/systems/economy/selectors.ts';
+import { netRate, perSimSec } from '#engine/systems/economy/selectors.ts';
 
 export interface Strategy {
   name: string;
@@ -21,7 +21,7 @@ export interface Strategy {
 function income(game: Game, tapsPerSec: number): number {
   let total = 0;
   const stat = (id: string): number => game.stat(id);
-  for (const r of game.content.resources) total += netRate(game.content, r.id, stat);
+  for (const r of game.content.resources) total += perSimSec(netRate(game.content, r.id, stat), game.state, game.content);
   for (const a of game.content.actions) for (const g of a.grants) total += tapsPerSec * game.stat(g.amountStat);
   return total;
 }
@@ -61,7 +61,7 @@ export function greedyRoi(tapsPerSec: number): Strategy {
           const prices = priceFor(b.cost, owned, 1);
           const gain = marginalIncome(game, b.id, tapsPerSec);
           // Time to afford counts too, so the bot never waits on a currency it isn't earning.
-          const wait = etaSec(prices, (r) => game.state.resources[r] ?? 0, (r) => netRate(game.content, r, (id) => game.stat(id)));
+          const wait = etaSec(prices, (r) => game.state.resources[r] ?? 0, (r) => perSimSec(netRate(game.content, r, (id) => game.stat(id)), game.state, game.content));
           if (gain <= 0 || !Number.isFinite(wait)) continue;
           const payback = wait + prices.reduce((sum, p) => sum + p.amount, 0) / gain;
           if (!best || payback < best.payback) best = { id: b.id, payback };

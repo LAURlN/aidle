@@ -2,7 +2,8 @@
  * Economy: integrates resource production, and handles buying and tap actions.
  * Works on the core `resources`, `lifetime` and `owned` slices.
  *
- * Stats read: each resource's `rateStat`, each action's `amountStat`.
+ * Stats read: each resource's `rateStat`, `incomeStats` and `upkeepStats`
+ * (all per in-game year, decisions D16), each action's `amountStat`.
  */
 import { maxBuyable, priceFor } from '#engine/core/cost.ts';
 import { addResource } from '#engine/core/effects.ts';
@@ -10,6 +11,7 @@ import { resolveMod } from '#engine/core/stats.ts';
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
 import type { Modifier, Qty } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
+import { grossRate, upkeepRate } from './selectors.ts';
 
 /** Commands annotate ctx explicitly: TS cannot infer it while also inferring the payload. */
 type Ctx = SystemCtx<undefined>;
@@ -20,15 +22,16 @@ export const economy = defineSystem({
   id: 'economy',
   order: 10,
 
-  tick(ctx, dt) {
+  tick(ctx) {
+    const years = ctx.dtYears;
+    if (years <= 0) return;
     for (const r of ctx.content.resources) {
       // Rates are constant within a step, so linear integration is exact for any dt.
       // Income and upkeep are applied separately so lifetime counts gross income.
-      const income = r.rateStat ? ctx.stat(r.rateStat) : 0;
-      if (income !== 0) addResource(ctx.state, r.id, income * dt, r.allowNegative);
-      let upkeep = 0;
-      for (const s of r.upkeepStats ?? []) upkeep += ctx.stat(s);
-      if (upkeep !== 0) addResource(ctx.state, r.id, -upkeep * dt, r.allowNegative);
+      const income = grossRate(r, ctx.stat);
+      if (income !== 0) addResource(ctx.state, r.id, income * years, r.allowNegative);
+      const upkeep = upkeepRate(r, ctx.stat);
+      if (upkeep !== 0) addResource(ctx.state, r.id, -upkeep * years, r.allowNegative);
     }
   },
 

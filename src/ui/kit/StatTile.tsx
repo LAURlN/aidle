@@ -1,6 +1,6 @@
 /**
  * A labelled stat value whose tooltip explains it (every number has a "why").
- * `per` appends a rate unit for per-second stats.
+ * `rate` shows a per-in-game-year stat per month.
  */
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, useView } from '#ui/bridge/session.ts';

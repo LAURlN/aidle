@@ -44,7 +44,8 @@ export function drainOutbox(): void {
         break;
       case 'unlock':
       case 'decision':
-        // Both show up through views (nav dots, the tray); nothing extra to do.
+      case 'ending':
+        // All show up through views (nav dots, the tray); nothing extra to do.
         break;
     }
   }

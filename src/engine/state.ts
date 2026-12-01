@@ -26,7 +26,7 @@ const CORE_SHAPES: Record<string, Shape> = {
   mods: { list: { stat: '', op: 'flat', value: 0, source: { kind: 'event', id: '' }, expiresAt: null } },
   unlocks: { map: 0 },
   seen: { map: 0 },
-  log: { list: { t: 0, text: '' } },
+  log: { list: { t: 0, day: 0, text: '' } },
 };
 
 /** What a save stores: cross-playthrough meta plus the current playthrough. */
