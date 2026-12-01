@@ -1,0 +1,126 @@
+/**
+ * Content validation: catches broken references and malformed data before
+ * they reach a player. Runs in tests (`content.test.ts`) and on dev startup.
+ * Returns human-readable problems; an empty list means valid.
+ */
+import type { Content } from './content.ts';
+import { AREAS, HUBS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
+
+/** Stats the engine itself reads. */
+export const REQUIRED_STATS = ['offline.capSec'] as const;
+
+const ID_RE = /^[a-z][a-z0-9_]*$/;
+
+export function validateContent(c: Content): string[] {
+  const errors: string[] = [];
+  const err = (where: string, msg: string): void => {
+    errors.push(`${where}: ${msg}`);
+  };
+  const has = { resources: c.byId.resources, stats: c.byId.stats, buyables: c.byId.buyables, unlocks: c.byId.unlocks, panels: c.byId.panels };
+
+  // Ids: unique per kind and snake_case. Stat ids may be dotted ("insight.rate").
+  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats })) {
+    const seen = new Set<string>();
+    for (const item of list as { id: string }[]) {
+      if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
+      seen.add(item.id);
+      const ok = kind === 'stats' ? item.id.split('.').every((p) => ID_RE.test(p)) : ID_RE.test(item.id);
+      if (!ok) err(kind, `id "${item.id}" is not snake_case`);
+    }
+  }
+
+  const cond = (where: string, x: Cond): void => {
+    if ('all' in x) x.all.forEach((y) => cond(where, y));
+    else if ('any' in x) x.any.forEach((y) => cond(where, y));
+    else if ('not' in x) cond(where, x.not);
+    else if ('res' in x && !has.resources.has(x.res)) err(where, `unknown resource "${x.res}"`);
+    else if ('lifetime' in x && !has.resources.has(x.lifetime)) err(where, `unknown resource "${x.lifetime}"`);
+    else if ('owned' in x && !has.buyables.has(x.owned)) err(where, `unknown buyable "${x.owned}"`);
+    else if ('stat' in x && !has.stats.has(x.stat)) err(where, `unknown stat "${x.stat}"`);
+    else if ('unlocked' in x && !has.unlocks.has(x.unlocked)) err(where, `unknown unlock "${x.unlocked}"`);
+  };
+  const mod = (where: string, m: ModSpec): void => {
+    if (!has.stats.has(m.stat)) err(where, `modifier targets unknown stat "${m.stat}"`);
+    if (!Number.isFinite(m.value)) err(where, `modifier value must be finite`);
+  };
+  const effects = (where: string, list: readonly Effect[]): void => {
+    for (const e of list) {
+      if ('mod' in e) mod(where, e.mod);
+      else if ('grant' in e && !has.resources.has(e.grant)) err(where, `grants unknown resource "${e.grant}"`);
+    }
+  };
+
+  for (const s of REQUIRED_STATS) if (!has.stats.has(s)) err('stats', `engine requires stat "${s}"`);
+  for (const s of c.stats) if (s.min !== undefined && s.max !== undefined && s.min > s.max) err(`stat ${s.id}`, 'min > max');
+
+  for (const r of c.resources) {
+    if (r.rateStat && !has.stats.has(r.rateStat)) err(`resource ${r.id}`, `unknown rateStat "${r.rateStat}"`);
+    if (r.reveal) cond(`resource ${r.id}`, r.reveal);
+  }
+
+  for (const b of c.buyables) {
+    const where = `buyable ${b.id}`;
+    if (!has.panels.has(b.panel)) err(where, `unknown panel "${b.panel}"`);
+    if (b.unlock && !has.unlocks.has(b.unlock)) err(where, `unknown unlock "${b.unlock}"`);
+    if (b.cost.length === 0) err(where, 'needs at least one cost line');
+    for (const k of b.cost) {
+      if (!has.resources.has(k.res)) err(where, `costs unknown resource "${k.res}"`);
+      if (!(k.base > 0)) err(where, 'cost base must be > 0');
+      // Non-monotonic costs (growth < 1) make "max" buying runaway-cheap.
+      if ((k.growth ?? 1) < 1) err(where, 'cost growth must be ≥ 1');
+    }
+    b.mods.forEach((m) => mod(where, m));
+  }
+
+  for (const a of c.actions) {
+    if (!has.panels.has(a.panel)) err(`action ${a.id}`, `unknown panel "${a.panel}"`);
+    for (const g of a.grants) {
+      if (!has.resources.has(g.res)) err(`action ${a.id}`, `grants unknown resource "${g.res}"`);
+      if (!has.stats.has(g.amountStat)) err(`action ${a.id}`, `unknown amountStat "${g.amountStat}"`);
+    }
+  }
+
+  const orders = new Set<number>();
+  const hubTargets = new Set<string>();
+  for (const u of c.unlocks) {
+    const where = `unlock ${u.id}`;
+    if (orders.has(u.order)) err(where, `order ${u.order} is used twice; the schedule must be strictly ordered`);
+    orders.add(u.order);
+    cond(where, u.when);
+    if ('hub' in u.target) {
+      if (!(HUBS as readonly string[]).includes(u.target.hub)) err(where, `unknown hub "${u.target.hub}"`);
+      if (u.target.hub === 'lab') err(where, 'the Lab hub is always open');
+      if (hubTargets.has(u.target.hub)) err(where, `hub "${u.target.hub}" already has an unlock`);
+      hubTargets.add(u.target.hub);
+    }
+    if ('panel' in u.target && !has.panels.has(u.target.panel)) err(where, `unknown panel "${u.target.panel}"`);
+  }
+
+  for (const p of c.panels) {
+    if (!(HUBS as readonly string[]).includes(p.hub)) err(`panel ${p.id}`, `unknown hub "${p.hub}"`);
+    if (p.unlock && !has.unlocks.has(p.unlock)) err(`panel ${p.id}`, `unknown unlock "${p.unlock}"`);
+  }
+
+  for (const e of c.events) {
+    const where = `event ${e.id}`;
+    cond(where, e.trigger.when);
+    if (!(e.trigger.ratePerHour > 0)) err(where, 'ratePerHour must be > 0');
+    const def = e.choices.find((x) => x.id === e.defaultChoice);
+    if (!def) err(where, `defaultChoice "${e.defaultChoice}" is not a choice`);
+    // The governor must always be able to auto-resolve, so the default is free.
+    else if (def.cost?.length || def.requires) err(where, 'the default choice must have no cost or requirement');
+    for (const ch of e.choices) {
+      if (ch.requires) cond(`${where}/${ch.id}`, ch.requires);
+      for (const k of ch.cost ?? []) if (!has.resources.has(k.res)) err(`${where}/${ch.id}`, `costs unknown resource "${k.res}"`);
+      effects(`${where}/${ch.id}`, ch.effects);
+    }
+  }
+
+  for (const f of c.feed) cond(`feed ${f.id}`, f.when);
+  for (const n of c.news) if (n.when) cond(`news ${n.id}`, n.when);
+  for (const a of c.areas) if (!(AREAS as readonly string[]).includes(a.id)) err('areas', `unknown area "${a.id}"`);
+  for (const s of c.sizes) if (!(SIZE_TIERS as readonly string[]).includes(s.id)) err('sizes', `unknown size tier "${s.id}"`);
+  for (const m of c.pacing.milestones) cond(`milestone ${m.id}`, m.when);
+
+  return errors;
+}

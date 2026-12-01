@@ -19,17 +19,18 @@
     "gen:check": "node tools/gen-registry.ts --check",
     "dev": "npm run gen && vite",
     "build": "npm run gen && vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.engine.json",
     "lint": "oxlint --type-aware --deny-warnings",
     "test": "npm run gen && vitest run",
     "test:watch": "vitest",
     "check": "npm run gen:check && npm run typecheck && npm run lint && vitest run",
-    "e2e:smoke": "playwright test",
+    "e2e:smoke": "playwright test --project=desktop --project=pixel7",
     "balance": "node tools/balance/run.ts",
     "balance:quick": "node tools/balance/run.ts --quick",
     "new:system": "node tools/new-system.ts",
-    "shot": "node tools/shot.ts"
+    "shot": "node tools/shot.ts",
+    "e2e:all": "playwright test"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
