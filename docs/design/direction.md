@@ -155,7 +155,7 @@ In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now 
 - Tapping a row opens details; the button acts. Hover is enhancement only.
 - **Era skins** change tokens (palette, type accents, chrome), never the layout.
 - Real units: FLOP as 10ˣ, MW/GW, tokens. Tabular numerals, three significant figures.
-- **Visual direction: C, "Daylight Hall" (owner's pick, 2026-12-01).** Reference: `docs/design/mockups/c-hybrid.html`. Drawing-sheet style. The Lab hero is the loss curve sitting on the datacenter roof, with racks coloured by the Split below it. A model sample bubble at the curve head improves as loss falls. Solid means real, dashed means projected, everywhere. Chosen for readability.
+- **Visual direction: C, "Daylight Hall" (owner's pick, 2026-12-01).** Reference: `docs/design/mockups/c-hybrid.html`. Drawing-sheet style. The Lab hero is the loss curve sitting on the datacenter roof, with racks coloured by the Split below it. A model sample bubble at the curve head improves as loss falls. Solid means real, dashed means projected, everywhere. Chosen for readability. **Content from mockup A, restyled in C's design (owner, 2026-12-01):** A's all-time Curve as the Lab sub-tab "Frontier" (next to "Training"), A's ranked rival column instead of C's capability ladder, and A's richer decision cards (chat preview, valuation options with the bar each one sets).
 - **Light and dark themes, user-switchable.** The default follows the OS setting. The dark theme is neutral graphite, not purple or blue-tinted. Both themes come from the same tokens, and era skins sit on top of either.
 - Ships as an installable PWA. iOS deletes uninstalled sites' storage after 7 days, so export/import is prominent.
 
