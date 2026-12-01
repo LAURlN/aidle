@@ -3,6 +3,7 @@
  * flattened to plain JSON so `useView` can compare them as strings. Numbers
  * are rounded to 3 significant figures so ticking noise doesn't re-render.
  */
+import { unlockRequirement } from '#engine/core/cond.ts';
 import type { LaunchOptionDef } from '#engine/core/content.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
@@ -172,7 +173,11 @@ export function contractsView(g: Game): ContractView[] {
         size: sig(sf?.size ?? 0),
         adoption: Math.round((sf?.adoption ?? 0) * 1000) / 1000,
         rivals: sf?.rivals ?? 0,
-        why: !formOpen(env, o) ? 'Not open yet' : !hasModel ? 'Train a model in this area first' : '', // [NEON]
+        why: !formOpen(env, o)
+          ? `Needs ${unlockRequirement(o.unlock, g.content) || 'later unlock'}`
+          : !hasModel
+            ? 'Train a model in this area first'
+            : '', // [NEON]
       };
     });
 }

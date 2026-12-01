@@ -149,6 +149,21 @@ describe('the chat boom is emergent', () => {
     const sizeOf = (f: ReturnType<typeof marketFlows>): number => f.segs.find((x) => x.id === 'text_chat')?.size ?? 0;
     expect(sizeOf(early)).toBeGreaterThan(sizeOf(plain));
   });
+
+  it('allows signing Text and Image licensing contracts as soon as those areas unlock', () => {
+    const g = Game.create(content, { seed: 4, nowMs: 0, checks: true });
+    g.meta.settings.autoPause = 'never';
+    g.state.unlocks['market_hub'] = 0;
+    g.state.unlocks['text_area'] = 0;
+    g.state.unlocks['image_area'] = 0;
+    g.dispatch('models/register', { name: 'Text 1', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 20 });
+    g.dispatch('models/register', { name: 'Image 1', area: 'image', size: 'pro', focus: { creative: 1 }, runC: 22 });
+    expect(g.dispatch('models/launch', { form: 'text_licence' }).ok).toBe(true);
+    expect(g.dispatch('models/launch', { form: 'image_licence' }).ok).toBe(true);
+    g.step(1e-6);
+    g.step(1e-6);
+    expect(g.stat('income.licensing')).toBeGreaterThan(0);
+  });
 });
 
 // ── through the game ─────────────────────────────────────────────────────────
