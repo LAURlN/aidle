@@ -114,7 +114,13 @@ export interface EventDef {
   title: string;
   text: string;
   /** Fires with hazard rate `ratePerHour` while `when` holds. */
-  trigger: { when: Cond; ratePerHour: number; once?: boolean };
+  trigger: {
+    when: Cond;
+    ratePerHour: number;
+    once?: boolean;
+    /** The rate × `mult` while `when` also holds (a YOLO run makes loss spikes 4× likelier). */
+    boost?: { when: Cond; mult: number };
+  };
   cooldownSec?: number;
   choices: ChoiceDef[];
   /** Important decisions auto-pause the game under the "important" setting (§2d). */

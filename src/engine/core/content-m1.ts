@@ -8,13 +8,15 @@ import type { ComputeDef, FleetDef } from './content-infra.ts';
 import type { MarketDef } from './content-market.ts';
 import type { ResearchDef, StaffDef } from './content-people.ts';
 import type { RivalsDef } from './content-rivals.ts';
-import type { Cond, Id, RlMethod } from './types.ts';
+import type { WorldDef } from './content-world.ts';
+import type { Id, RlMethod } from './types.ts';
 
 export type * from './content-data.ts';
 export type * from './content-infra.ts';
 export type * from './content-market.ts';
 export type * from './content-people.ts';
 export type * from './content-rivals.ts';
+export type * from './content-world.ts';
 
 /**
  * A piecewise table over a number, usually the calendar year (decisions D20).
@@ -42,27 +44,7 @@ export interface EndingDef {
 // SegmentDef and LaunchOptionDef (S6) live in content-market.ts.
 // BenchmarkDef, RivalDef and WorldStandardDef (S7) live in content-rivals.ts.
 // DataSourceDef (S5) lives in content-data.ts.
-/** A board-seat archetype (S8, GDD §5.10). Finance offers two as round leads and records the pick. */
-export interface BoardSeatDef {
-  id: Id;
-  name: string;
-  /** Draw weight when finance offers leads (default 1). */
-  weight?: number;
-  /** Only ever comes from an emergency (down) round, never offered as a lead. */
-  emergencyOnly?: boolean;
-}
-/** A staff remark: one log line when its condition holds (S8, GDD §5.11). */
-export interface RemarkDef {
-  id: Id;
-  text: string;
-  when: Cond;
-}
-/** A Lab Notebook entry (S8, GDD §5.11). */
-export interface NotebookDef {
-  id: Id;
-  title: string;
-  text: string;
-}
+// BoardSeatDef, RemarkDef and NotebookDef (S8) live in content-world.ts.
 /** Finance tuning (GDD §2.1–2.3). Scalars here; year tables are `curves`. */
 export interface FinanceDef {
   /** The cash resource. */
@@ -213,4 +195,5 @@ export interface Tuning {
   staff?: StaffDef;
   rivals?: RivalsDef;
   market?: MarketDef;
+  world?: WorldDef;
 }

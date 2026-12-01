@@ -46,7 +46,8 @@ function roll(ctx: Ctx, dt: number): EventDef | undefined {
   for (const def of ctx.content.events) {
     if (def.urgent || !isEligible(ctx, def)) continue;
     // Always draw, so the stream position doesn't depend on earlier hits this step.
-    const fires = ctx.rng.chance(hazard(def.trigger.ratePerHour, dt));
+    const boost = def.trigger.boost && ctx.check(def.trigger.boost.when) ? def.trigger.boost.mult : 1;
+    const fires = ctx.rng.chance(hazard(def.trigger.ratePerHour * boost, dt));
     if (fires && !hit) hit = def;
   }
   return hit;

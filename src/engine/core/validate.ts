@@ -11,6 +11,7 @@ import { validateInfra } from './validate-infra.ts';
 import { validatePeople } from './validate-people.ts';
 import { validateMarket } from './validate-market.ts';
 import { validateRivals } from './validate-rivals.ts';
+import { validateWorld } from './validate-world.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
 /** Stat ids are dotted, with lowerCamel segments allowed (e.g. "compute.flopsPeak"). */
@@ -113,6 +114,10 @@ export function validateContent(c: Content): string[] {
     const where = `event ${e.id}`;
     cond(where, e.trigger.when);
     if (!(e.trigger.ratePerHour > 0)) err(where, 'ratePerHour must be > 0');
+    if (e.trigger.boost) {
+      cond(where, e.trigger.boost.when);
+      if (!(e.trigger.boost.mult > 0)) err(where, 'boost mult must be > 0');
+    }
     const def = e.choices.find((x) => x.id === e.defaultChoice);
     if (!def) err(where, `defaultChoice "${e.defaultChoice}" is not a choice`);
     // The governor must always be able to auto-resolve, so the default is free.
@@ -176,5 +181,6 @@ export function validateContent(c: Content): string[] {
 
   errors.push(...validateData(c, cond));
   errors.push(...validatePeople(c));
+  errors.push(...validateWorld(c, cond));
   return errors;
 }
