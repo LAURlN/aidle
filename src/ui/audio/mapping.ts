@@ -7,18 +7,9 @@
  */
 import type { OutboxMsg } from '#engine/core/outbox.ts';
 import type { CommandMap } from '#engine/registry.gen.ts';
+import type { SfxId } from '#platform/audio/sfx.ts';
 
-export type SfxId =
-  | 'trainingDone'
-  | 'paperBought'
-  | 'purchase'
-  | 'modelLaunched'
-  | 'decision'
-  | 'incident'
-  | 'eraChange'
-  | 'unlock'
-  | 'error'
-  | 'ending';
+export type { SfxId };
 
 /**
  * Editable mapping table:

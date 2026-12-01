@@ -3,7 +3,7 @@
  * pure audio modules (generative composer, event→SFX mapping, rate limiting).
  */
 import { describe, expect, it } from 'vitest';
-import { createPrng, ERA_PROFILES, eraProfileId, GenerativeComposer, midiToFreq, type MusicEra } from '#platform/audio/composer.ts';
+import { AudioEngine, createPrng, ERA_PROFILES, eraProfileId, GenerativeComposer, midiToFreq, volumeToGain, type MusicEra } from '#platform/audio/index.ts';
 import { clampVolume, DEFAULT_PREFS, normalizePrefs, prefs, setPref } from '#platform/prefs.ts';
 import { allowSfx, SOUND_MAP, soundForCommand, soundForOutbox, type SfxId } from '#ui/audio/mapping.ts';
 
@@ -176,5 +176,38 @@ describe('event → sound mapping and rate limiting', () => {
     expect(allowSfx(last, 'purchase', 1000 + SOUND_MAP.minGapMs.purchase - 1)).toBe(false);
     expect(allowSfx(last, 'purchase', 1000 + SOUND_MAP.minGapMs.purchase)).toBe(true);
     expect(allowSfx(last, 'paperBought', 1005)).toBe(true);
+  });
+});
+
+describe('mixer taper and headless AudioEngine safety', () => {
+  it('applies a smooth perceptual gain curve clamped to [0, 1]', () => {
+    expect(volumeToGain(0)).toBe(0);
+    expect(volumeToGain(-0.5)).toBe(0);
+    expect(volumeToGain(Number.NaN)).toBe(0);
+    expect(volumeToGain(0.5)).toBeCloseTo(0.25, 6);
+    expect(volumeToGain(1)).toBe(1);
+    expect(volumeToGain(2)).toBe(1);
+  });
+
+  it('no-ops cleanly without throwing when AudioContext is missing', () => {
+    const engine = new AudioEngine({ seed: 123 });
+    expect(engine.isAvailable).toBe(false);
+    expect(engine.isUnlocked).toBe(false);
+    expect(() => {
+      engine.start();
+      engine.setEra(2);
+      engine.setPaused(true);
+      engine.setPaused(false);
+      engine.setSeed(999);
+      engine.applyPrefs({
+        audioMuted: false,
+        masterVolume: 0.8,
+        musicVolume: 0.35,
+        sfxVolume: 0.55,
+        reducedEffects: true,
+      });
+      expect(engine.playSfx('purchase')).toBe(false);
+      engine.dispose();
+    }).not.toThrow();
   });
 });
