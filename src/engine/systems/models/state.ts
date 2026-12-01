@@ -73,7 +73,8 @@ export interface RivalModel {
   price: number;
 }
 
-export type JobKind = 'pretrain' | 'rl' | 'distill';
+/** `synth`: a teacher model writes synthetic tokens for the data system (GDD §5.8). */
+export type JobKind = 'pretrain' | 'rl' | 'distill' | 'synth';
 
 /**
  * A training job (GDD §3.7 Training). Pre-training is time-boxed: it ends on
@@ -139,6 +140,8 @@ export interface ModelsFlows {
   yolo: number;
   /** World bar per area at today's date (S7 adds rivals). */
   bar: Record<string, number>;
+  /** Tokens the next waiting data-area pre-training run needs, at today's train rate. */
+  dataNeed: number;
 }
 
 /** Last pre-training config, for "repeat last run". */
@@ -172,7 +175,7 @@ export interface ModelsState {
 
 export const REPORT_LIMIT = 20;
 
-export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {} });
+export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0 });
 
 export function initModels(): ModelsState {
   const rivals = {} as Record<AreaId, RivalModel[]>;

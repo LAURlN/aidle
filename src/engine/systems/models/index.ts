@@ -12,16 +12,18 @@
  * Stats written: `lab.c`, `models.count`, `lab.bench.<area>`, `lab.bestReal.<area>`,
  *                `lab.benchGap.<area>`, `bar.<area>` (world standard; S7 adds rivals),
  *                `train.demand` (what the jobs could use given all compute, capped
- *                only by the cluster cap), `train.jobs`, `train.yolo`, `safety.need` (train part).
+ *                only by the cluster cap), `train.jobs`, `train.yolo`, `safety.need` (train part),
+ *                `train.dataNeed` (the next waiting text or image run's tokens, read by data).
  * Flags read:    `tuning.models.gates.*` (unlocks and research flags).
- * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event).
+ * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event);
+ *                sets `req.data.synth` (tokens) when a synthetic-data job ends.
  */
 import type { Content, ModelsDef } from '#engine/core/content.ts';
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
 import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
-import { baseCapability, benchCap, distillBase, labC, normaliseFocus, realCap, smallerThan } from './formula.ts';
-import { addModel, advanceJobs, barAt, consumeRequests, running, trainCompute, trainDemand } from './training.ts';
+import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, SEC_PER_DAY, smallerThan } from './formula.ts';
+import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, running, trainCompute, trainDemand } from './training.ts';
 import { emptyFlows, initModels, JOB, MODEL, REPORT, RIVAL, RL_RUN, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
 export type { BaseRun, Job, ModelEntry, ModelsState, Report, RivalModel, RlRun } from './state.ts';
@@ -32,7 +34,8 @@ type Ctx = SystemCtx<ModelsState>;
 export type QueueRun =
   | { kind: 'pretrain'; area: AreaId; days: number; size?: SizeTier; focus?: Record<Id, number>; yolo?: boolean; name?: string }
   | { kind: 'rl'; model: string; method: RlMethod; intensity: Id }
-  | { kind: 'distill'; teacher: string; size: SizeTier; name?: string };
+  | { kind: 'distill'; teacher: string; size: SizeTier; name?: string }
+  | { kind: 'synth'; teacher: string; tokens: number };
 
 /** Dev and test path: put a model straight into the portfolio. */
 export interface RegisterModel {
@@ -66,6 +69,18 @@ const newJob = (ctx: Ctx, fields: Partial<Job> & Pick<Job, 'kind' | 'name' | 'ar
   return { ...JOB, focus: {}, pts: [], ...fields, id: `j${ctx.slice.idSeq}` };
 };
 
+/** A synthetic-data job (GDD §5.8): FLOP = tokens ÷ tokensPerFlop; the teacher must be near the bar. */
+function synthJob(ctx: Ctx, p: { teacher: string; tokens: number }): Job | string {
+  const dd = ctx.content.tuning.data;
+  const source = dd ? ctx.content.byId.dataSources.get(dd.synthetic.source) : undefined;
+  if (!dd || !source || (source.when && !ctx.check(source.when))) return 'Synthetic data is not available'; // [NEON]
+  if (!(Number.isFinite(p.tokens) && p.tokens > 0)) return 'Ask for some tokens'; // [NEON]
+  const m = ctx.slice.list.find((x) => x.id === p.teacher && !x.retired);
+  if (!m || !ctx.content.byId.areas.get(m.area)?.data) return 'Pick a text or image model'; // [NEON]
+  if (benchCap(m) < (ctx.stat(`bar.${m.area}`) || 0) - dd.synthetic.teacherBarGap) return 'The teacher is too far below the bar'; // [NEON]
+  return newJob(ctx, { kind: 'synth', name: `${m.name} · synthetic data`, area: m.area, size: m.size, model: m.id, need: p.tokens, target: p.tokens / dd.synthetic.tokensPerFlop }); // [NEON]
+}
+
 /** Validates a queue request and builds the job, or says why not. */
 function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
   const s = ctx.slice;
@@ -94,6 +109,7 @@ function buildJob(ctx: Ctx, t: ModelsDef, p: QueueRun): Job | string {
     if (!m) return 'Unknown model';
     return newJob(ctx, { kind: 'rl', name: `${m.name} · ${method.name}`, area: m.area, size: m.size, model: m.id, method: method.id, intensity: p.intensity });
   }
+  if (p.kind === 'synth') return synthJob(ctx, p);
   if (!isUnlocked(ctx.state, t.gates.distill)) return 'Distillation is not available';
   const teacher = s.list.find((x) => x.id === p.teacher && !x.retired);
   if (!teacher) return 'Unknown teacher model';
@@ -134,12 +150,15 @@ function computeFlows(ctx: Ctx, t: ModelsDef): ModelsFlows {
   const active = running(ctx.slice);
   const bar: Record<string, number> = {};
   for (const a of ctx.content.areas) bar[a.id] = barAt(ctx, a.id, ctx.state.time.day);
-  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar };
+  const next = ctx.slice.queue.find((j) => j.startDay < 0 && j.kind === 'pretrain' && ctx.content.byId.areas.get(j.area)?.data);
+  const dataNeed = next ? needOf(t, next.days * SEC_PER_DAY * ratePerJob(c, 1), ctx.content.byId.sizes.get(next.size)?.dataMult ?? 1) : 0;
+  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed };
 }
 
 /** Rebuild stats only when a flow moves by more than 0.5 % (C-like values: 0.005). */
 function flowsChanged(a: ModelsFlows, b: ModelsFlows): boolean {
   if (a.jobs !== b.jobs || a.yolo !== b.yolo) return true;
+  if (Math.abs(a.dataNeed - b.dataNeed) > 0.005 * Math.max(a.dataNeed, b.dataNeed)) return true;
   if (Math.abs(a.trainDemand - b.trainDemand) > 0.005 * Math.max(Math.abs(a.trainDemand), Math.abs(b.trainDemand))) return true;
   return Object.keys(b.bar).some((k) => Math.abs((a.bar[k] ?? 0) - (b.bar[k] ?? 0)) > 0.005);
 }
@@ -204,6 +223,7 @@ export const models = defineSystem({
       { stat: 'train.jobs', op: 'flat', value: f.jobs, source: src('Jobs running') }, // [NEON]
       { stat: 'train.yolo', op: 'flat', value: f.yolo, source: src('A YOLO run is going') }, // [NEON]
       { stat: 'safety.need', op: 'flat', value: 0.02 * f.trainDemand, source: src('2 % of training work') }, // [NEON]
+      { stat: 'train.dataNeed', op: 'flat', value: f.dataNeed, source: src('Next queued run at today’s compute') }, // [NEON]
     ];
     return all.filter((m) => content.byId.stats.has(m.stat) && m.value !== 0);
   },

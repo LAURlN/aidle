@@ -86,6 +86,7 @@ export const modelStats: StatDef[] = [
   { id: 'train.jobs', name: 'Training jobs running', base: 0, unit: 'count', min: 0 },
   { id: 'train.yolo', name: 'YOLO run going', base: 0, unit: 'count', min: 0, max: 1 },
   { id: 'safety.need', name: 'Safety work needed', base: 0, unit: 'flopsRate', min: 0 },
+  { id: 'train.dataNeed', name: 'Next run’s data need', base: 0, unit: 'tokens', min: 0, description: 'Tokens the next queued text or image run needs at today’s compute.' },
   ...areas.flatMap((a) => [
     capStat(`lab.bench.${a.id}`, `Best ${a.name.toLowerCase()} benchmark capability`, `0 until the lab has a ${a.name.toLowerCase()} model.`),
     capStat(`lab.bestReal.${a.id}`, `Best real ${a.name.toLowerCase()} capability`),

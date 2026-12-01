@@ -1,0 +1,248 @@
+/* Lab › Data (S5): token bar, crawl choices, source chips and the Corpus Garden. Tokens only. */
+
+/* ── token bar (hero) ──────────────────────────────────── */
+
+.bar {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.track {
+  position: relative;
+  height: 28px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--hall);
+  overflow: hidden;
+}
+
+.track span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.fresh {
+  background: var(--run);
+}
+
+.reused {
+  background: repeating-linear-gradient(45deg, var(--run) 0 2px, transparent 2px 6px);
+}
+
+.need {
+  width: 0;
+  border-left: 2px dashed var(--ink);
+}
+
+.bar figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+}
+
+.caption b {
+  font-size: var(--fs-lg);
+  color: var(--ink);
+}
+
+.caption[data-tone='bad'] {
+  color: var(--heat);
+  font-weight: 650;
+}
+
+/* ── crawl ─────────────────────────────────────────────── */
+
+.crawl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.choices button {
+  min-width: 104px;
+}
+
+/* ── source tag colours (always paired with the short label) ── */
+
+.tagChip,
+.plot {
+  --tag: var(--ink-3);
+}
+
+[data-tag='code'] {
+  --tag: var(--run);
+}
+
+[data-tag='science'] {
+  --tag: var(--research);
+}
+
+[data-tag='news'],
+[data-tag='forum'] {
+  --tag: var(--serve);
+}
+
+[data-tag='books'] {
+  --tag: var(--safety);
+}
+
+[data-tag='users'] {
+  --tag: var(--raceway);
+}
+
+[data-tag='synthetic'] {
+  --tag: var(--hatch);
+}
+
+.tagChip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  padding: 0 4px;
+  border-radius: var(--r);
+  border-left: 4px solid var(--tag);
+  background: var(--hall);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+/* ── Corpus Garden ─────────────────────────────────────── */
+
+.gardenWrap {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: start;
+  padding: var(--sp-3);
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.garden {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 440px);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plot {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  aspect-ratio: 1;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 4px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--r);
+  background: var(--hall);
+  color: var(--ink);
+  text-align: center;
+  transition: transform 120ms var(--ease);
+  touch-action: manipulation;
+}
+
+.plot[data-tag] {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  box-shadow: inset 0 5px 0 var(--tag);
+}
+
+.plot[data-combo] {
+  border-color: var(--ok);
+  box-shadow:
+    inset 0 5px 0 var(--tag),
+    inset 0 0 0 2px var(--ok);
+}
+
+.plot[data-weed] {
+  border-color: var(--heat);
+  background: repeating-linear-gradient(45deg, var(--heat-track) 0 3px, var(--paper) 3px 8px);
+}
+
+.plot[aria-pressed='true'] {
+  z-index: 1;
+  transform: translateY(-3px);
+  border-color: var(--ink);
+  box-shadow:
+    inset 0 5px 0 var(--tag),
+    0 0 0 3px var(--raceway);
+}
+
+.plot:hover:not([aria-pressed='true']) {
+  border-color: var(--ink-3);
+}
+
+.short {
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.plotName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  line-height: 1.15;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.marks {
+  min-height: 1em;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ok);
+}
+
+.plot[data-weed] .marks {
+  color: var(--heat);
+}
+
+.rules {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+@container pane (max-width: 420px) {
+  .plotName {
+    display: none;
+  }
+
+  .choices {
+    width: 100%;
+  }
+
+  .choices button {
+    flex: 1;
+    min-width: 0;
+  }
+}

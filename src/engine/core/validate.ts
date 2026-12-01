@@ -6,6 +6,7 @@
 import type { Content } from './content.ts';
 import { END_REQUEST } from './ending.ts';
 import { AREAS, HUBS, RL_METHODS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from './types.ts';
+import { validateData } from './validate-data.ts';
 import { validateInfra } from './validate-infra.ts';
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
@@ -168,5 +169,6 @@ export function validateContent(c: Content): string[] {
     if (c.focus.length === 0) err('tuning.models', 'training needs at least one focus axis');
   }
 
+  errors.push(...validateData(c, cond));
   return errors;
 }

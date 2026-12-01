@@ -17,8 +17,8 @@ export const stubStats: StatDef[] = [
   { id: 'algo.eff.image', name: 'Image algorithms', base: 1, unit: 'mult', min: 0 },
   { id: 'ceiling.headroom', name: 'Post-training headroom', base: 0.8, unit: 'count', min: 0 },
   { id: 'rl.hackMult', name: 'Reward hacking ×', base: 1, unit: 'mult', min: 0 },
-  // S5 data
-  { id: 'data.quality', name: 'Data quality', base: 1, unit: 'mult', min: 0 },
   // S8 world
   { id: 'safety.coverage', name: 'Safety coverage', base: 0, unit: 'pct', min: 0, max: 1 },
+  // S5 data reads this (writer: models market, S6)
+  { id: 'users.tokens', name: 'Tokens served per year', base: 0, unit: 'tokens', min: 0 },
 ];

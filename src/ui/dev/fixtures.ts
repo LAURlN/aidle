@@ -155,7 +155,41 @@ const portfolio: Build = (g) => {
   settle(g, 2);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio };
+/**
+ * Data in mid-2023: two crawls in, a third on its way, four licences and book
+ * scans in the Corpus Garden (Code + Science and News + Forum combos), two
+ * synthetic batches moved side by side with a weed, and a queued run short of tokens.
+ */
+const data: Build = (g) => {
+  research(g);
+  for (const id of ['text_area', 'corpus_garden']) g.dispatch('debug/unlock', { id });
+  g.state.time.day += 365 * 11.4; // to mid-2023: every source is on offer
+  g.dispatch('debug/grant', { res: 'cash', amount: 3e9 });
+  g.dispatch('data/crawl', { share: 0.25 });
+  g.dispatch('data/crawl', { share: 0.25 });
+  settle(g, 240);
+  for (const source of ['code_repos', 'science_licence', 'news_licence', 'forum_licence', 'book_scans']) g.dispatch('data/license', { source });
+  // Stand-ins for S3/S4: the synthetic-data paper and two batches from a training job.
+  g.state.flags['research.synthetic_data'] = true;
+  for (let i = 0; i < 2; i++) {
+    g.state.flags['req.data.synth'] = 1.5e11;
+    settle(g);
+  }
+  const synth = g.state.data.garden.flatMap((p, i) => (p.source === 'synthetic' ? [i] : []));
+  const [a = 0, b = 0] = synth;
+  // Move the second batch next to the first, onto an empty cell if there is one.
+  const near = [a - 4, a % 4 > 0 ? a - 1 : -1, a % 4 < 3 ? a + 1 : -1, a + 4].filter((i) => i >= 0 && i < 16);
+  const next = near.find((i) => g.state.data.garden[i]?.source === '') ?? near[0] ?? a;
+  if (b !== next) g.dispatch('data/move', { from: b, to: next });
+  const weed = g.state.data.garden[next];
+  if (weed) weed.weed = true;
+  g.dispatch('debug/grant', { res: 'data_seen', amount: 4e12 });
+  g.dispatch('debug/mod', { stat: 'train.dataNeed', value: 1.2e13 });
+  g.dispatch('data/crawl', { share: 0.1 });
+  settle(g, 2);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

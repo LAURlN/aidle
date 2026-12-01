@@ -37,6 +37,9 @@ export const REQ = { rollback: 'req.models.rollback', pushOn: 'req.models.pushOn
 
 const NEVER = 1e9;
 
+/** Synthetic tokens handed to the data system (D18; data consumes it). */
+const REQ_SYNTH = 'req.data.synth';
+
 const read = (ctx: Pick<Ctx, 'stat'>, id: string, fallback: number): number => clampFinite(ctx.stat(id), fallback);
 
 /**
@@ -78,7 +81,7 @@ export function startJobs(ctx: Ctx, t: ModelsDef, day: number): void {
     j.F = 0;
     j.offered = 0;
     if (j.kind === 'pretrain') startPretrain(ctx, t, j, rate);
-    else {
+    else if (j.kind !== 'synth') {
       const m = s.list.find((x) => x.id === j.model);
       const share = j.kind === 'rl' ? (t.intensities.find((i) => i.id === j.intensity)?.share ?? 0) : t.distill.costShare;
       j.target = share * 10 ** (m?.base.runC ?? 0);
@@ -216,6 +219,11 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     const next = rlOutcome(m, method, j.target, safety, hackMult).gain;
     pushReport(s, rlReport(j, m, r, before, next, day));
     ctx.log(`${m.name}: ${method.name} added ${r.gain.toFixed(2)} (bench ${benchCap(m).toFixed(2)}).`); // [NEON]
+  } else if (j.kind === 'synth') {
+    const tokens = j.F * (ctx.content.tuning.data?.synthetic.tokensPerFlop ?? 0);
+    const prev = ctx.state.flags[REQ_SYNTH];
+    ctx.state.flags[REQ_SYNTH] = (typeof prev === 'number' ? prev : 0) + tokens;
+    ctx.log(`${j.name}: done.`); // [NEON]
   } else {
     const teacher = s.list.find((x) => x.id === j.model);
     const cap = teacher ? distillBase(teacher, j.size, sizes) : null;

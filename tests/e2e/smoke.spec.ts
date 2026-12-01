@@ -168,3 +168,23 @@ test('a model card opens its details with post-training and its reports', async 
   await expect(detail.getByRole('article').first()).toContainText('RL report');
   expect(errors).toEqual([]);
 });
+
+test('Data: a crawl is ordered and a garden plot moves by tap, then a weed is pulled', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'data');
+  await page.getByTestId('tab-lab_data').click();
+  await page.getByRole('button', { name: /^Crawl 5\s?%/ }).click();
+  await expect(page.getByText(/crawling/).first()).toBeVisible();
+  const first = page.getByTestId('plot-0');
+  const last = page.getByTestId('plot-15');
+  await expect(last).toHaveAttribute('aria-label', /empty/);
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await last.click();
+  await expect(last).toHaveAttribute('aria-label', /Web crawl/);
+  await expect(first).toHaveAttribute('aria-label', /empty/);
+  await page.locator('[data-testid^="plot-"][data-weed]').first().click();
+  await page.getByTestId('pull-weed').click();
+  await expect(page.locator('[data-testid^="plot-"][data-weed]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

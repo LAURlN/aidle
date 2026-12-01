@@ -3,9 +3,11 @@
  * the lists each M1 slice fills. Re-exported from `content.ts`, which content
  * packs import.
  */
+import type { DataDef } from './content-data.ts';
 import type { ComputeDef, FleetDef } from './content-infra.ts';
 import type { AreaId, Cond, Id, RlMethod } from './types.ts';
 
+export type * from './content-data.ts';
 export type * from './content-infra.ts';
 
 /**
@@ -53,11 +55,7 @@ export interface RivalDef {
   id: Id;
   name: string;
 }
-/** A data source (S5, GDD §5.8). */
-export interface DataSourceDef {
-  id: Id;
-  name: string;
-}
+// DataSourceDef (S5) lives in content-data.ts.
 /** A board-seat archetype (S8, GDD §5.10). Finance offers two as round leads and records the pick. */
 export interface BoardSeatDef {
   id: Id;
@@ -235,4 +233,5 @@ export interface Tuning {
   fleet?: FleetDef;
   compute?: ComputeDef;
   models?: ModelsDef;
+  data?: DataDef;
 }
