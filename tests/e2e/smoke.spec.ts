@@ -70,6 +70,7 @@ test('every unlocked hub and panel opens without errors', async ({ page }) => {
     for (let i = 0; i < n; i++) await tabs.nth(i).click();
   }
   await page.getByTestId('hub-world').click();
+  await page.getByTestId('tab-world_feed').click();
   await expect(page.getByTestId('feed-post').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -119,6 +120,21 @@ test('Finance shows the cash chart, the P&L and the round builder; a cell previe
   await expect(page.getByRole('region', { name: 'Profit and loss' })).toContainText('Payroll');
   await page.getByRole('table').getByRole('button').first().click();
   await expect(page.getByTestId('round-preview')).toContainText('post-money');
+  expect(errors).toEqual([]);
+});
+
+test('World: Heat shows its sources, the Board its seats, and a term opens the Lab Notebook', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'world');
+  await page.getByTestId('hub-world').click();
+  await page.getByTestId('tab-world_heat').click();
+  expect(Number(await page.getByTestId('heat-value').textContent())).toBeGreaterThan(0);
+  await expect(page.getByTestId('heat-sources')).toContainText('Scandal');
+  await page.getByTestId('tab-world_board').click();
+  await expect(page.getByTestId('board-confidence')).toBeVisible();
+  await expect(page.locator('[data-testid^="seat-"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Board: open in the Lab Notebook' }).click();
+  await expect(page.getByTestId('notebook')).toContainText('Investors with a vote');
   expect(errors).toEqual([]);
 });
 

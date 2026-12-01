@@ -48,6 +48,12 @@ function Confidence() {
         <span class={css['line']} style={{ left: `${below}%` }} aria-hidden="true" />
         <span class={css['arrow']} style={{ left: `${t}%` }} aria-hidden="true" />
       </div>
+      <p class={css['legend']} aria-hidden="true">
+        <span>▼ where it is heading</span>
+        <span>
+          <i class={css['tick']} /> {below}: below this, the board can vote you out
+        </span>
+      </p>
       <p class={css['note']}>
         {ouster >= 1 ? (
           <strong class={css['warn']}>

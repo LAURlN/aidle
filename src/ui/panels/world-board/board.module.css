@@ -141,3 +141,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.tick {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  background: var(--heat);
+}

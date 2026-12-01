@@ -68,7 +68,8 @@ const hype: Build = (g) => {
   funding(g);
   g.dispatch('debug/unlock', { id: 'hype_debt' });
   settle(g, 300);
-  g.dispatch('finance/raise', { k: 1.5, dilution: 0.15, lead: '' });
+  // From the second round on, a lead takes a board seat (S8).
+  g.dispatch('finance/raise', { k: 1.5, dilution: 0.15, lead: g.state.finance.offeredLeads[0] ?? '' });
   settle(g, 300);
 };
 
@@ -189,7 +190,6 @@ const data: Build = (g) => {
   settle(g, 2);
 };
 
-
 /**
  * Research and people (S3): two years of hiring with monthly history, papers
  * read (one ahead of its year), a layoff still fading, then 2017 with the
@@ -259,7 +259,27 @@ const market: Build = (g) => {
   settle(g, 20);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent, rivals, market };
+/**
+ * The World hub with the board seated and Heat running (S8): a lead investor
+ * on the board, months of incidents on the sparkline, their cards resolved.
+ */
+const world: Build = (g) => {
+  hype(g);
+  for (const id of ['world_hub', 'decisions', 'board', 'heat']) g.dispatch('debug/unlock', { id });
+  for (const severity of ['embarrassment', 'scandal', 'embarrassment', 'breach', 'embarrassment']) {
+    settle(g, 150);
+    g.dispatch('world/incident', { severity });
+  }
+  settle(g, 60);
+  // A copy: resolving a card removes it from the tray.
+  for (const card of g.state.events.tray.slice()) {
+    const def = g.content.byId.events.get(card.event);
+    if (def) g.dispatch('events/choose', { cardId: card.cardId, choiceId: def.defaultChoice });
+  }
+  settle(g, 2);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent, rivals, market, world };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

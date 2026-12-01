@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+/** `E2E_PORT` lets parallel checkouts run their own preview server (default 4173). */
+const PORT = Number(process.env['E2E_PORT'] ?? 4173);
 const isCI = !!process.env['CI'];
 
 /**
@@ -28,7 +29,7 @@ export default defineConfig({
     { name: 'iphone', use: { ...devices['iPhone 15'] } },
   ],
   webServer: {
-    command: isCI ? 'npm run preview' : 'npm run build && npm run preview',
+    command: `${isCI ? '' : 'npm run build && '}npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/aidle/`,
     reuseExistingServer: !isCI,
     timeout: 180_000,
