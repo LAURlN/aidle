@@ -12,6 +12,21 @@ import { ReportCard, type ReportCardProps, type ReportRow, type ReportTone } fro
 const tone = (x: number, eps = 0.005): ReportTone => (x > eps ? 'good' : x < -eps ? 'bad' : '');
 const n = (r: Report, key: string): number => r.nums[key] ?? 0;
 
+/** Explains how a finished pre-training run compared with its start-of-run forecast. [NEON] */
+function forecastNote(delta: number, noise: number): string {
+  if (Math.abs(delta) < 0.01) return 'right on forecast';
+  const dir = delta > 0 ? 'over forecast' : 'under forecast';
+  const computeShift = delta - noise;
+  let why = 'near expected';
+  if (noise >= 0.12) why = 'a very lucky seed';
+  else if (noise >= 0.04) why = 'a lucky seed';
+  else if (noise <= -0.12) why = 'a rough seed';
+  else if (noise <= -0.04) why = 'an unlucky seed';
+  else if (computeShift >= 0.03) why = 'more compute mid-run';
+  else if (computeShift <= -0.03) why = 'less compute mid-run';
+  return `${fmt.cDelta(delta)} ${dir}: ${why}`;
+}
+
 function runRows(r: Report): ReportRow[] {
   const rows: ReportRow[] = [
     { label: 'Compute', value: fmt.unit('flops', n(r, 'flop')), note: `${fmt.pct(n(r, 'util'))} of the train slice used` },
@@ -24,29 +39,47 @@ function runRows(r: Report): ReportRow[] {
     if (n(r, 'penalty') > 0) rows.push({ label: 'Data shortfall', value: fmt.cDelta(-n(r, 'penalty')), tone: 'bad', note: 'not enough tokens' });
   }
   if (n(r, 'spike') > 0) rows.push({ label: 'Loss spike', value: fmt.cDelta(-n(r, 'spike')), tone: 'bad' });
-  rows.push({ label: 'Forecast', value: fmt.c(n(r, 'forecast')), note: `${fmt.cDelta(n(r, 'delta'))} against it`, tone: tone(n(r, 'delta')) });
+  const delta = n(r, 'delta');
+  rows.push({ label: 'Forecast', value: fmt.c(n(r, 'forecast')), note: forecastNote(delta, n(r, 'noise')), tone: tone(delta) });
   if (n(r, 'sizeOffset') !== 0) rows.push({ label: 'Size', value: fmt.cDelta(n(r, 'sizeOffset')), note: 'capability offset' });
   rows.push({ label: 'Capability', value: fmt.c(n(r, 'cap')), note: n(r, 'bar') > 0 ? `bar ${fmt.c(n(r, 'bar'))}` : undefined, tone: n(r, 'bar') > 0 ? tone(n(r, 'cap') - n(r, 'bar')) : '' });
   if (n(r, 'score') > 0) rows.push({ label: 'Review score', value: `${n(r, 'score').toFixed(1)} / 10`, note: `rank #${n(r, 'rank')}` });
   return rows;
 }
 
+/** RL report rows: only observable results (never exposes the hidden ceiling or % closed). [NEON] */
 function rlRows(r: Report): ReportRow[] {
+  const gain = n(r, 'gain');
+  const prev = r.nums['prevGain'] ?? -1;
+  let trendValue = 'First RL layer';
+  let trendNote = 'more runs will show how much room is left';
+  let trendTone: ReportTone = '';
+  if (gain < 0.05) {
+    trendValue = 'Fading';
+    trendTone = 'bad';
+    trendNote = prev >= 0 ? `down from ${fmt.cDelta(prev)} last run; consider a new base` : 'little gain left; consider a new base';
+  } else if (prev > 0 && gain < prev * 0.75) {
+    trendValue = 'Shrinking';
+    trendNote = `down from ${fmt.cDelta(prev)} last run`;
+  } else if (prev > 0) {
+    trendValue = 'Holding up';
+    trendNote = `previous run gained ${fmt.cDelta(prev)}`;
+  }
   return [
-    { label: 'Gain', value: fmt.cDelta(n(r, 'gain')), tone: 'good', note: 'on benchmarks' },
+    { label: 'Gain', value: fmt.cDelta(gain), tone: gain >= 0.05 ? 'good' : '', note: 'on benchmarks' },
     { label: 'Reward hacking', value: fmt.pct(n(r, 'hackShare')), tone: n(r, 'hackShare') > 0.25 ? 'bad' : '', note: `${fmt.cDelta(-n(r, 'hack'))} of the gain is not real` },
-    { label: 'Headroom closed', value: fmt.pct(n(r, 'closed')), note: `was ${fmt.pct(n(r, 'closedBefore'))}` },
     { label: 'Benchmark vs real', value: `${fmt.c(n(r, 'bench'))} / ${fmt.c(n(r, 'real'))}` },
-    { label: 'Next run, same intensity', value: fmt.cDelta(n(r, 'nextGain')), note: `method ceiling ${fmt.c(n(r, 'ceiling'))}` },
+    { label: 'Returns', value: trendValue, tone: trendTone, note: trendNote },
   ];
 }
 
 function distillRows(g: Game, r: Report): ReportRow[] {
   const teacher = g.state.models.list.find((m) => m.id === r.tag);
+  const noise = n(r, 'noise');
+  const noiseNote = Math.abs(noise) >= 0.02 ? `${fmt.cDelta(noise)} from the run seed` : 'close to expected';
   return [
     { label: 'Teacher', value: teacher?.name ?? '—', note: `real capability ${fmt.c(n(r, 'teacherReal'))}` },
-    { label: 'Size gap', value: fmt.cDelta(n(r, 'gap')), tone: 'bad' },
-    { label: 'Ceiling', value: fmt.c(n(r, 'ceiling')), note: 'half the teacher headroom' },
+    { label: 'Size gap', value: fmt.cDelta(n(r, 'gap')), tone: 'bad', note: noiseNote },
     { label: 'Compute', value: fmt.unit('flops', n(r, 'flop')), note: 'no data needed' },
   ];
 }
@@ -72,12 +105,20 @@ export function reportProps(g: Game, r: Report): ReportCardProps | null {
   const kicker = `${KIND[r.kind] ?? 'Report'} · ${fmt.day(r.day, g.content)}`;
   if (r.kind === 'rl') {
     const method = g.content.tuning.models?.rlMethods.find((x) => x.id === r.tag)?.name ?? r.tag;
+    const gain = n(r, 'gain');
+    const prev = r.nums['prevGain'] ?? -1;
+    const verdict =
+      gain < 0.05
+        ? { text: `The last run gained ${fmt.cDelta(gain)}; returns are fading. Consider a new base.`, tone: 'bad' as const }
+        : prev > 0 && gain < prev * 0.75
+          ? { text: `Gains are shrinking (${fmt.cDelta(prev)} → ${fmt.cDelta(gain)}).`, tone: '' as const }
+          : undefined;
     return {
       kicker,
       title: `${m.name} · ${method}`,
       headline: { label: 'Benchmark capability', value: fmt.c(n(r, 'bench')) },
       rows: rlRows(r),
-      verdict: n(r, 'flat') ? { text: 'Gains are flattening. Consider a new base.', tone: 'bad' } : undefined,
+      verdict,
     };
   }
   if (r.kind === 'launch') {

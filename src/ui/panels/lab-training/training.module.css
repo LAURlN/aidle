@@ -173,9 +173,13 @@
 
 /* ── config ─────────────────────────────────────────────── */
 
-.configBody {
+.configBody,
+.subForm {
   display: grid;
   gap: var(--sp-3);
+}
+
+.configBody {
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
 
@@ -184,6 +188,43 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2) var(--sp-3);
+}
+
+.field fieldset {
+  flex-wrap: wrap;
+}
+
+.field fieldset button {
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+}
+
+.field fieldset button:disabled {
+  color: var(--ink-3);
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.areaGroup {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.lockHints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.previewNote {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
 
 .fieldLabel {
@@ -240,7 +281,7 @@
 
 .preview {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
   gap: var(--sp-2) var(--sp-4);
   padding: var(--sp-3);
   border-radius: var(--r);

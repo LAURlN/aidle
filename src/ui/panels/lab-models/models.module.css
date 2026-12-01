@@ -1,4 +1,4 @@
-/* Lab › Models: cards with the base + RL stack under a dashed ceiling. Tokens only. */
+/* Lab › Models: cards with base + RL layers (hidden ceilings). Tokens only. */
 
 .list,
 .detail {
@@ -81,15 +81,6 @@ button.card:hover {
   display: block;
 }
 
-.ceiling {
-  position: absolute;
-  inset-block: -3px;
-  inset-inline-end: 0;
-  width: 3px;
-  border-radius: 1px;
-  background: var(--ink);
-}
-
 .scale {
   display: flex;
   justify-content: space-between;
@@ -166,13 +157,6 @@ button.card:hover {
 .keyHack {
   background: var(--heat);
   opacity: 0.55;
-}
-
-.keyCeil {
-  display: inline-block;
-  width: 3px;
-  height: 12px;
-  background: var(--ink);
 }
 
 /* ── detail actions ─────────────────────────────────────── */

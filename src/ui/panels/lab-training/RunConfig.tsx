@@ -1,21 +1,26 @@
 /**
- * Plan the next pre-training run (GDD §3.7 Training config): area, size and
- * focus (once `sizes_focus` opens), length and YOLO, with a preview of the
- * forecast C, data need vs. have, ETA and the bar at the ETA. [NEON] copy.
+ * Plan the next training run (GDD §3.7 Training config): Pre-train, plus
+ * Post-train (RL) and Distil once unlocked. Always shows every area (with
+ * lock glyphs and data-driven requirements on locked ones) and shows a fuzzy
+ * C range on the pre-train preview. [NEON] copy is placeholder.
  */
 import { useState } from 'preact/hooks';
 import { simSecForDays, yearAtDay } from '#engine/core/calendar.ts';
+import { unlockRequirement } from '#engine/core/cond.ts';
 import type { AreaId, SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
+import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, pretrainBand, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
 import { defaultModelName, MAX_MODEL_NAME, nextModelNumber, openAreas, openLengths, type QueueRun } from '#engine/systems/models/index.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
+import { DistillRunForm, RlRunForm } from './PostTrainForm.tsx';
 import css from './training.module.css';
+
+type RunKind = 'pretrain' | 'rl' | 'distill';
 
 interface Cfg {
   area: string;
@@ -25,7 +30,9 @@ interface Cfg {
   yolo: boolean;
 }
 
-/** [forecast C, capability, data text, data short (0/1), ETA, bar text, compute text]. */
+const range1 = (mid: number, lo: number, hi: number, prefix = ''): string => `${prefix}${(mid + lo).toFixed(1)}–${(mid + hi).toFixed(1)}, likely ${mid.toFixed(1)}`;
+
+/** [forecast C range, capability range, data text, data short (0/1), ETA, bar text, compute text]. */
 function preview(g: Game, cfg: Cfg): string[] {
   const t = g.content.tuning.models;
   if (!t) return [];
@@ -41,6 +48,7 @@ function preview(g: Game, cfg: Cfg): string[] {
   const reused = g.state.resources[t.reusedData] ?? 0;
   const have = dataHave(t, fresh, reused);
   const c = runC(F, ablationKeep(t, cfg.yolo), algo, quality, dataPenalty(t, need, have));
+  const band = pretrainBand(t, cfg.yolo);
   // The job starts after whatever is queued ahead of it.
   const wait = g.state.models.queue.reduce((d, j) => d + Math.max(0, j.startDay >= 0 ? j.endDay - g.state.time.day : j.days), 0);
   const endDay = g.state.time.day + wait + cfg.days;
@@ -49,8 +57,8 @@ function preview(g: Game, cfg: Cfg): string[] {
   const bar = w ? worldAt(w.points, yearAtDay(endDay, g.content.pacing.calendar)) : 0;
   const cap = baseCapability(c, cfg.size, g.content.byId.sizes);
   return [
-    F > 0 ? fmt.c(c) : '—',
-    F > 0 ? fmt.c(cap) : '—',
+    F > 0 ? range1(c, band.low, band.high, 'C ') : '—',
+    F > 0 ? range1(cap, band.low, band.high) : '—',
     area?.data ? `${fmt.unit('tokens', have)} of ${fmt.unit('tokens', need)}` : 'public sets',
     need > have ? '1' : '',
     fmt.duration(Math.ceil(sec)),
@@ -59,15 +67,15 @@ function preview(g: Game, cfg: Cfg): string[] {
   ];
 }
 
-function Seg<T extends string | number>({ label, options, value, onPick }: { label: string; options: { id: T; name: string }[]; value: T; onPick: (v: T) => void }) {
+function Seg<T extends string | number>({ label, options, value, onPick, testId }: { label: string; options: { id: T; name: string; disabled?: boolean; ariaLabel?: string }[]; value: T; onPick: (v: T) => void; testId?: string }) {
   return (
     <div class={css['field']}>
       <span class={css['fieldLabel']} id={`seg-${label}`}>
         {label}
       </span>
-      <fieldset class={k['seg']} aria-labelledby={`seg-${label}`}>
+      <fieldset class={k['seg']} aria-labelledby={`seg-${label}`} data-testid={testId}>
         {options.map((o) => (
-          <button key={String(o.id)} type="button" aria-pressed={o.id === value} onClick={() => onPick(o.id)}>
+          <button key={String(o.id)} type="button" disabled={o.disabled} aria-pressed={!o.disabled && o.id === value} aria-label={o.ariaLabel} onClick={() => !o.disabled && onPick(o.id)}>
             {o.name}
           </button>
         ))}
@@ -82,29 +90,49 @@ export function RunConfig() {
   const open = useView(
     (g) => {
       if (!t) return [];
-      return [isUnlocked(g.state, t.gates.sizesFocus) ? '1' : '', String(g.state.models.queue.length), String(t.maxQueue), g.state.models.hasLast ? '1' : '', ...openAreas(g), '|', ...openLengths(g, t).map(String)];
+      const rl = t.rlMethods.some((m) => isUnlocked(g.state, m.unlock)) ? '1' : '';
+      const dist = isUnlocked(g.state, t.gates.distill) ? '1' : '';
+      return [isUnlocked(g.state, t.gates.sizesFocus) ? '1' : '', String(g.state.models.queue.length), String(t.maxQueue), g.state.models.hasLast ? '1' : '', rl, dist, ...openAreas(g), '|', ...openLengths(g, t).map(String)];
     },
     [],
     shallowEq,
   ).value;
-  const [free, queued, max, hasLast, ...rest] = open;
+  const [free, queued, max, hasLast, rlOpen, distillOpen, ...rest] = open;
   const bar = rest.indexOf('|');
   const areas = rest.slice(0, bar);
   const lengths = rest.slice(bar + 1).map(Number);
+
+  const [kind, setKind] = useState<RunKind>('pretrain');
   const [cfg, setCfg] = useState<Cfg>(() => ({ area: 'vision', size: 'pro', focus: Object.fromEntries(g0.content.focus.map((f) => [f.id, 1])), days: 7, yolo: false }));
   const [name, setName] = useState('');
+
+  const availableKinds: { id: RunKind; name: string }[] = [{ id: 'pretrain', name: 'Pre-train' }];
+  if (rlOpen) availableKinds.push({ id: 'rl', name: 'Post-train (RL)' });
+  if (distillOpen) availableKinds.push({ id: 'distill', name: 'Distil' });
+  const activeKind: RunKind = availableKinds.some((x) => x.id === kind) ? kind : 'pretrain';
+
   const area = areas.includes(cfg.area) ? cfg.area : (areas[0] ?? 'vision');
   const days = lengths.includes(cfg.days) ? cfg.days : (lengths[0] ?? 7);
   const live: Cfg = { ...cfg, area, days, size: free ? cfg.size : 'pro' };
   const [fc, cap, data, short, eta, barText, rate] = useView((g) => preview(g, live), [JSON.stringify(live)], shallowEq).value;
   const fallback = useView((g) => defaultModelName(g.content.byId.areas.get(area)?.name ?? area, nextModelNumber(g.state.models, area)), [area]).value;
   if (!t) return null;
+
   const set = (patch: Partial<Cfg>): void => setCfg({ ...live, ...patch });
   const full = Number(queued) >= Number(max);
   const queue = (): void => {
     const p: QueueRun = { kind: 'pretrain', area: live.area as AreaId, days: live.days, yolo: live.yolo, ...(name.trim() ? { name: name.trim() } : {}), ...(free ? { size: live.size as SizeTier, focus: live.focus } : {}) };
     if (command('models/queueRun', p).ok) setName('');
   };
+
+  const areaOptions: { id: string; name: string; disabled: boolean; ariaLabel?: string }[] = g0.content.areas.map((a) => {
+    const locked = !areas.includes(a.id);
+    const req = locked ? unlockRequirement(a.unlock, g0.content) : '';
+    return { id: a.id, name: locked ? `🔒 ${a.name}` : a.name, disabled: locked, ariaLabel: locked ? `${a.name}: needs ${req || 'unlock'}` : undefined };
+  });
+  const lockedAreas = g0.content.areas
+    .filter((a) => !areas.includes(a.id))
+    .map((a) => ({ id: a.id, name: a.name, req: unlockRequirement(a.unlock, g0.content) }));
 
   return (
     <section class={`${k['card']} ${css['config']}`} aria-label="Plan a run">
@@ -115,79 +143,98 @@ export function RunConfig() {
         </span>
       </div>
       <div class={css['configBody']}>
-        <label class={css['field']}>
-          <span class={css['fieldLabel']}>Name</span>
-          <input
-            class={`${k['input']} ${css['nameInput']}`}
-            value={name}
-            maxLength={MAX_MODEL_NAME}
-            placeholder={fallback}
-            autocomplete="off"
-            spellcheck={false}
-            onInput={(e) => setName(e.currentTarget.value)}
-            data-testid="run-name"
-          />
-        </label>
-        {areas.length > 1 && <Seg label="Area" options={areas.map((a) => ({ id: a, name: g0.content.byId.areas.get(a)?.name ?? a }))} value={area} onPick={(a) => set({ area: a })} />}
-        {free && <Seg label="Size" options={g0.content.sizes.map((s) => ({ id: s.id as string, name: s.name }))} value={live.size} onPick={(s) => set({ size: s })} />}
-        <Seg label="Length" options={lengths.map((d) => ({ id: d, name: `${d} d` }))} value={days} onPick={(d) => set({ days: d })} />
-        {free && (
-          <fieldset class={css['focus']}>
-            <legend class={css['fieldLabel']}>Focus</legend>
-            {g0.content.focus.map((f) => (
-              <label key={f.id}>
-                <span>{f.name}</span>
-                <input type="range" min={0} max={4} step={1} value={live.focus[f.id] ?? 0} onInput={(e) => set({ focus: { ...live.focus, [f.id]: Number(e.currentTarget.value) } })} />
-                <span class={k['num']}>{live.focus[f.id] ?? 0}</span>
-              </label>
-            ))}
-          </fieldset>
+        {availableKinds.length > 1 && <Seg label="Run type" options={availableKinds} value={activeKind} onPick={setKind} testId="run-kind" />}
+        {activeKind === 'rl' && <RlRunForm showModelPicker />}
+        {activeKind === 'distill' && <DistillRunForm showModelPicker />}
+        {activeKind === 'pretrain' && (
+          <>
+            <label class={css['field']}>
+              <span class={css['fieldLabel']}>Name</span>
+              <input
+                class={`${k['input']} ${css['nameInput']}`}
+                value={name}
+                maxLength={MAX_MODEL_NAME}
+                placeholder={fallback}
+                autocomplete="off"
+                spellcheck={false}
+                onInput={(e) => setName(e.currentTarget.value)}
+                data-testid="run-name"
+              />
+            </label>
+            <div class={css['areaGroup']}>
+              <Seg label="Area" options={areaOptions} value={area} onPick={(a) => set({ area: a })} testId="run-area" />
+              {lockedAreas.length > 0 && (
+                <ul class={css['lockHints']} data-testid="area-locks">
+                  {lockedAreas.map((a) => (
+                    <li key={a.id}>
+                      <span aria-hidden="true">🔒 </span>
+                      {a.name}: needs {a.req}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {free && <Seg label="Size" options={g0.content.sizes.map((s) => ({ id: s.id as string, name: s.name }))} value={live.size} onPick={(s) => set({ size: s })} />}
+            <Seg label="Length" options={lengths.map((d) => ({ id: d, name: `${d} d` }))} value={days} onPick={(d) => set({ days: d })} />
+            {free && (
+              <fieldset class={css['focus']}>
+                <legend class={css['fieldLabel']}>Focus</legend>
+                {g0.content.focus.map((f) => (
+                  <label key={f.id}>
+                    <span>{f.name}</span>
+                    <input type="range" min={0} max={4} step={1} value={live.focus[f.id] ?? 0} onInput={(e) => set({ focus: { ...live.focus, [f.id]: Number(e.currentTarget.value) } })} />
+                    <span class={k['num']}>{live.focus[f.id] ?? 0}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <label class={css['yolo']}>
+              <input type="checkbox" checked={live.yolo} onChange={(e) => set({ yolo: e.currentTarget.checked })} />
+              <span>
+                YOLO <span class={k['muted']}>skip the ablations: +{fmt.c(Math.log10(1 / (1 - t.ablationShare)))} C, wider spread, more loss spikes</span>
+              </span>
+            </label>
+            <dl class={css['preview']} data-testid="pretrain-preview">
+              <div>
+                <dt>Forecast C</dt>
+                <dd class={k['num']}>{fc}</dd>
+              </div>
+              <div>
+                <dt>Capability</dt>
+                <dd class={k['num']}>{cap}</dd>
+              </div>
+              <div>
+                <dt>Bar at the end</dt>
+                <dd class={k['num']}>{barText}</dd>
+              </div>
+              <div>
+                <dt>Data</dt>
+                <dd data-tone={short ? 'bad' : undefined}>
+                  {short && <span aria-hidden="true">▼ </span>}
+                  {data}
+                </dd>
+              </div>
+              <div>
+                <dt>Compute</dt>
+                <dd class={k['num']}>{rate}</dd>
+              </div>
+              <div>
+                <dt>Done in</dt>
+                <dd class={k['num']}>{eta}</dd>
+              </div>
+            </dl>
+            <div class={css['actions']}>
+              <button type="button" class={`${k['btn']} ${k['primary']}`} disabled={full} onClick={queue} data-testid="queue-run">
+                Queue run
+              </button>
+              {hasLast && (
+                <button type="button" class={k['btn']} disabled={full} onClick={() => command('models/repeatLast', {})}>
+                  Repeat last
+                </button>
+              )}
+            </div>
+          </>
         )}
-        <label class={css['yolo']}>
-          <input type="checkbox" checked={live.yolo} onChange={(e) => set({ yolo: e.currentTarget.checked })} />
-          <span>
-            YOLO <span class={k['muted']}>skip the ablations: +{fmt.c(Math.log10(1 / (1 - t.ablationShare)))} C, more loss spikes</span>
-          </span>
-        </label>
-        <dl class={css['preview']}>
-          <div>
-            <dt>Forecast C</dt>
-            <dd class={k['num']}>{fc}</dd>
-          </div>
-          <div>
-            <dt>Capability</dt>
-            <dd class={k['num']}>{cap}</dd>
-          </div>
-          <div>
-            <dt>Bar at the end</dt>
-            <dd class={k['num']}>{barText}</dd>
-          </div>
-          <div>
-            <dt>Data</dt>
-            <dd data-tone={short ? 'bad' : undefined}>
-              {short && <span aria-hidden="true">▼ </span>}
-              {data}
-            </dd>
-          </div>
-          <div>
-            <dt>Compute</dt>
-            <dd class={k['num']}>{rate}</dd>
-          </div>
-          <div>
-            <dt>Done in</dt>
-            <dd class={k['num']}>{eta}</dd>
-          </div>
-        </dl>
-        <div class={css['actions']}>
-          <button type="button" class={`${k['btn']} ${k['primary']}`} disabled={full} onClick={queue} data-testid="queue-run">
-            Queue run
-          </button>
-          {hasLast && (
-            <button type="button" class={k['btn']} disabled={full} onClick={() => command('models/repeatLast', {})}>
-              Repeat last
-            </button>
-          )}
-        </div>
       </div>
     </section>
   );

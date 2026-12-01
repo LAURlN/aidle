@@ -1,22 +1,24 @@
 /**
- * A model card (GDD §3.7 Portfolio, direction §5d visual): the base, then each
- * RL layer as a segment under a dashed ceiling line, so the flattening gains are
- * legible without a tooltip. Reward hacking is hatched inside each layer.
- * Chips: benchmark capability, real capability and the gap to the bar.
+ * A model card (GDD §3.7 Portfolio): before RL unlocks, shows only the model's
+ * base/benchmark info. Once RL is unlocked, shows the base plus each RL layer
+ * on a fixed visual scale (never revealing the hidden ceiling), with reward
+ * hacking marked inside each layer.
  */
+import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { benchCap, closedShare, realCap } from '#engine/systems/models/formula.ts';
+import { benchCap, realCap } from '#engine/systems/models/formula.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { shallowEq, useView } from '#ui/bridge/session.ts';
 import { select } from '#ui/app/ui-state.ts';
 import k from '#ui/kit/kit.module.css';
 import css from './models.module.css';
 
-/** Share of the bar the base takes; the headroom H fills the rest up to the ceiling. */
+/** Share of the bar the base takes; RL layers fill the rest on a fixed C scale (never leaking headroom). */
 const BASE_SHARE = 0.34;
+const VISUAL_RL_SPAN = 1.8;
 
 /**
- * [name, kind line, bench, real, bar gap text, gap sign, closed %, layer count, retired, …layers as method name, gain share, hack share].
+ * [name, kind line, bench, real, bar gap text, gap sign, layer count, retired, cap text, rlGain text, showRl (0/1), …layers as method name, gain, hack share].
  * Flat primitives so the view only re-renders when something shown changes.
  */
 export function cardView(g: Game, id: string): (string | number)[] {
@@ -29,17 +31,21 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const bench = benchCap(m);
   const bar = g.stat(`bar.${m.area}`);
   const gap = Number.isFinite(bar) && bar > 0 ? bench - bar : Number.NaN;
-  const H = m.base.headroom;
   const methods = g.content.tuning.models?.rlMethods ?? [];
-  const layers = m.post.flatMap((r) => [methods.find((x) => x.id === r.method)?.name ?? r.method, H > 0 ? r.gain / H : 0, r.gain > 0 ? r.rewardHack / r.gain : 0]);
-  return [m.name, kind, fmt.c(bench), fmt.c(realCap(m)), Number.isNaN(gap) ? '' : fmt.cDelta(gap), Math.sign(gap) || 0, fmt.pct(closedShare(m)), m.post.length, m.retired ? 1 : 0, fmt.c(m.base.cap), fmt.c(m.base.ceiling), ...layers];
+  const rlOpen = methods.some((x) => isUnlocked(g.state, x.unlock));
+  const showRl = rlOpen || m.post.length > 0 ? 1 : 0;
+  const totalGain = bench - m.base.cap;
+  const layers = showRl ? m.post.flatMap((r) => [methods.find((x) => x.id === r.method)?.name ?? r.method, r.gain, r.gain > 0 ? r.rewardHack / r.gain : 0]) : [];
+  return [m.name, kind, fmt.c(bench), fmt.c(realCap(m)), Number.isNaN(gap) ? '' : fmt.cDelta(gap), Math.sign(gap) || 0, m.post.length, m.retired ? 1 : 0, fmt.c(m.base.cap), totalGain > 0 ? fmt.cDelta(totalGain) : '', showRl, ...layers];
 }
 
-/** The stacked base + RL bar under a dashed ceiling (percent geometry, so it scales with the card). */
-export function StackBar({ layers, label }: { layers: { name: string; share: number; hack: number }[]; label: string }) {
+/** Stacked base + RL bar on a fixed visual scale (never hints at the hidden ceiling). */
+export function StackBar({ layers, label }: { layers: { name: string; gain: number; hack: number }[]; label: string }) {
+  const total = layers.reduce((s, l) => s + l.gain, 0);
+  const span = Math.max(VISUAL_RL_SPAN, total);
   const spans = layers.reduce<{ left: number; w: number; hack: number }[]>((out, l) => {
     const left = out.length > 0 ? out[out.length - 1]!.left + out[out.length - 1]!.w : BASE_SHARE;
-    out.push({ left, w: Math.max(0, Math.min(1 - left, l.share * (1 - BASE_SHARE))), hack: l.hack });
+    out.push({ left, w: Math.max(0, Math.min(1 - left, (l.gain / span) * (1 - BASE_SHARE))), hack: l.hack });
     return out;
   }, []);
   const p = (x: number): string => `${(x * 100).toFixed(2)}%`;
@@ -58,7 +64,6 @@ export function StackBar({ layers, label }: { layers: { name: string; share: num
           </g>
         ))}
       </svg>
-      <span class={css['ceiling']} aria-hidden="true" />
     </span>
   );
 }
@@ -66,10 +71,23 @@ export function StackBar({ layers, label }: { layers: { name: string; share: num
 export function ModelCard({ id, interactive = true }: { id: string; interactive?: boolean }) {
   const v = useView((g) => cardView(g, id), [id], shallowEq).value;
   if (v.length === 0) return null;
-  const [name, kind, bench, real, gapText, gapSign, closed, count, retired, capText, ceilText, ...rest] = v as [string, string, string, string, string, number, string, number, number, string, string, ...(string | number)[]];
-  const layers: { name: string; share: number; hack: number }[] = [];
-  for (let i = 0; i + 2 < rest.length; i += 3) layers.push({ name: String(rest[i]), share: Number(rest[i + 1]), hack: Number(rest[i + 2]) });
-  const summary = `${name}: base plus ${count} RL layers, ${closed} of the headroom closed.`;
+  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, ...rest] = v as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    number,
+    number,
+    number,
+    string,
+    string,
+    number,
+    ...(string | number)[],
+  ];
+  const layers: { name: string; gain: number; hack: number }[] = [];
+  for (let i = 0; i + 2 < rest.length; i += 3) layers.push({ name: String(rest[i]), gain: Number(rest[i + 1]), hack: Number(rest[i + 2]) });
+  const summary = showRl ? `${name}: base ${capText}, ${count} RL ${count === 1 ? 'layer' : 'layers'}, benchmark ${bench}.` : `${name}: benchmark ${bench}.`;
   const body = (
     <>
       <span class={css['title']}>
@@ -77,20 +95,26 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
         {retired === 1 && <span class={css['tag']}>retired</span>}
       </span>
       <span class={css['kind']}>{kind}</span>
-      <StackBar layers={layers} label={summary} />
-      <span class={css['scale']}>
-        <span>
-          base <b class={k['num']}>{capText}</b>
-        </span>
-        <span>
-          ceiling <b class={k['num']}>{ceilText}</b>
-        </span>
-      </span>
+      {showRl === 1 && (
+        <>
+          <StackBar layers={layers} label={summary} />
+          <span class={css['scale']}>
+            <span>
+              base <b class={k['num']}>{capText}</b>
+            </span>
+            {rlGainText && (
+              <span>
+                RL <b class={k['num']}>{rlGainText}</b>
+              </span>
+            )}
+          </span>
+        </>
+      )}
       <span class={css['chips']}>
         <span class={css['chip']}>
           bench <b class={k['num']}>{bench}</b>
         </span>
-        {real !== bench && (
+        {showRl === 1 && real !== bench && (
           <span class={css['chip']}>
             real <b class={k['num']}>{real}</b>
           </span>
@@ -101,7 +125,7 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
             {gapText} vs bar
           </span>
         )}
-        <span class={css['chip']}>{count === 0 ? 'no RL yet' : `${closed} closed`}</span>
+        {showRl === 1 && <span class={css['chip']}>{count === 0 ? 'no RL yet' : `${count} RL ${count === 1 ? 'run' : 'runs'}`}</span>}
       </span>
     </>
   );

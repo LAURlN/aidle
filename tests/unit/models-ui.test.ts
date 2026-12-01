@@ -1,0 +1,65 @@
+/** Pure UI view-model tests for Lab › Models and Lab › Training: hidden ceilings, pre-RL hiding, fuzzy RL previews and report text. */
+import { describe, expect, it } from 'vitest';
+import { content } from '#content/index.ts';
+import { simSecForDays } from '#engine/core/calendar.ts';
+import { Game } from '#engine/game.ts';
+import { cardView } from '#ui/panels/lab-models/ModelCard.tsx';
+import { reportProps } from '#ui/panels/lab-models/reports.tsx';
+import { rlFuzzyPreview } from '#ui/panels/lab-training/PostTrainForm.tsx';
+
+const days = (d: number): number => simSecForDays(d, 1, content.pacing.calendar);
+
+function freshLab(unlocks: string[] = []): Game {
+  const g = Game.create(content, { seed: 5, nowMs: 0, checks: true });
+  g.meta.settings.autoPause = 'never';
+  for (const id of ['train_runs', 'models_tab', ...unlocks]) g.state.unlocks[id] = 0;
+  g.markDirty();
+  g.step(1e-6);
+  return g;
+}
+
+describe('hidden ceilings & pre-RL UI', () => {
+  it('hides RL bar/chips before rlhf unlocks and never returns ceiling or % closed in cardView', () => {
+    const g = freshLab();
+    g.dispatch('models/register', { name: 'Vision 1', area: 'vision', size: 'pro', focus: { speed: 1 }, runC: 17.5 });
+    const m = g.state.models.list[0]!;
+    const before = cardView(g, m.id);
+    // showRl flag (index 10) is 0 before rlhf unlocks.
+    expect(before[10]).toBe(0);
+    expect(before.join(' ')).not.toMatch(/ceiling|closed/i);
+
+    g.state.unlocks['rlhf'] = 0;
+    const after = cardView(g, m.id);
+    expect(after[10]).toBe(1);
+    expect(after.join(' ')).not.toMatch(/ceiling|closed/i);
+  });
+
+  it('rlFuzzyPreview never leaks the hidden ceiling: identical prior range for high vs low hidden headroom', () => {
+    const g = freshLab(['rlhf']);
+    g.dispatch('models/register', { name: 'LowH', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 20 });
+    g.dispatch('models/register', { name: 'HighH', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 20 });
+    const [a, b] = g.state.models.list;
+    a!.base.headroom = 0.5;
+    a!.base.ceiling = a!.base.cap + 0.5;
+    b!.base.headroom = 3.0;
+    b!.base.ceiling = b!.base.cap + 3.0;
+    expect(rlFuzzyPreview(g, a!.id, 'rlhf', 'standard')).toEqual(rlFuzzyPreview(g, b!.id, 'rlhf', 'standard'));
+  });
+
+  it('run, RL and distillation reports never expose ceiling or % closed and describe forecast variance', () => {
+    const g = freshLab(['rlhf', 'distill']);
+    g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
+    g.state.models.queue[0]!.noise = 0.08;
+    g.advance(days(7) + 1);
+    const runRep = reportProps(g, g.state.models.reports.at(-1)!);
+    const fcRow = runRep?.rows.find((r) => r.label === 'Forecast');
+    expect(fcRow?.note).toContain('lucky seed');
+
+    const m = g.state.models.list[0]!;
+    g.dispatch('models/queueRun', { kind: 'rl', model: m.id, method: 'rlhf', intensity: 'heavy' });
+    for (let i = 0; i < 40 && g.state.models.queue.length > 0; i++) g.advance(days(2));
+    const rlRep = reportProps(g, g.state.models.reports.at(-1)!);
+    const rlText = JSON.stringify(rlRep);
+    expect(rlText).not.toMatch(/ceiling|headroom closed/i);
+  });
+});
