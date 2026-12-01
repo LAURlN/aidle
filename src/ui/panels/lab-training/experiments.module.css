@@ -6,7 +6,7 @@
   padding: var(--sp-3) var(--sp-4);
   border-bottom: 1px solid var(--rule);
   border-left: 3px solid var(--research);
-  background: var(--hall);
+  background: var(--paper);
 }
 
 .active[data-state='waiting'] {

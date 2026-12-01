@@ -73,6 +73,7 @@ export function Experiments() {
   const activeProg = Number(activeProgStr);
   const activeLeft = Math.max(0, activeDays - activeProg);
   const activePct = activeDays > 0 ? Math.min(1, activeProg / activeDays) : 0;
+  const activePctLabel = Math.round(activePct * 100) / 100;
   const activePayout = activeDef ? experimentPayout(activeDef, yieldMult) : 0;
   const activeSecLeft = Math.ceil(simSecForDays(activeLeft, era, cal) / speed);
 
@@ -115,7 +116,7 @@ export function Experiments() {
           <Meter value={activePct} label={`${activeDef.name} progress`} />
           <div class={`${css['activeMeta']} ${k['num']}`}>
             <span>
-              {fmt.pct(activePct)} ·{' '}
+              {fmt.pct(activePctLabel)} ·{' '}
               {gpuFree
                 ? `${fmt.num(activeLeft)} d left (${fmt.duration(activeSecLeft)})`
                 : `${fmt.num(activeLeft)} d left · paused for training`}
