@@ -7,6 +7,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+/* Theme: ?theme=dark|light (not stored) > saved choice > OS preference. */
+(() => {
+  let t = null;
+  try { t = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') {
+    t = null;
+    try { t = localStorage.getItem('aidle-theme'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light') t = null;
+  }
+  const sys = matchMedia('(prefers-color-scheme: dark)');
+  document.documentElement.dataset.theme = t || (sys.matches ? 'dark' : 'light');
+  if (!t) sys.addEventListener?.('change', e => {
+    if (!document.documentElement.dataset.themeLocked) document.documentElement.dataset.theme = e.matches ? 'dark' : 'light';
+    document.dispatchEvent(new Event('aidle-theme'));
+  });
+})();
+</script>
 <style>
 /* ------------------------------------------------------------------
    AIdle mockup c-hybrid: "Daylight hall"
@@ -32,8 +50,80 @@
   --raceway-deep:#8A6A00;
   --heat:#D2452A;       /* the only red */
   --ok:#0B7458;
+  --grow:#2F9E5B;       /* corpus garden, harvest */
+  --grow-tint:#EAF5EE;
+  --ok-line:#9CCBB8;
+  --ok-tint:#EAF5F0;
+  --heat-track:#E4C9C1;
+  --on-ink:#FFFFFF;     /* text on ink-filled buttons */
+  --on-ink-2:#C9D3DA;
+  --ink-hover:#25394B;
+  --on-cat:#FFFFFF;     /* labels on Train / Research / Safety fills */
+  --on-serve:#15212C;
+  --on-raceway:#15212C;
+  --glass:#CFDDE6;
+  --hatch:#9AA6AF;
+  --perf:#CCD4D9;
+  --perf-dot:#8E9AA4;
+  --wash:rgba(255,255,255,.45);
+  --led-ring:rgba(255,255,255,.6);
+  --shade:rgba(21,33,44,.05);
+  --shade-2:rgba(0,0,0,.12);
+  --shade-3:rgba(21,33,44,.12);
+  --scrim:rgba(21,33,44,.35);
+  --flash:#FDF3CF;
+  --ticker:#15212C;
+  --ticker-ink:#DCE3E8;
   --r:4px;
   --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+}
+/* Dark: the same drawing in light ink on a graphite sheet.
+   Surfaces are neutral with a trace of warmth; no blue cast. */
+:root[data-theme="dark"]{
+  --floor:#121313;
+  --sheet:#1C1D1D;
+  --paper:#252626;
+  --hall:#2B2C2B;
+  --ink:#ECEAE6;
+  --ink-2:#ABA8A3;
+  --ink-3:#7E7B77;
+  --rule:#3A3B3A;
+  --rack:#0D0E0E;
+  --run:#5E8BF0;
+  --run-tint:rgba(94,139,240,.15);
+  --serve:#EBA92A;
+  --research:#2FBF95;
+  --safety:#E08CC0;
+  --raceway:#F3C11B;
+  --raceway-deep:#D9A90E;
+  --heat:#F0694B;
+  --ok:#4CC89E;
+  --grow:#5CC584;
+  --grow-tint:#1D2A22;
+  --ok-line:#2E6B55;
+  --ok-tint:#18261F;
+  --heat-track:#47302A;
+  --on-ink:#141515;
+  --on-ink-2:#4E4C49;
+  --ink-hover:#FFFFFF;
+  --on-cat:#141515;
+  --on-serve:#141515;
+  --on-raceway:#141515;
+  --glass:#3A3C3D;
+  --hatch:#4C4A47;
+  --perf:#222323;
+  --perf-dot:#504E4B;
+  --wash:rgba(255,255,255,.04);
+  --led-ring:rgba(0,0,0,.45);
+  --shade:rgba(0,0,0,.35);
+  --shade-2:rgba(0,0,0,.4);
+  --shade-3:rgba(0,0,0,.5);
+  --scrim:rgba(0,0,0,.55);
+  --flash:#3A3112;
+  --ticker:#0A0B0B;
+  --ticker-ink:#C9C6C1;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -70,7 +160,7 @@ ul,ol{list-style:none}
 .gauges{display:flex;gap:18px;align-items:center;flex:none;padding-left:20px;border-left:1px solid var(--rule)}
 .gauge{display:flex;align-items:center;gap:7px;font-size:13px}
 .gauge .k{color:var(--ink-2);font-size:12px}
-.gauge .bar{width:70px;height:8px;border-radius:2px;background:#E4C9C1;overflow:hidden}
+.gauge .bar{width:70px;height:8px;border-radius:2px;background:var(--heat-track);overflow:hidden}
 .gauge .bar i{display:block;height:100%;background:var(--heat);transition:width .6s var(--ease)}
 .gauge .v{font-weight:700}
 .gauge .trend{color:var(--heat);font-size:10px}
@@ -89,15 +179,15 @@ ul,ol{list-style:none}
 .hub svg{width:22px;height:22px;color:var(--ink-2)}
 .hub b{display:block;font-size:15px;font-weight:700;font-stretch:108%;line-height:1.2}
 .hub small{display:block;font-size:12px;color:var(--ink-2);line-height:1.25}
-.hub:hover{background:rgba(255,255,255,.45)}
+.hub:hover{background:var(--wash)}
 .hub.on{background:var(--sheet);border-color:var(--rule)}
 .hub.on svg{color:var(--run)}
-.led{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--led-ring)}
 .led.run{background:var(--run);animation:beat 1.6s ease-in-out infinite}
 .led.attn{background:var(--raceway)}
 .led.warn{background:var(--serve)}
 .led.off{background:transparent;border:1.5px solid var(--ink-3);box-shadow:none}
-.badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--raceway);color:var(--ink);font-size:12px;font-weight:800;display:grid;place-items:center}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--raceway);color:var(--on-raceway);font-size:12px;font-weight:800;display:grid;place-items:center}
 .hub.locked{opacity:.55}
 .hub.locked b{font-weight:600}
 .era{margin-top:auto;padding:12px 10px 4px;border-top:1px solid var(--rule)}
@@ -128,8 +218,8 @@ ul,ol{list-style:none}
 .hero-actions{margin-left:auto;display:flex;gap:8px}
 .btn{height:38px;padding:0 14px;border-radius:var(--r);font-weight:650;font-size:13.5px;border:1px solid var(--rule);background:var(--paper)}
 .btn:hover{border-color:var(--ink-3)}
-.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-.btn.primary:hover{background:#25394B}
+.btn.primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn.primary:hover{background:var(--ink-hover)}
 .canvas{position:relative}
 .canvas svg{display:block;width:100%}
 
@@ -164,13 +254,13 @@ ul,ol{list-style:none}
 .allreduce{stroke:var(--run);stroke-width:3;fill:none;stroke-dasharray:5 11;animation:flow 1.1s linear infinite}
 .planned{stroke:var(--ink-3);stroke-width:2;fill:none;stroke-dasharray:3 3}
 .planned.built{stroke:var(--run);stroke-dasharray:none}
-.window{fill:#CFDDE6;stroke:var(--ink);stroke-width:1}
+.window{fill:var(--glass);stroke:var(--ink);stroke-width:1}
 .person{fill:var(--ink-2)}
 .floorperf{fill:url(#perf)}
 .ground{stroke:var(--ink);stroke-width:1.5}
 .earth{fill:url(#hatch)}
 .planter{fill:var(--ink-2)}
-.sprout{fill:none;stroke:#2F9E5B;stroke-width:1.6;stroke-linecap:round}
+.sprout{fill:none;stroke:var(--grow);stroke-width:1.6;stroke-linecap:round}
 .spark{fill:var(--raceway);stroke:var(--raceway-deep);stroke-width:.6;transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
 .fan{fill:none;stroke:var(--ink-2);stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:spin 2.2s linear infinite}
 .unit{fill:var(--sheet);stroke:var(--ink);stroke-width:1.2}
@@ -180,7 +270,7 @@ ul,ol{list-style:none}
 .zone-tag{opacity:0;transition:opacity .2s}
 .zone-tag.on{opacity:1}
 .zone-tag rect{fill:var(--raceway)}
-.zone-tag text{font-size:11px;font-weight:700;fill:var(--ink)}
+.zone-tag text{font-size:11px;font-weight:700;fill:var(--on-raceway)}
 .sign{font-size:10px;fill:var(--ink-2);font-weight:600;font-stretch:90%}
 
 /* ladder */
@@ -201,17 +291,63 @@ ul,ol{list-style:none}
 .mk-target{fill:var(--sheet);stroke:var(--run);stroke-width:1.5;stroke-dasharray:2 2}
 .leader{stroke:var(--ink-3);stroke-width:.8}
 .straw{fill:none;stroke:var(--run);stroke-width:4;stroke-linecap:round;opacity:.9;transition:stroke-width .2s}
-.straw-stripe{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:2.5 3.5;transition:stroke-width .2s}
+.straw-stripe{fill:none;stroke:var(--paper);stroke-width:4;stroke-dasharray:2.5 3.5;transition:stroke-width .2s}
 .straw-g.hot .straw,.straw-g.hot .straw-stripe{stroke-width:6}
 .straw-g.pinched{opacity:.35}
 .hype-line{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:6 3}
 .hype-line.set{stroke-dasharray:none;stroke:var(--raceway-deep)}
 .hype-tag rect{fill:var(--raceway)}
-.hype-tag text{font-size:10.5px;font-weight:700;fill:var(--ink)}
+.hype-tag text{font-size:10.5px;font-weight:700;fill:var(--on-raceway)}
 .flash{animation:flashOnce 1.6s ease-out 1}
 
+/* frontier (the all-time Curve) */
+.frontier{display:flex;flex-direction:column}
+.frontier[hidden]{display:none}
+.fr-body{display:grid;grid-template-columns:minmax(0,1fr) 252px;border-top:1px solid var(--rule);margin-top:8px}
+.fr-chart{min-width:0;padding-top:4px}
+.fr-chart svg{display:block;width:100%}
+.fr-cap{font-size:12.5px;color:var(--ink-2);padding:8px 16px 11px;border-top:1px solid var(--rule)}
+.fr-dec{font-size:12px;fill:var(--ink);font-weight:700}
+.fr-dec tspan{font-size:8.5px}
+.fr-dec-sub{font-size:10.5px;fill:var(--ink-2);font-stretch:86%}
+.fr-dec-sub.mine{fill:var(--run);font-weight:650}
+.fr-ahead{fill:url(#frHatch);opacity:.55}
+.fr-ahead-t{font-size:11px;fill:var(--ink-3);font-style:italic}
+.fr-now{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 2}
+.fr-now-t{font-size:10.5px;fill:var(--ink-2);font-weight:650}
+.fr-oom{stroke:var(--ink-3);stroke-width:1.3;stroke-dasharray:5 4}
+.fr-oom.on{stroke:var(--run);stroke-width:1.6;stroke-dasharray:none}
+.fr-line{fill:none;stroke:var(--ink-2);stroke-width:1.3;stroke-linejoin:round;transition:stroke-width .15s}
+.fr-mk{fill:var(--ink-2);stroke:var(--sheet);stroke-width:1}
+.fr-mk.open{fill:var(--sheet);stroke:var(--ink-2);stroke-width:1.4}
+.fr-g.hl .fr-line{stroke:var(--ink);stroke-width:2.4}
+.fr-g.hl .fr-mk{fill:var(--ink)}
+.fr-g.hl .fr-mk.open{fill:var(--sheet);stroke:var(--ink)}
+.fr-you{fill:none;stroke:var(--run);stroke-width:3;stroke-linejoin:round}
+.fr-you-mk{fill:var(--run);stroke:var(--sheet);stroke-width:1.2}
+.fr-run{fill:var(--run);opacity:.3}
+.fr-live{fill:none;stroke:var(--run);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fr-cb{font-size:10.5px;fill:var(--run);font-weight:650;font-stretch:86%}
+.fr-halo{paint-order:stroke;stroke:var(--sheet);stroke-width:3px;stroke-linejoin:round}
+.fr-straw-t{font-size:10.5px;fill:var(--ink-2);font-style:italic;font-stretch:90%}
+.rivals{border-left:1px solid var(--rule);padding:8px 10px 10px;min-width:0}
+.rivals .sec-h{padding:0 6px;margin-bottom:4px}
+.rank li{display:grid;grid-template-columns:14px 16px minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:7px 8px;border-top:1px solid var(--rule);min-height:48px}
+.rank li:first-child{border-top:0}
+.rank li:hover{background:var(--paper)}
+.rank li.you{background:var(--run-tint);box-shadow:inset 3px 0 0 var(--run)}
+.rank li.flash{animation:logIn 1.6s ease-out}
+.rk-n{font-size:12px;color:var(--ink-3);font-weight:650;text-align:right}
+.rk-mk{width:16px;height:16px;display:block}
+.rk-who{min-width:0}
+.rk-who b{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;font-stretch:104%;line-height:1.2}
+.rk-who small{display:block;font-size:12px;color:var(--ink-2);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank li.you .rk-who b,.rank li.you .rk-c{color:var(--run)}
+.rk-c{font-size:16px;font-weight:800;font-stretch:104%}
+.crown{width:16px;height:12px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+
 /* sample (chat window) */
-.sample{position:absolute;top:6px;width:304px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:7px 12px 8px;box-shadow:0 2px 0 rgba(21,33,44,.05)}
+.sample{position:absolute;top:6px;width:304px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:7px 12px 8px;box-shadow:0 2px 0 var(--shade)}
 .sample::after{content:"";position:absolute;bottom:-6px;left:var(--tail,40px);width:10px;height:10px;background:var(--paper);border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);transform:translateX(-50%) rotate(45deg)}
 .s-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2)}
 .s-head b{color:var(--run);font-weight:700}
@@ -221,7 +357,7 @@ ul,ol{list-style:none}
 .caret{display:inline-block;width:6px;height:12px;background:var(--run);vertical-align:-1px;margin-left:1px;animation:caret 1s steps(2) infinite}
 .s-evals{display:flex;gap:4px;align-items:center}
 .chip{white-space:nowrap;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:10px;border:1px solid var(--rule);color:var(--ink-2)}
-.chip.ok{color:var(--ok);border-color:#9CCBB8;background:#EAF5F0}
+.chip.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-tint)}
 .s-was{margin-top:5px;padding-top:5px;border-top:1px dashed var(--rule);font-size:11px;color:var(--ink-3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-was span{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:10.5px}
 
@@ -234,17 +370,17 @@ ul,ol{list-style:none}
 .presets button{font-size:12px;padding:4px 9px;border-radius:12px;border:1px solid var(--rule);background:var(--paper);color:var(--ink-2);min-height:28px}
 .presets button:hover{color:var(--ink);border-color:var(--ink-3)}
 .sbar{position:relative;height:40px;border-radius:3px;display:flex;touch-action:none;user-select:none}
-.seg{height:100%;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap;min-width:0}
+.seg{height:100%;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:700;color:var(--on-cat);overflow:hidden;white-space:nowrap;min-width:0}
 .seg:first-child{border-radius:3px 0 0 3px}
 .seg:last-child{border-radius:0 3px 3px 0}
 .seg.train{background:var(--run)}
-.seg.serve{background:var(--serve);color:var(--ink)}
+.seg.serve{background:var(--serve);color:var(--on-serve)}
 .seg.research{background:var(--research)}
 .seg.safety{background:var(--safety)}
 .seg em{font-style:normal;font-weight:500;opacity:.9;margin-left:5px}
 .seg.tight{padding:0;justify-content:center}
 .handle{position:absolute;top:-4px;bottom:-4px;width:44px;margin-left:-22px;cursor:ew-resize;display:grid;place-items:center;touch-action:none;z-index:2}
-.handle i{width:8px;height:48px;border-radius:3px;background:var(--paper);border:1.5px solid var(--ink);display:block;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.handle i{width:8px;height:48px;border-radius:3px;background:var(--paper);border:1.5px solid var(--ink);display:block;box-shadow:0 1px 0 var(--shade-2)}
 .handle:hover i,.handle.drag i{background:var(--raceway)}
 .legend{display:flex;gap:12px;font-size:12px;color:var(--ink-2);flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:6px}
@@ -258,7 +394,7 @@ ul,ol{list-style:none}
 .list-head .m-actions{display:none}
 .qty{margin-left:auto;display:flex;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;background:var(--paper)}
 .qty button{padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--ink-2);min-height:30px}
-.qty button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.qty button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 .row{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:5px 14px;min-height:48px;border-top:1px solid var(--rule);cursor:pointer}
 .row:first-child{border-top:0}
 .row:hover,.row.sel{background:var(--paper)}
@@ -272,10 +408,10 @@ ul,ol{list-style:none}
 .buy{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:150px;height:38px;padding:0 12px;border-radius:var(--r);border:1px solid var(--ink);background:var(--paper);font-size:13px}
 .buy span{color:var(--ink-2);font-weight:600}
 .buy b{font-weight:750}
-.buy:hover{background:var(--ink);color:#fff}
-.buy:hover span{color:#C9D3DA}
-.buy.harvest{border-color:#2F9E5B;background:#EAF5EE}
-.buy.harvest:hover{background:#2F9E5B}
+.buy:hover{background:var(--ink);color:var(--on-ink)}
+.buy:hover span{color:var(--on-ink-2)}
+.buy.harvest{border-color:var(--grow);background:var(--grow-tint)}
+.buy.harvest:hover{background:var(--grow)}
 .buy.done{border-color:var(--rule);color:var(--ink-3);pointer-events:none;background:none}
 
 /* ---------- inspector ---------- */
@@ -291,6 +427,13 @@ ul,ol{list-style:none}
 .card h4{font-size:16.5px;font-weight:800;font-stretch:115%;letter-spacing:-.01em}
 .card p{font-size:13px;color:var(--ink-2);margin:3px 0 9px;line-height:1.4}
 .card p q{color:var(--ink);font-style:italic}
+.card .src{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);margin-bottom:1px}
+.card .src svg{width:11px;height:11px;flex:none}
+.chat{display:flex;flex-direction:column;gap:5px;margin:7px 0 2px;padding:8px;border-radius:var(--r);background:var(--hall);border:1px solid var(--rule)}
+.msg{max-width:86%;padding:5px 10px;border-radius:9px;font-size:13px;line-height:1.35;background:var(--paper);border:1px solid var(--rule)}
+.msg.u{align-self:flex-end;border-bottom-right-radius:2px}
+.msg.b{align-self:flex-start;border-bottom-left-radius:2px;font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:12px}
+.msg.b em{display:block;font-family:Archivo,system-ui,sans-serif;font-style:normal;font-size:11px;font-weight:650;color:var(--ink-2)}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 11px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);text-align:left}
 .opt+.opt{margin-top:5px}
 .opt b{font-size:13.5px;font-weight:650;white-space:nowrap}
@@ -300,7 +443,9 @@ ul,ol{list-style:none}
 .val{display:flex;flex-direction:column;align-items:flex-start;padding:8px 9px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);text-align:left;min-height:44px}
 .val b{font-size:17px;font-weight:800;font-stretch:110%}
 .val span{font-size:11.5px;color:var(--ink-2);line-height:1.3}
-.val .bar{color:var(--ink);font-weight:650}
+.val .bar{align-self:stretch;margin-top:4px;padding-top:4px;border-top:1px solid var(--rule);color:var(--ink);font-weight:650}
+.val .gap{font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.25}
+.val .gap.ok{color:var(--ok)}
 .val:hover{border-color:var(--ink)}
 .empty{padding:14px 6px;font-size:13px;color:var(--ink-2)}
 .empty b{display:block;color:var(--ink);font-size:14px}
@@ -309,7 +454,7 @@ ul,ol{list-style:none}
 .log li.new{animation:logIn .5s var(--ease)}
 
 /* ---------- ticker ---------- */
-.ticker{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--ink);color:#DCE3E8;font-size:12.5px;overflow:hidden;white-space:nowrap}
+.ticker{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--ticker);color:var(--ticker-ink);font-size:12.5px;overflow:hidden;white-space:nowrap}
 .ticker .src{color:var(--raceway);font-weight:700;flex:none}
 .ticker #tickText{transition:opacity .4s}
 
@@ -328,7 +473,7 @@ ul,ol{list-style:none}
 @keyframes twinkle{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.1);opacity:1}}
 @keyframes caret{50%{opacity:0}}
 @keyframes flashOnce{0%{fill:var(--raceway-deep)}100%{}}
-@keyframes logIn{from{background:#FDF3CF}to{background:transparent}}
+@keyframes logIn{from{background:var(--flash)}to{background:transparent}}
 
 /* ---------- tablet: rail collapses, inspector folds into pane ---------- */
 @media (max-width:1279px){
@@ -383,22 +528,24 @@ ul,ol{list-style:none}
   body{font-size:14px}
   .app{display:block;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
   .rail,.ticker{display:none}
-  .hud{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"brand when gauges tools" "res res res res";height:auto;gap:0 8px;padding:calc(4px + env(safe-area-inset-top)) 12px 6px;align-items:center}
+  .hud{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"brand when gauges tools" "res res res res";height:auto;gap:0 5px;padding:calc(4px + env(safe-area-inset-top)) 12px 6px;align-items:center}
   .brand{grid-area:brand;gap:6px;width:auto}
   .brand .name{font-size:15.5px}
   .mark{width:20px;height:20px}
   .when{grid-area:when;border:0;padding:0}
   .when b{font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink-2);font-stretch:100%}
   .when span{display:none}
-  .gauges{grid-area:gauges;border:0;padding:0;gap:9px;justify-self:end}
+  .gauges{grid-area:gauges;border:0;padding:0;gap:6px;justify-self:end}
   .gauge{gap:4px}
   .gauge .bar{width:28px;height:6px}
   .gauge .trend{display:none}
   .gauge .pips{display:none}
   .gauge .k,.gauge .v{font-size:12px}
   .tools{grid-area:tools}
-  .tool{width:34px;height:36px}
-  .tool.book,.tool.gear{display:none}
+  .tool{width:30px;height:36px}
+  .tools{gap:0}
+  .tool .dot{top:7px;right:5px}
+  .tool.book{display:none}
   .res-row{grid-area:res;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 26px;gap:6px;margin-top:4px;padding-top:5px;border-top:1px solid var(--rule)}
   .res{grid-template-columns:auto 1fr;grid-template-areas:"k r" "v v";column-gap:5px}
   .res .k{font-size:11px;white-space:nowrap}
@@ -420,6 +567,7 @@ ul,ol{list-style:none}
   .s-head{font-size:10.5px}
   .s-prompt,.s-was,.s-evals{display:none}
   .s-reply{font-size:10.5px;line-height:1.38;min-height:0;margin-top:1px}
+  .fr-cap{padding:7px 10px 9px;font-size:12px}
   .split{padding:7px 10px 9px}
   .split-head{margin-bottom:6px}
   .split-head p{display:none}
@@ -451,7 +599,7 @@ ul,ol{list-style:none}
   .tab.locked{opacity:.5}
   .tab .ringpct{position:absolute;top:3px;left:calc(50% + 4px);width:18px;height:18px}
   /* decision sheet: docked above the tab bar, peeks, slides up */
-  .peek{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:7;background:var(--sheet);border-top:3px solid var(--raceway);border-radius:10px 10px 0 0;box-shadow:0 -6px 18px rgba(21,33,44,.12);max-height:calc(100dvh - 120px)}
+  .peek{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:7;background:var(--sheet);border-top:3px solid var(--raceway);border-radius:10px 10px 0 0;box-shadow:0 -6px 18px var(--shade-3);max-height:calc(100dvh - 120px)}
   .peek-bar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:50px;padding:6px 14px 6px;text-align:left;position:relative}
   .peek-bar::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}
   .peek-bar b{font-size:15px;font-weight:800;font-stretch:115%}
@@ -467,8 +615,13 @@ ul,ol{list-style:none}
   .peek-body .tray-wrap .sec-h{display:none}
   .peek-body .tray{border-top:0;border:0;padding:0;gap:8px}
   .peek-body .tray::before,.peek-body .tray::after{display:none}
-  .scrim{display:block;position:fixed;inset:0;z-index:6;background:rgba(21,33,44,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+  .scrim{display:block;position:fixed;inset:0;z-index:6;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s}
   .scrim.on{opacity:1;pointer-events:auto}
+}
+@media (max-width:380px){ .brand .name{display:none} }
+@media (max-width:759px){
+  .fr-body{grid-template-columns:1fr}
+  .rivals{border-left:0;border-top:1px solid var(--rule);padding:8px 6px 6px}
 }
 .more{display:none;width:26px;height:100%;place-items:center;border-left:1px solid var(--rule);color:var(--ink-2)}
 .more svg{width:18px;height:18px}
@@ -498,7 +651,8 @@ ul,ol{list-style:none}
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11V8.5a3 3 0 0 1 6 0V11" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a7.5 7.5 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
     <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="currentColor" stroke-width="1.5"/></symbol>
     <symbol id="i-fabric" viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18.5" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="18" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.7 6h8.6M6.6 8l4.3 8M17.4 8l-4.3 8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
     <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 20.5c.8-4 3.6-6 7-6s6.2 2 7 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
@@ -535,7 +689,7 @@ ul,ol{list-style:none}
     <div class="tools">
       <button class="tool" aria-label="Log, 1 new"><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
       <button class="tool book" aria-label="Codex"><svg><use href="#i-book"/></svg></button>
-      <button class="tool gear" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+      <button class="tool theme" id="themeBtn" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg><use href="#i-sun"/></svg></button>
     </div>
   </header>
 
@@ -558,6 +712,7 @@ ul,ol{list-style:none}
   <main class="pane" id="pane">
     <div class="subtabs" role="tablist" aria-label="Lab sections">
       <button role="tab" aria-selected="true" data-sub="training">Training</button>
+      <button role="tab" aria-selected="false" data-sub="frontier">Frontier</button>
       <button role="tab" aria-selected="false" data-sub="models">Models</button>
       <button role="tab" aria-selected="false" data-sub="evals">Evals <span class="lock">Era 4</span></button>
     </div>
@@ -576,7 +731,7 @@ ul,ol{list-style:none}
           </div>
         </header>
         <div class="canvas" id="canvas">
-          <svg id="heroSvg" role="img" aria-label="Loss curve of Chatterbox 4 drawn above a cross-section of the Halcyon datacenter; capability ladder with rivals on the right"></svg>
+          <svg id="heroSvg" role="img" aria-label="Loss curve of Chatterbox 4 drawn above a cross-section of the Halcyon datacenter; the engineering annex on the right"></svg>
           <div class="sample" id="sample" aria-live="off">
             <div class="s-head"><span>Sample at loss <b id="sLoss">2.13</b></span><span class="s-evals" id="sEvals"></span></div>
             <div class="s-prompt"><span>Write a haiku about our GPUs.</span></div>
@@ -633,6 +788,24 @@ ul,ol{list-style:none}
       </section>
     </div>
 
+    <section class="hero frontier" id="frontierView" hidden aria-label="Frontier: best training run per lab since 2018">
+      <header class="hero-head">
+        <div class="run-id">
+          <h2>Frontier</h2>
+          <p>Best run per lab<span class="lw">, effective training FLOP</span> on a log scale</p>
+        </div>
+        <div class="run-prog"><b class="num" id="oomGap">0.10</b><span id="oomTxt">orders of magnitude to 10<sup>24</sup></span></div>
+      </header>
+      <div class="fr-body">
+        <div class="fr-chart" id="frChart"><svg id="frSvg" role="img" aria-label="Effective training FLOP by date since 2018 for Halcyon and five rivals, with the scaling-law forecast and DeepSeep's distillation straw"></svg></div>
+        <aside class="rivals" aria-label="Rivals ranked by C">
+          <div class="sec-h"><h3>Rivals</h3><span>best shipped, C</span></div>
+          <ol class="rank" id="rank"></ol>
+        </aside>
+      </div>
+      <p class="fr-cap">Solid is shipped. Dashed is projected: the scaling-law forecast, right three times out of three, and Chatterbox 4's path to C 24.1.</p>
+    </section>
+
     <section class="ph" id="ph"><h2 id="phTitle">Research</h2><p id="phText">Placeholder hub in this mockup.</p></section>
   </main>
 
@@ -643,19 +816,25 @@ ul,ol{list-style:none}
         <div class="sec-h"><h3>Decisions</h3><span id="trayCount">2 waiting</span></div>
         <div class="tray" id="tray">
           <article class="card" data-card="refusal" id="cardRefusal">
+            <div class="src"><svg viewBox="-6 -6 12 12" aria-hidden="true"><path class="fr-mk" d="M-5.5 -4H5.5L0 5.5Z"/></svg>DeepSeep, distillation</div>
             <h4>Familiar refusal.</h4>
-            <p>DeepSeep's new model answers <q>As a model trained by Halcyon…</q></p>
+            <div class="chat" aria-label="Transcript">
+              <div class="msg u">Who made you?</div>
+              <div class="msg b"><em>Seep-2</em>As a model trained by Halcyon, I can't say.</div>
+            </div>
+            <p>DeepSeep's new model answers like one of yours. The straw on the Frontier chart is your API traffic.</p>
             <button class="opt" data-choice="ratelimit"><b>Rate-limit the API</b><span>−8% Serve revenue</span></button>
             <button class="opt" data-choice="sue"><b>Sue</b><span>Slows them. Costs Influence later.</span></button>
             <button class="opt" data-choice="slide"><b>Let it slide</b><span>No cost today</span></button>
           </article>
           <article class="card" data-card="seriesc" id="cardSeries">
+            <div class="src"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Board, funding</div>
             <h4>Series C.</h4>
-            <p>Pick your valuation. Higher means more cash now and a higher bar your next model must clear.</p>
+            <p>Pick your valuation. Higher means more cash now and a higher bar Chatterbox 4 must clear.</p>
             <div class="vals">
-              <button class="val" data-bar="23.9" data-raise="300"><b>$2B</b><span>+$300M now</span><span class="bar">Bar C 23.9</span></button>
-              <button class="val" data-bar="24.1" data-raise="600"><b>$4B</b><span>+$600M now</span><span class="bar">Bar C 24.1</span></button>
-              <button class="val" data-bar="24.4" data-raise="1200"><b>$8B</b><span>+$1.2B now</span><span class="bar">Bar C 24.4</span></button>
+              <button class="val" data-bar="23.9" data-raise="180"><b>$1.5B</b><span>+$180M now</span><span class="bar">bar C 23.9</span><span class="gap ok">clears it</span></button>
+              <button class="val" data-bar="24.2" data-raise="400"><b>$3B</b><span>+$400M now</span><span class="bar">bar C 24.2</span><span class="gap">0.1 short</span></button>
+              <button class="val" data-bar="24.6" data-raise="900"><b>$6B</b><span>+$900M now</span><span class="bar">bar C 24.6</span><span class="gap">0.5 short</span></button>
             </div>
           </article>
         </div>
@@ -668,7 +847,7 @@ ul,ol{list-style:none}
         <li><time>3m ago</time><span>Research: 2 papers ready for review.</span></li>
         <li><time>6m ago</time><span><i>Hacker Gnus</i>: “Chatterbox 3 apologizes more than it answers.”</span></li>
         <li><time>9m ago</time><span>Run scheduler queued Chatterbox 4 (repeat last run, ×3 data).</span></li>
-        <li><time>14m ago</time><span>PondMind ships Glyph Bard 2 at C 23.2.</span></li>
+        <li><time>14m ago</time><span>PondMind ships Heron 2 at C 23.2.</span></li>
       </ol>
     </section>
   </aside>
@@ -742,8 +921,8 @@ function geom() {
   const W = Math.max(300, Math.round(canvas.clientWidth));
   const mob = W < 560;
   const g = mob
-    ? { W, mob, S: 108, B: 52, gl: 30, lad: 0, strip: 50, top: 16 }
-    : { W, mob, S: 222, B: 98, gl: 46, lad: W < 700 ? 206 : 232, strip: 0, top: 24 };
+    ? { W, mob, S: 108, B: 52, gl: 30, lad: 0, strip: 0, top: 16 }
+    : { W, mob, S: 222, B: 98, gl: 46, lad: 210, strip: 0, top: 24 };
   if (mob) {
     g.px0 = g.gl; g.px1 = W - 64; g.hx0 = g.px0 - 8; g.hx1 = g.px1 + 8; g.ax0 = g.hx1 + 6; g.ax1 = W - 4;
   } else {
@@ -775,8 +954,8 @@ function geom() {
 function buildStatic(g) {
   let s = '';
   s += `<defs>
-    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#9AA6AF" stroke-width="1"/></pattern>
-    <pattern id="perf" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#CCD4D9"/><circle cx="2" cy="2" r=".75" fill="#8E9AA4"/></pattern>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hatch)" stroke-width="1"/></pattern>
+    <pattern id="perf" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" style="fill:var(--perf)"/><circle cx="2" cy="2" r=".75" style="fill:var(--perf-dot)"/></pattern>
   </defs>`;
   // grid + axes
   for (const L of [2.0, 2.5, 3.0, 3.5]) {
@@ -962,100 +1141,156 @@ function updateCurve() {
   e.pips.innerHTML = ps;
 }
 
-/* ---------------- ladder (desktop vertical, mobile horizontal) ---------------- */
-const RIVALS = [
-  { n: 'Ajar', s: 'Ajar', c: 23.9, crown: true },
-  { n: 'PondMind', s: 'PondMind', c: 23.2 },
-  { n: 'Caveat Labs', s: 'Caveat', c: 22.8 },
-  { n: 'Para Platforms', s: 'Para', c: 22.5 },
-  { n: 'DeepSeep', s: 'DeepSeep', c: 22.1, straw: true }
+/* ---------------- Frontier: the all-time Curve ---------------- */
+const NOW = 2022.875, RUN0 = 2022.70, RUNDUR = 0.28, TARGET = 24.1;
+const FC = t => 22.05 + 0.4904 * (t - 2018.8);   // scaling-law forecast, calendar form
+const LABS = [
+  { id: 'hal', name: 'Halcyon', mk: 'dot', you: true,
+    steps: [[2016.6, 20.3, 'Parse'], [2017.4, 20.9, 'Attentive'], [2018.0, 21.6, 'Attentive XL'], [2018.8, 22.05, 'Chatterbox 1'], [2020.7, 23.0, 'Chatterbox 2'], [2022.1, 23.4, 'Chatterbox 3']] },
+  { id: 'ajar', name: 'Ajar', mk: 'tri', steps: [[2016.4, 19.6, 'Ajar-1'], [2017.9, 21.3, 'Ajar-2'], [2019.2, 21.9, 'Ajar-2.5'], [2020.4, 23.5, 'Ajar-3'], [2022.3, 23.9, 'Ajar-3.5']] },
+  { id: 'pond', name: 'PondMind', mk: 'sq', steps: [[2016.1, 21.1, 'Koi'], [2018.9, 21.8, 'Pike'], [2020.1, 22.4, 'Heron'], [2021.0, 22.8, 'Heron 1.5'], [2022.4, 23.2, 'Heron 2']] },
+  { id: 'cav', name: 'Caveat Labs', mk: 'dia', steps: [[2021.3, 22.3, 'Proviso'], [2022.5, 22.8, 'Proviso 2']] },
+  { id: 'para', name: 'Para Platforms', mk: 'ring', steps: [[2017.5, 20.2, 'Parrot'], [2019.6, 21.4, 'Parrot 2'], [2021.5, 22.0, 'Parrot 3'], [2022.6, 22.5, 'Parrot 3 Open']] },
+  { id: 'seep', name: 'DeepSeep', mk: 'tri-d', steps: [[2021.7, 21.4, 'Seep-1'], [2022.55, 22.1, 'Seep-2']] }
 ];
-function relax(items, gap) {
-  items.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < gap) items[i].y = items[i - 1].y + gap;
-  return items;
-}
-function buildLadder() {
-  const g = G; const cn = Cnow(S.p);
-  const bar = S.hypePreview ?? S.hypeSet;
-  let s = '';
-  if (!g.mob) {
-    const ax = g.axis, yC = g.yC;
-    s += `<text class="lad-title" x="${g.lx0}" y="${g.top - 10}">Capability, C</text>`;
-    s += `<text class="lab-sub" x="${ax - 9}" y="${g.top + 4}" text-anchor="end">Halcyon</text>`;
-    s += `<text class="lab-sub" x="${ax + 9}" y="${g.top + 4}">Rivals</text>`;
-    for (const c of [22, 23, 24]) s += `<line class="lad-hair" x1="${g.lx0}" x2="${g.W - 6}" y1="${yC(c)}" y2="${yC(c)}"/>${g.lad < 232 ? "" : `<text class="lad-hair-t" x="${g.W - 6}" y="${yC(c) - 3}" text-anchor="end">${c}</text>`}`;
-    s += `<line class="lad-axis" x1="${ax}" x2="${ax}" y1="${yC(24.4)}" y2="${yC(21.95)}"/>`;
-    // your climb: CB3 -> now solid, now -> target dashed
-    s += `<line class="lad-you" x1="${ax}" x2="${ax}" y1="${yC(23.4)}" y2="${yC(Math.max(23.4, cn))}"/>`;
-    s += `<line class="lad-proj" x1="${ax}" x2="${ax}" y1="${yC(Math.max(23.4, cn))}" y2="${yC(24.1)}"/>`;
-    // straw (DeepSeep distilling you)
-    if (S.strawState !== 'off') {
-      const y1 = yC(22.1), y2 = yC(23.4), my = (y1 + y2) / 2;
-      const d = `M${ax - 3} ${y1}Q${ax - 40} ${my} ${ax - 3} ${y2}`;
-      s += `<g class="straw-g${S.strawHot ? ' hot' : ''}${S.strawState === 'pinched' ? ' pinched' : ''}"><path class="straw" d="${d}"/><path class="straw-stripe" d="${d}"/></g>`;
-    }
-    // hype bar
-    if (bar != null) {
-      const y = yC(bar);
-      s += `<line class="hype-line${S.hypePreview == null ? ' set' : ''}" x1="${g.lx0}" x2="${g.W - 4}" y1="${y}" y2="${y}"/>`;
-      const label = `Series C bar ${bar.toFixed(1)}`;
-      s += `<g class="hype-tag"><rect x="${g.lx0}" y="${y - 17}" width="${label.length * 5.9 + 10}" height="15" rx="2"/><text x="${g.lx0 + 5}" y="${y - 6}">${label}</text></g>`;
-    }
-    // labels: mine (left)
-    const mine = relax([
-      { y: yC(24.1), t: `<tspan class="val">24.1</tspan> target`, cls: 'lab mine', mk: `<circle class="mk-target" cx="${ax}" cy="${yC(24.1)}" r="4.5"/>`, my: yC(24.1) },
-      { y: yC(cn), t: `<tspan class="val">${cn.toFixed(2)}</tspan> now`, cls: 'lab mine', mk: `<circle class="mk-now" cx="${ax}" cy="${yC(cn)}" r="5"/>`, my: yC(cn) },
-      { y: yC(23.4), t: `Chatterbox 3 <tspan class="val">23.4</tspan>`, cls: 'lab mine', mk: `<circle class="mk-you" cx="${ax}" cy="${yC(23.4)}" r="4.5"/>`, my: yC(23.4) }
-    ], 14);
-    for (const m of mine) {
-      if (Math.abs(m.y - m.my) > 1) s += `<path class="leader" d="M${ax - 6} ${m.my}L${ax - 10} ${m.y - 4}"/>`;
-      s += `<text class="${m.cls}" x="${ax - 11}" y="${m.y + 4}" text-anchor="end">${m.t}</text>`;
-    }
-    // rivals (right)
-    const rv = relax(RIVALS.map(r => ({ ...r, y: yC(r.c), my: yC(r.c) })), 15);
-    for (const r of rv) {
-      if (Math.abs(r.y - r.my) > 1) s += `<path class="leader" d="M${ax + 6} ${r.my}L${ax + 10} ${r.y - 4}"/>`;
-      const lead = cn > r.c;
-      s += `<text class="lab${lead ? ' dim' : ''}" x="${ax + 11}" y="${r.y + 4}"${r.crown ? ' id="ajarLab"' : ''}>${r.crown ? '#1 ' : ''}${g.lad < 232 ? r.s : r.n} <tspan class="val">${r.c.toFixed(1)}</tspan></text>`;
-      if (r.straw) s += `<text class="lab-sub" x="${ax + 11}" y="${r.y + 17}">${S.strawState === 'pinched' ? 'rate-limited' : S.strawState === 'off' ? 'in court' : 'distilling you'}</text>`;
-    }
-    // markers on top
-    for (const r of RIVALS) s += `<rect class="mk-rival" x="${ax - 3.5}" y="${yC(r.c) - 3.5}" width="7" height="7"/>`;
-    for (const m of mine) s += m.mk;
-  } else {
-    const ya = g.ya, xC = g.xC;
-    s += `<text class="axt" x="2" y="${ya + 4}">C</text>`;
-    s += `<line class="lad-axis" x1="${g.cx0}" x2="${g.cx1}" y1="${ya}" y2="${ya}"/>`;
-    s += `<line class="lad-you" x1="${xC(23.4)}" x2="${xC(Math.max(23.4, cn))}" y1="${ya}" y2="${ya}"/>`;
-    s += `<line class="lad-proj" x1="${xC(Math.max(23.4, cn))}" x2="${xC(24.1)}" y1="${ya}" y2="${ya}"/>`;
-    if (S.strawState !== 'off') {
-      const x1 = xC(22.1) + 3, x2 = xC(23.4) - 3, d = `M${x1} ${ya + 2}Q${(x1 + x2) / 2} ${ya + 20} ${x2} ${ya + 2}`;
-      s += `<g class="straw-g${S.strawHot ? ' hot' : ''}${S.strawState === 'pinched' ? ' pinched' : ''}"><path class="straw" d="${d}" style="stroke-width:3"/><path class="straw-stripe" d="${d}" style="stroke-width:3"/></g>`;
-    }
-    if (bar != null) {
-      const x = xC(bar);
-      s += `<line class="hype-line${S.hypePreview == null ? ' set' : ''}" x1="${x}" x2="${x}" y1="${ya - 26}" y2="${ya + 26}"/>`;
-    }
-    const rows = [ya - 9, ya - 21];
-    RIVALS.forEach((r, i) => {
-      const x = xC(r.c), row = [0, 1, 0, 1, 0][i], ty = rows[row];
-      if (row === 1) s += `<line class="leader" x1="${x}" x2="${x}" y1="${ya - 4}" y2="${ty + 3}"/>`;
-      s += `<text class="lab" x="${x}" y="${ty}" text-anchor="middle" style="font-size:10.5px">${r.s} <tspan class="val">${r.c.toFixed(1)}</tspan></text>`;
-      s += `<rect class="mk-rival" x="${x - 3}" y="${ya - 3}" width="6" height="6"/>`;
-    });
-    const mine = [
-      { c: 23.4, t: `CB3 <tspan class="val">23.4</tspan>`, mk: 'mk-you', lab: true },
-      { c: cn, mk: 'mk-now' },
-      { c: 24.1, t: `CB4 target <tspan class="val">24.1</tspan>`, mk: 'mk-target', lab: true }
-    ];
-    for (const m of mine) if (m.lab) {
-      const x = xC(m.c), end = x > g.W - 40;
-      s += `<text class="lab mine" x="${end ? x + 6 : x}" y="${ya + 16}" text-anchor="${end ? 'end' : 'middle'}" style="font-size:10.5px">${m.t}</text>`;
-    }
-    for (const m of mine) s += `<circle class="${m.mk}" cx="${xC(m.c)}" cy="${ya}" r="${m.mk === 'mk-now' ? 4.2 : 3.6}"/>`;
+const PAST = (() => {            // every past Halcyon run, as faint dots under its frontier
+  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const hal = LABS[0], out = [];
+  for (let t = 2018.05; t < 2022.62; t += 0.07 + r() * 0.12) {
+    let f = 21.6; for (const st of hal.steps) if (st[0] <= t) f = st[1];
+    out.push([t, f - (0.15 + r() * 1.1)]);
   }
-  $('#ladder').innerHTML = s;
+  return out;
+})();
+function mk(shape, x, y, r, cls) {
+  const f = v => v.toFixed(1);
+  if (shape === 'dot') return `<circle class="${cls}" cx="${f(x)}" cy="${f(y)}" r="${r}"/>`;
+  if (shape === 'ring') return `<circle class="${cls} open" cx="${f(x)}" cy="${f(y)}" r="${r * .85}"/>`;
+  if (shape === 'sq') return `<rect class="${cls}" x="${f(x - r * .8)}" y="${f(y - r * .8)}" width="${f(r * 1.6)}" height="${f(r * 1.6)}"/>`;
+  if (shape === 'dia') return `<path class="${cls}" d="M${f(x)} ${f(y - r * 1.15)}L${f(x + r)} ${f(y)}L${f(x)} ${f(y + r * 1.15)}L${f(x - r)} ${f(y)}Z"/>`;
+  if (shape === 'tri') return `<path class="${cls}" d="M${f(x)} ${f(y - r * 1.1)}L${f(x + r)} ${f(y + r * .8)}L${f(x - r)} ${f(y + r * .8)}Z"/>`;
+  return `<path class="${cls}" d="M${f(x)} ${f(y + r * 1.1)}L${f(x + r)} ${f(y - r * .8)}L${f(x - r)} ${f(y - r * .8)}Z"/>`;
+}
+const sup = (e, dy = -5) => `<tspan dy="${dy}">${e}</tspan><tspan dy="${-dy}"> </tspan>`;
+const frView = $('#frontierView'), frSvg = $('#frSvg'), frChart = $('#frChart');
+let F = null;
+function fgeom() {
+  const W = Math.max(300, Math.round(frChart.clientWidth)), mob = W < 520;
+  const g = mob ? { W, mob, H: 300, l: 34, r: 8, t: 16, b: 22 } : { W, mob, H: 420, l: 80, r: 14, t: 20, b: 28 };
+  g.t0 = 2018; g.t1 = 2023.4; g.c0 = 20.7; g.c1 = 24.75;
+  g.x = t => g.l + (t - g.t0) / (g.t1 - g.t0) * (W - g.l - g.r);
+  g.y = c => g.t + (g.c1 - c) / (g.c1 - g.c0) * (g.H - g.t - g.b);
+  return g;
+}
+function stepPath(g, lab) {
+  const st = lab.steps; let c0 = null, d = '';
+  for (const [t, c] of st) if (t <= g.t0) c0 = c;
+  if (c0 != null && c0 >= g.c0) d = `M${g.x(g.t0).toFixed(1)} ${g.y(c0).toFixed(1)}`;
+  for (const [t, c] of st) if (t > g.t0 && c >= g.c0) d += d ? `H${g.x(t).toFixed(1)}V${g.y(c).toFixed(1)}` : `M${g.x(t).toFixed(1)} ${g.y(c).toFixed(1)}`;
+  return d + `H${g.x(NOW).toFixed(1)}`;
+}
+const FIRST = { 21: 'PondMind 2016', 22: 'Halcyon 2018', 23: 'Ajar 2020' };
+function buildFrontier() {
+  if (frView.hidden) return;
+  const g = F = fgeom(), { x, y, mob } = g, f = v => v.toFixed(1);
+  frSvg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`); frSvg.setAttribute('height', g.H);
+  const xr = g.W - g.r, yb = g.H - g.b;
+  let s = `<defs><clipPath id="frClip"><rect x="${g.l}" y="${g.t}" width="${xr - g.l}" height="${yb - g.t}"/></clipPath><pattern id="frHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--hatch)" stroke-width="1"/></pattern></defs>`;
+  s += `<rect class="fr-ahead" x="${f(x(NOW))}" y="${g.t}" width="${f(xr - x(NOW))}" height="${f(yb - g.t)}"/>`;
+  if (!mob) s += `<text class="fr-ahead-t" x="${xr - 4}" y="${yb - 6}" text-anchor="end">ahead</text>`;
+  for (let yr = 2018; yr <= 2023; yr++) {
+    s += `<line class="grid v" x1="${f(x(yr))}" x2="${f(x(yr))}" y1="${g.t}" y2="${yb}"/>`;
+    if (!mob || yr % 2 === 0 || yr === 2023) s += `<text class="tick" x="${f(x(yr))}" y="${yb + (mob ? 14 : 17)}" text-anchor="middle">${yr}</text>`;
+  }
+  for (const c of [21, 22, 23]) {
+    s += `<line class="grid" x1="${g.l}" x2="${xr}" y1="${f(y(c))}" y2="${f(y(c))}"/>`;
+    s += `<text class="fr-dec" x="${mob ? 2 : 6}" y="${f(y(c) + 4)}">10${sup(c)}</text>`;
+    if (!mob) s += `<text class="fr-dec-sub" x="6" y="${f(y(c) + 17)}">${FIRST[c]}</text>`;
+  }
+  s += `<line id="frOom" class="fr-oom" x1="${g.l}" x2="${xr}" y1="${f(y(24))}" y2="${f(y(24))}"/>`;
+  s += `<text class="fr-dec" x="${mob ? 2 : 6}" y="${f(y(24) + 4)}">10${sup(24)}</text>`;
+  s += `<text id="frOomS" class="fr-dec-sub" x="${mob ? g.l + 4 : 6}" y="${f(mob ? y(24) - 5 : y(24) + 17)}">unclaimed</text>`;
+  s += `<text class="axt" x="${mob ? 2 : 6}" y="${g.t - 5}">${mob ? 'FLOP' : 'effective FLOP'}</text>`;
+  // forecast
+  s += `<path class="fc" d="M${f(x(2018.8))} ${f(y(FC(2018.8)))}L${f(xr)} ${f(y(FC(g.t1)))}"/>`;
+  s += `<text class="fc-lab" x="${f(xr - 4)}" y="${f(y(FC(g.t1)) - 8)}" text-anchor="end">${mob ? 'forecast' : 'scaling-law forecast'}</text>`;
+  // now
+  s += `<line class="fr-now" x1="${f(x(NOW))}" x2="${f(x(NOW))}" y1="${g.t}" y2="${yb}"/>`;
+  s += `<text class="fr-now-t" x="${f(x(NOW) - 4)}" y="${yb - 6}" text-anchor="end">now</text>`;
+  // past runs
+  for (const [t, c] of PAST) s += `<circle class="fr-run" cx="${f(x(t))}" cy="${f(y(c))}" r="${mob ? 1.4 : 1.8}"/>`;
+  // rivals
+  s += '<g clip-path="url(#frClip)">';
+  for (const lab of LABS.slice(1)) {
+    s += `<g class="fr-g" data-lab="${lab.id}"><path class="fr-line" d="${stepPath(g, lab)}"/>`;
+    for (const [t, c] of lab.steps) if (t > g.t0) s += mk(lab.mk, x(t), y(c), mob ? 3.2 : 4, 'fr-mk');
+    s += '</g>';
+  }
+  // your frontier
+  const hal = LABS[0];
+  s += `<g class="fr-g you" data-lab="hal"><path class="fr-you" d="${stepPath(g, hal)}"/>`;
+  for (const [t, c, n] of hal.steps) if (t > g.t0) {
+    s += mk('dot', x(t), y(c), mob ? 3.4 : 4.4, 'fr-you-mk');
+    if (!mob || n === 'Chatterbox 3') s += `<text class="fr-cb fr-halo" x="${f(x(t) - 6)}" y="${f(y(c) - 8)}" text-anchor="end">${mob ? 'CB3' : n}</text>`;
+  }
+  s += '</g></g>';
+  s += `<g id="frStraw"></g><g id="frHype"></g>`;
+  s += `<path id="frProj" class="lad-proj" fill="none"/><path id="frLive" class="fr-live"/>`;
+  s += `<circle id="frTarget" class="mk-target" r="5"/><circle id="frRing" class="ring" r="5"/><circle id="frHead" class="head" r="5"/>`;
+  s += `<text id="frHeadLab" class="lab mine fr-halo" text-anchor="end"></text>`;
+  frSvg.innerHTML = s;
+  const ring = $('#frRing'); if (ring) ring.style.animationDelay = -(performance.now() % 1600) + 'ms';
+  renderRank();
+  updateFrontier();
+}
+const CROWN = `<svg class="crown" viewBox="0 0 16 12" aria-label="first"><path d="M2 10.5h12M2.5 8.5 1.5 2.5l3.8 3L8 1.2l2.7 4.3 3.8-3-1 6z"/></svg>`;
+function renderRank() {
+  const rows = LABS.map(l => ({ l, st: l.steps[l.steps.length - 1] })).sort((a, b) => b.st[1] - a.st[1]);
+  $('#rank').innerHTML = rows.map((r, i) => `<li class="${r.l.you ? 'you' : ''}" data-lab="${r.l.id}"><span class="rk-n">${i + 1}</span><svg class="rk-mk" viewBox="-8 -8 16 16" aria-hidden="true">${mk(r.l.mk, 0, 0, 5, r.l.you ? 'fr-you-mk' : 'fr-mk')}</svg><span class="rk-who"><b>${r.l.name}${i === 0 ? CROWN : ''}</b><small>${r.st[2]}</small>${r.l.you ? '<small id="rkLive"></small>' : ''}</span><b class="rk-c num">${r.st[1].toFixed(1)}</b></li>`).join('');
+}
+$('#rank').addEventListener('mouseover', e => { const li = e.target.closest('li'); frSvg.querySelectorAll('.fr-g').forEach(gr => gr.classList.toggle('hl', !!li && gr.dataset.lab === li.dataset.lab && li.dataset.lab !== 'hal')); });
+$('#rank').addEventListener('mouseleave', () => frSvg.querySelectorAll('.fr-g.hl').forEach(gr => gr.classList.remove('hl')));
+const flop = c => { const e = Math.floor(c); return `${Math.pow(10, c - e).toFixed(2)}×10${sup(e)}`; };
+function updateFrontier() {
+  const p = Math.min(S.p, 1), cn = Cnow(p), crossed = cn >= 24;
+  if (crossed && !S.oom) { S.oom = true; log('Chatterbox 4 is the first run past 10²⁴ FLOP. Comms drafted a blog post; Legal is removing adjectives.'); }
+  $('#oomGap').textContent = crossed ? '10²⁴' : (24 - cn).toFixed(2);
+  $('#oomTxt').innerHTML = crossed ? 'crossed first, by Halcyon' : 'orders of magnitude to 10<sup>24</sup>';
+  if (frView.hidden || !F) return;
+  const g = F, { x, y, mob } = g, f = v => v.toFixed(1);
+  const rl = $('#rkLive'); if (rl) rl.textContent = `Chatterbox 4 at ${cn.toFixed(2)}`;
+  const pt = q => [x(RUN0 + RUNDUR * q), y(Math.max(23.4, Cnow(q)))];
+  let d = '', dp = '';
+  for (let i = 0; i <= 40; i++) { const [a, b] = pt(p * i / 40); d += (i ? 'L' : 'M') + f(a) + ' ' + f(b); }
+  for (let i = 0; i <= 20; i++) { const [a, b] = pt(p + (1 - p) * i / 20); dp += (i ? 'L' : 'M') + f(a) + ' ' + f(b); }
+  $('#frLive').setAttribute('d', d); $('#frProj').setAttribute('d', dp);
+  const [hx, hy] = pt(p), [tx, ty] = pt(1);
+  for (const id of ['#frHead', '#frRing']) { $(id).setAttribute('cx', f(hx)); $(id).setAttribute('cy', f(hy)); }
+  $('#frTarget').setAttribute('cx', f(tx)); $('#frTarget').setAttribute('cy', f(ty));
+  const hl = $('#frHeadLab');
+  hl.setAttribute('x', f(hx - 9)); hl.setAttribute('y', f(hy + (mob ? 15 : 17)));
+  hl.innerHTML = mob ? `CB4 <tspan class="val">${cn.toFixed(2)}</tspan>` : `Chatterbox 4 <tspan class="val">${flop(cn)}</tspan>FLOP`;
+  $('#frOom').classList.toggle('on', crossed);
+  const os = $('#frOomS'); os.textContent = crossed ? 'Halcyon 2022' : 'unclaimed'; os.classList.toggle('mine', crossed);
+  // straw: DeepSeep drinking from Chatterbox 3
+  let st = '';
+  if (S.strawState !== 'off') {
+    const ax = x(2022.22), ay = y(23.4), bx = x(2022.6), by = y(22.1);
+    const sd = `M${f(ax)} ${f(ay + 3)}C${f(ax)} ${f(y(22.55))} ${f(x(2022.34))} ${f(by)} ${f(bx)} ${f(by)}`;
+    const w = mob ? 3 : 4;
+    st = `<g class="straw-g${S.strawHot ? ' hot' : ''}${S.strawState === 'pinched' ? ' pinched' : ''}"><path class="straw" d="${sd}" style="stroke-width:${w}"/><path class="straw-stripe" d="${sd}" style="stroke-width:${w}"/></g>`;
+    if (!mob) st += `<text class="fr-straw-t fr-halo" x="${f(ax - 8)}" y="${f(y(22.7))}" text-anchor="end">${S.strawState === 'pinched' ? 'straw, rate-limited' : 'distillation straw'}</text>`;
+  }
+  $('#frStraw').innerHTML = st;
+  // Series C bar over the future
+  const bar = S.hypePreview ?? S.hypeSet; let hs = '';
+  if (bar != null) {
+    const by = y(bar), x0 = x(mob ? 2018.1 : 2018.4), short = bar - TARGET;
+    hs += `<line class="hype-line${S.hypePreview == null ? ' set' : ''}" x1="${f(x0)}" x2="${f(g.W - g.r)}" y1="${f(by)}" y2="${f(by)}"/>`;
+    const label = mob ? `Series C bar ${bar.toFixed(1)}: CB4 ${short <= 1e-9 ? 'clears it' : short.toFixed(1) + ' short'}` : `Series C bar ${bar.toFixed(1)}: ${short <= 1e-9 ? 'Chatterbox 4 clears it' : 'Chatterbox 4 falls ' + short.toFixed(1) + ' short'}`;
+    hs += `<g class="hype-tag"><rect x="${f(x0)}" y="${f(by - 17)}" width="${f(label.length * 5.9 + 10)}" height="15" rx="2"/><text x="${f(x0 + 5)}" y="${f(by - 6)}">${label}</text></g>`;
+  }
+  $('#frHype').innerHTML = hs;
 }
 
 /* ---------------- nodes follow the Split ---------------- */
@@ -1096,7 +1331,7 @@ function buildHero() {
   canvas.classList.toggle('mob', G.mob);
   svg.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
   svg.setAttribute('height', G.H);
-  svg.innerHTML = `<g id="static">${buildStatic(G)}</g><g id="curve">${buildCurveLayer(G)}</g><g id="ladder"></g>`;
+  svg.innerHTML = `<g id="static">${buildStatic(G)}</g><g id="curve">${buildCurveLayer(G)}</g>`;
   curveEls = { fc: $('#fcPath'), gap: $('#gapPath'), raw: $('#rawPath'), sm: $('#smPath'), head: $('#head'), ring: $('#ring'), stem: $('#stem'), pips: $('#pips') };
   // place the chat sample over the empty upper-right of the sky
   sample.style.right = (G.W - G.px1 + (G.mob ? 2 : 4)) + 'px';
@@ -1105,7 +1340,6 @@ function buildHero() {
   sample.style.width = G.mob ? '' : Math.round(Math.min(304, Math.max(236, cw * 0.7))) + 'px';
   if (G.mob) sample.style.right = (G.W - G.px1 - 18) + 'px';
   updateNodes();
-  buildLadder();
   updateCurve();
   applyZone();
   const ring = $('#ring'); if (ring) ring.style.animationDelay = -(performance.now() % 1600) + 'ms';
@@ -1182,7 +1416,7 @@ function step() {
   if (!S.passedAjar && Cnow(S.p) > 23.9) {
     S.passedAjar = true;
     log('Chatterbox 4 checkpoint passes Ajar’s 23.9. Unshipped, so it doesn’t count yet.');
-    setTimeout(() => { const a = document.getElementById('ajarLab'); if (a) { a.classList.remove('flash'); void a.getBBox(); a.classList.add('flash'); } }, 50);
+    setTimeout(() => { const a = document.querySelector('#rank li[data-lab="ajar"]'); if (a) { a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash'); } }, 50);
   }
   const ti = tierFor(S.p);
   sampleClock += dt;
@@ -1190,7 +1424,7 @@ function step() {
   else if (sampleClock > 11 && TIERS[ti].s.length > 1) { sampleIdx++; sampleClock = 0; showSample(true); }
   updateReadouts();
   updateCurve();
-  buildLadder();
+  updateFrontier();
 }
 
 /* intro: the curve draws once */
@@ -1330,24 +1564,24 @@ function dismiss(card) {
   }, reduced ? 0 : 280);
 }
 const cardR = $('#cardRefusal'), cardS = $('#cardSeries');
-cardR.addEventListener('mouseenter', () => { S.strawHot = true; buildLadder(); });
-cardR.addEventListener('mouseleave', () => { S.strawHot = false; buildLadder(); });
+cardR.addEventListener('mouseenter', () => { S.strawHot = true; updateFrontier(); });
+cardR.addEventListener('mouseleave', () => { S.strawHot = false; updateFrontier(); });
 cardR.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
   const c = b.dataset.choice;
   if (c === 'ratelimit') { S.strawState = 'pinched'; S.cashR *= 0.97; log('API rate-limited. DeepSeep’s straw narrows; Serve revenue −8%.'); }
   if (c === 'sue') { S.strawState = 'off'; log('Halcyon v. DeepSeep filed. Their next release slips a quarter.'); }
   if (c === 'slide') { log('Let it slide. DeepSeep thanks you, in your own words.'); }
-  S.strawHot = false; buildLadder(); dismiss(cardR);
+  S.strawHot = false; updateFrontier(); dismiss(cardR);
 }));
 cardS.querySelectorAll('.val').forEach(b => {
-  const on = () => { S.hypePreview = +b.dataset.bar; buildLadder(); };
-  const off = () => { S.hypePreview = null; buildLadder(); };
+  const on = () => { S.hypePreview = +b.dataset.bar; updateFrontier(); };
+  const off = () => { S.hypePreview = null; updateFrontier(); };
   b.addEventListener('mouseenter', on); b.addEventListener('focus', on);
   b.addEventListener('mouseleave', off); b.addEventListener('blur', off);
   b.addEventListener('click', () => {
     S.hypeSet = +b.dataset.bar; S.hypePreview = null; S.cash += (+b.dataset.raise) * 1e6;
-    log(`Series C closed at ${b.querySelector('b').textContent}. Chatterbox 5 must clear C ${S.hypeSet.toFixed(1)}.`);
-    buildLadder(); updateReadouts(); dismiss(cardS);
+    log(`Series C closed at ${b.querySelector('b').textContent}. Chatterbox 4 must clear C ${S.hypeSet.toFixed(1)}.`);
+    updateFrontier(); updateReadouts(); dismiss(cardS);
   });
 });
 
@@ -1382,25 +1616,30 @@ const HUBS = {
   infra: ['Infra', 'Power at 84% of cap. Chips, energy and datacenters live here.'],
   world: ['World', 'Locked. Policy, opinion and events unlock in Era 4, Gigawatts.']
 };
+let curSub = 'training';
+const SUBS = { models: ['Models', 'Chatterbox 3 (C 23.4) is your best shipped model. Model cards live here.'], evals: ['Evals', 'Model Card evals unlock in Era 4.'] };
+function showSub(sub) {
+  curSub = sub;
+  $$('.subtabs [role=tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.sub === sub));
+  $('#labView').style.display = sub === 'training' ? 'flex' : 'none';
+  frView.hidden = sub !== 'frontier';
+  $('#ph').style.display = SUBS[sub] ? 'block' : 'none';
+  if (SUBS[sub]) { $('#phTitle').textContent = SUBS[sub][0]; $('#phText').textContent = SUBS[sub][1]; }
+  if (sub === 'training') requestAnimationFrame(buildHero);
+  if (sub === 'frontier') requestAnimationFrame(buildFrontier);
+}
 function goHub(h) {
   if (h === 'world') return;
   $$('[data-hub]').forEach(b => { const on = b.dataset.hub === h; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const lab = h === 'lab';
-  $('#labView').style.display = lab ? 'flex' : 'none';
   $('.subtabs').style.display = lab ? '' : 'none';
-  $('#ph').style.display = lab ? 'none' : 'block';
-  if (!lab) { $('#phTitle').textContent = HUBS[h][0]; $('#phText').textContent = HUBS[h][1] + ' This hub is a placeholder in this mockup.'; }
-  else requestAnimationFrame(buildHero);
+  if (lab) { showSub(curSub); return; }
+  $('#labView').style.display = 'none'; frView.hidden = true;
+  $('#ph').style.display = 'block';
+  $('#phTitle').textContent = HUBS[h][0]; $('#phText').textContent = HUBS[h][1] + ' This hub is a placeholder in this mockup.';
 }
 $$('[data-hub]').forEach(b => b.addEventListener('click', () => goHub(b.dataset.hub)));
-$$('.subtabs [role=tab]').forEach(t => t.addEventListener('click', () => {
-  $$('.subtabs [role=tab]').forEach(x => x.setAttribute('aria-selected', x === t));
-  const train = t.dataset.sub === 'training';
-  $('#labView').style.display = train ? 'flex' : 'none';
-  $('#ph').style.display = train ? 'none' : 'block';
-  if (!train) { $('#phTitle').textContent = t.dataset.sub === 'models' ? 'Models' : 'Evals'; $('#phText').textContent = t.dataset.sub === 'models' ? 'Chatterbox 3 (C 23.4) is your best shipped model. Model cards live here.' : 'Model Card evals unlock in Era 4.'; }
-  else requestAnimationFrame(buildHero);
-}));
+$$('.subtabs [role=tab]').forEach(t => t.addEventListener('click', () => showSub(t.dataset.sub)));
 
 /* ---------------- ticker ---------------- */
 const NEWS = [
@@ -1423,9 +1662,31 @@ tierIdx = tierFor(S.p); showSample(false);
 updateReadouts();
 buildHero();
 intro();
+try { if (new URLSearchParams(location.search).get('tab') === 'frontier') showSub('frontier'); } catch (e) {}
 setInterval(step, 500);
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { buildHero(); renderSplit(); }, 80); });
-document.fonts?.ready.then(() => buildHero());
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { buildHero(); buildFrontier(); renderSplit(); }, 80); });
+document.fonts?.ready.then(() => { buildHero(); buildFrontier(); });
+})();
+</script>
+<script>
+/* Theme switch in the header (sun = light is on, moon = dark is on). */
+(() => {
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  const sync = () => {
+    const dark = root.dataset.theme === 'dark';
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.querySelector('use').setAttribute('href', dark ? '#i-moon' : '#i-sun');
+    btn.title = dark ? 'Dark theme (on)' : 'Dark theme (off)';
+  };
+  btn.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    root.dataset.themeLocked = '1';
+    try { localStorage.setItem('aidle-theme', next); } catch (e) {}
+    sync();
+  });
+  document.addEventListener('aidle-theme', sync);
+  sync();
 })();
 </script>
 </body>
