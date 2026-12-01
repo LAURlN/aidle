@@ -59,7 +59,8 @@ export function greedyRoi(tapsPerSec: number): Strategy {
         if (!best || !game.dispatch('economy/buy', { id: best.id, qty: 1 }).ok) break;
       }
       const ctx = game.cond();
-      for (const card of [...game.state.events.tray]) {
+      // Copy: choosing removes the card from the tray mid-iteration.
+      for (const card of game.state.events.tray.slice()) {
         const def = game.content.byId.events.get(card.event);
         const choice = def?.choices.find((c) => choiceBlocker({ ...ctx, check: (x) => game.check(x) }, c) === null);
         if (choice) game.dispatch('events/choose', { cardId: card.cardId, choiceId: choice.id });

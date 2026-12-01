@@ -48,7 +48,8 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
   const cycle = (profile.sessionMin + profile.awayMin) * 60;
   let sinceAct = Infinity;
   let tapDebt = 0;
-  while (game.state.time.simSec < seconds) {
+  // Tolerance: chunked advance() sums float steps, so it can land a hair short of `seconds`.
+  while (seconds - game.state.time.simSec > 1e-6) {
     const t = game.state.time.simSec;
     const present = profile.awayMin === 0 || t % cycle < profile.sessionMin * 60;
     if (!present) {

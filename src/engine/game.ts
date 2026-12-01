@@ -135,6 +135,8 @@ export class Game {
     const dt = Math.min(this.maxDt, Math.max(STEP, span / CATCH_UP_STEPS));
     const before = { ...this.state.resources };
     const unlocksBefore = new Set(Object.keys(this.state.unlocks));
+    const t = this.state.time;
+    const target = { sim: t.simSec + span, away: (offline ? t.offlineSec : t.playSec) + span };
 
     let left = span;
     for (let i = 1; left > 1e-9; i++) {
@@ -143,6 +145,11 @@ export class Game {
       left -= d;
       if (i % STEPS_PER_YIELD === 0) yield 1 - left / span;
     }
+    // Summing thousands of float steps drifts by ~1e-10 s; land exactly on the target so
+    // callers that loop "until time T" always terminate.
+    t.simSec = target.sim;
+    if (offline) t.offlineSec = target.away;
+    else t.playSec = target.away;
     if (offline) for (const sys of orderedSystems) sys.onReturn?.(this.ctxFor(sys, false));
 
     const gains: Record<string, number> = {};
