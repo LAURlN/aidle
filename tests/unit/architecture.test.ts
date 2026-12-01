@@ -27,6 +27,13 @@ const source = (rel: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
+/** Source with string literals blanked, so prose like "a context window" can't trip the global checks. */
+const code = (rel: string): string =>
+  source(rel)
+    .replace(/'(?:\\.|[^'\\\n])*'/g, "''")
+    .replace(/"(?:\\.|[^"\\\n])*"/g, '""')
+    .replace(/`(?:\\.|[^`\\])*`/g, '``');
+
 const importsOf = (text: string): string[] => [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2] ?? '');
 
 const PURE_DIRS = ['src/engine', 'src/content', 'src/shared'];
@@ -47,7 +54,7 @@ describe('engine purity', () => {
   });
 
   it.each(pureFiles)('%s uses no forbidden globals', (file) => {
-    const text = source(file);
+    const text = code(file);
     for (const [re, what] of FORBIDDEN_CALLS) expect(re.test(text), `${file} uses ${what}`).toBe(false);
   });
 

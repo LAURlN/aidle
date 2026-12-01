@@ -7,7 +7,7 @@
 import type { Content } from '../core/content.ts';
 import { fnv1a } from '../core/rng.ts';
 import { SAVE_VERSION } from '../core/state.ts';
-import { createState, stateShapes, type GameState } from '../state.ts';
+import { createState, orderedSystems, stateShapes, type GameState } from '../state.ts';
 import { hydrate, type HydrateReport } from './hydrate.ts';
 import { migrate } from './migrations/index.ts';
 
@@ -63,6 +63,8 @@ export function loadEnvelope(env: Partial<Envelope>, content: Content): LoadResu
   const defaults = createState(content, { seed: 0, nowMs: 0 });
   const { value, report } = hydrate(defaults, raw, stateShapes());
   value.meta.saveVersion = SAVE_VERSION;
+  const slices = value as unknown as Record<string, unknown>;
+  for (const sys of orderedSystems) sys.repair?.(slices[sys.id], content);
   const envelope: Envelope = { game: 'aidle', v: env.v, build: env.build ?? '?', savedAt: Number(env.savedAt) || 0, sum: env.sum ?? '', data: env.data };
   return { ok: true, state: value, envelope, report };
 }

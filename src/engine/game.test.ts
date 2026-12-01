@@ -89,6 +89,15 @@ describe('Game', () => {
     expect(g.stat('experiment.yield')).toBe(1);
   });
 
+  it('ends timed modifiers exactly on time during long offline chunks', () => {
+    const g = newGame(calm);
+    g.state.owned['grad_student'] = 2;
+    g.state.mods.push({ stat: 'insight.rate', op: 'flat', value: 3, source: { kind: 'debug', id: 't' }, expiresAt: 100 });
+    g.markDirty();
+    g.advance(8 * 3600, { offline: true });
+    expect(g.state.lifetime['insight']).toBeCloseTo(8 * 3600 + 300, 6);
+  });
+
   it('is dt-invariant: one advance(T) matches many fixed steps', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 30 }), fc.integer({ min: 0, max: 3 }), fc.integer({ min: 10, max: 1500 }), (students, coffee, seconds) => {

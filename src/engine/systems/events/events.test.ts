@@ -77,6 +77,25 @@ describe('decision governor', () => {
     expect(g.outbox.drain().filter((m) => m.type === 'decision')).toHaveLength(1);
   });
 
+  it('does not count time away against a full tray', () => {
+    const g = gameWith([eager('a'), eager('b'), eager('c'), eager('d')]);
+    fillTo(g, pacing.decisionTrayMax);
+    g.advance(3600, { offline: true });
+    run(g, 1);
+    expect(g.state.events.tray).toHaveLength(pacing.decisionTrayMax);
+  });
+
+  it('opens a decision queued while away once the tray has room', () => {
+    const g = gameWith([eager('a'), eager('b'), eager('c'), eager('d')]);
+    fillTo(g, pacing.decisionTrayMax);
+    g.advance(3600, { offline: true });
+    expect(g.state.events.queued).toBe('d');
+    g.dispatch('events/choose', { cardId: g.state.events.tray[0]!.cardId, choiceId: 'skip' });
+    run(g, 1);
+    expect(g.state.events.queued).toBeNull();
+    expect(g.state.events.tray.map((c) => c.event)).toContain('d');
+  });
+
   it('respects once and cooldown', () => {
     const g = gameWith([eager('a', { trigger: { when: { always: true }, ratePerHour: 1e7, once: true } })]);
     run(g, 0.1);

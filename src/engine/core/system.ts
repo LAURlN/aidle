@@ -50,6 +50,8 @@ export interface SystemDef<Id extends string, S, C> {
   /** Dynamic collections in the slice, for save hydration. */
   shapes?: Record<string, Shape>;
   tick?: (ctx: SystemCtx<S>, dt: number) => void;
+  /** Fixes references to content that no longer exists, after a save is loaded. */
+  repair?: (slice: S, content: Content) => void;
   /** Runs once after an offline catch-up finishes. */
   onReturn?: (ctx: SystemCtx<S>) => void;
   /** Modifiers this system contributes to stats. Called only when stats are dirty. */

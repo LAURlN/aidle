@@ -66,6 +66,11 @@ export function scheduleDecisions(ctx: Ctx, dt: number, resolveDefault: (card: O
   }
   s.fullSince = null;
   if (!spacingOk(ctx)) return;
+  // A decision queued while away waits its turn here if the tray was full on return.
+  if (s.queued !== null) {
+    openQueued(ctx);
+    return;
+  }
   const hit = roll(ctx, dt);
   if (hit) openCard(ctx, hit.id);
 }
@@ -78,8 +83,17 @@ export function autoResolveDue(s: Readonly<EventsState>, content: Content): { ca
   return card && def ? { card, at: Math.max(card.openedAt, s.fullSince) + def.timeoutSec } : null;
 }
 
-/** On return from offline: open the queued decision if the tray has room. */
-export function openQueued(ctx: Ctx): void {
+/**
+ * On return from offline: restart the full-tray countdown (time away never
+ * counts against the player) and open the queued decision if there is room.
+ */
+export function onReturn(ctx: Ctx): void {
+  const s = ctx.slice;
+  s.fullSince = s.tray.length >= ctx.content.pacing.decisionTrayMax ? ctx.state.time.simSec : null;
+  openQueued(ctx);
+}
+
+function openQueued(ctx: Ctx): void {
   const s = ctx.slice;
   if (s.queued === null || s.tray.length >= ctx.content.pacing.decisionTrayMax) return;
   const id = s.queued;

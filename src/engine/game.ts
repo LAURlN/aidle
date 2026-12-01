@@ -140,7 +140,8 @@ export class Game {
 
     let left = span;
     for (let i = 1; left > 1e-9; i++) {
-      const d = Math.min(dt, left);
+      // End a chunk where a timed modifier expires, so long chunks don't stretch buffs.
+      const d = Math.min(dt, left, this.untilNextExpiry());
       this.step(d, offline);
       left -= d;
       if (i % STEPS_PER_YIELD === 0) yield 1 - left / span;
@@ -213,6 +214,13 @@ export class Game {
       applyEffects: (effects, source) => applyEffects({ state: this.state, markDirty }, effects, source),
       log: (text) => pushLog(this.state, text),
     };
+  }
+
+  private untilNextExpiry(): number {
+    let soonest = Infinity;
+    for (const m of this.state.mods) if (m.expiresAt !== null) soonest = Math.min(soonest, m.expiresAt - this.state.time.simSec);
+    // Already-due mods expire at the start of the next step; never return a zero-length chunk.
+    return soonest > 1e-9 ? soonest : Infinity;
   }
 
   private assertFinite(): void {
