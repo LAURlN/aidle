@@ -44,6 +44,8 @@ const research: Build = (g) => {
 /** `research` plus an open decision card (the game auto-paused). */
 const decision: Build = (g) => {
   research(g);
+  g.state.clock.paused = false;
+  g.state.clock.pauseReason = null;
   g.dispatch('events/fire', { id: 'ev_glyph_offer' });
 };
 
@@ -306,7 +308,7 @@ export function buildFixture(name: string, content: Content, nowMs: number): Gam
   build(g);
   // Fixtures run starter jobs during setup; clear any setup-time review modal and its auto-pause.
   g.state.models.pendingReview = '';
-  if (g.state.clock.paused && g.state.clock.pauseReason?.endsWith('finished')) {
+  if (g.state.clock.paused && g.state.clock.pauseReason?.endsWith('finished') && g.state.events.tray.length === 0) {
     g.state.clock.paused = false;
     g.state.clock.pauseReason = null;
   }

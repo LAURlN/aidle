@@ -94,6 +94,11 @@ test('export → import round-trips the save', async ({ page }) => {
 
 test('progress is saved and restored on reload', async ({ page }) => {
   await page.goto('./');
+  await expect(page.getByTestId('new-lab-modal')).toBeVisible();
+  await page.getByTestId('setup-lab-name').fill('Reload Lab');
+  await page.getByTestId('setup-difficulty').getByRole('button', { name: 'Hard' }).click();
+  await page.getByTestId('setup-start').click();
+  await expect(page.getByTestId('new-lab-modal')).toBeHidden();
   await page.getByTestId('pause').click();
   await page.getByTestId('experiment-start-lr_sweep').click();
   await expect(page.getByTestId('experiment-active')).toContainText('Learning-rate sweep');
@@ -104,6 +109,7 @@ test('progress is saved and restored on reload', async ({ page }) => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await page.reload();
+  await expect(page.getByTestId('new-lab-modal')).toBeHidden();
   await expect(page.getByTestId('experiment-active')).toContainText('Learning-rate sweep');
   expect(await hudAmount(page, 'insight')).toBe(before);
 });

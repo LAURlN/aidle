@@ -8,10 +8,11 @@ import { createState } from '#engine/state.ts';
 import { activeProfile, resetSaves, switchProfile } from '#platform/persistence.ts';
 import { game, refresh } from '#ui/bridge/session.ts';
 import { toast } from '#ui/bridge/toasts.ts';
-import { papersScrollLeft, selection } from './ui-state.ts';
+import { needsSetup, papersScrollLeft, selection } from './ui-state.ts';
 
 export function loadProfileSlot(slot: number): boolean {
   if (!switchProfile(slot, game().content)) return false;
+  needsSetup.value = false;
   selection.value = null;
   papersScrollLeft.value = null;
   refresh();
@@ -40,6 +41,7 @@ export function startNewGame(opts: StartNewOpts = {}): void {
     },
     profile,
   );
+  needsSetup.value = false;
   selection.value = null;
   papersScrollLeft.value = null;
   refresh();

@@ -51,6 +51,7 @@ const patch = (p: Partial<SaveStatus>): void => {
 
 export function saveNow(): boolean {
   if (saveStatus.value.mode !== 'ok') return false;
+  if (getGame().state.clock.pauseReason === 'New lab setup') return false;
   try {
     writeSave(store, getGame().root(), { build: BUILD_ID, nowMs: Date.now() }, activeProfile.value);
     patch({ lastSavedAt: Date.now(), error: null });

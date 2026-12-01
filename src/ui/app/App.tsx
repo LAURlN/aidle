@@ -23,11 +23,12 @@ import { Hud, HudResource, hudResources } from './Hud.tsx';
 import { HubView } from './HubView.tsx';
 import { Inspector } from './Inspector.tsx';
 import { ModelReadyModal } from './ModelReadyModal.tsx';
+import { NewLabModal } from './NewLabModal.tsx';
 import { Notebook } from './Notebook.tsx';
 import { Rail, TabBar } from './Nav.tsx';
 import { Settings } from './Settings.tsx';
 import { Side, TrayPeek } from './Side.tsx';
-import { hub, inspectorIsColumn, layout, sheet } from './ui-state.ts';
+import { hub, inspectorIsColumn, layout, needsSetup, sheet } from './ui-state.ts';
 
 const DevPanel = lazy(() => import('#ui/dev/DevPanel.tsx').then((m) => ({ default: m.DevPanel })));
 
@@ -40,7 +41,7 @@ function useHotkeys(): void {
     const onKey = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select, [contenteditable]') || sheet.value) return;
+      if (t.closest('input, textarea, select, [contenteditable]') || sheet.value || needsSetup.value) return;
       const i = Number(e.key) - 1;
       const id = HUBS[i];
       if (id) hub.value = id;
@@ -118,6 +119,7 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
         </Sheet>
       )}
       {notice && <BootProblem notice={notice} />}
+      <NewLabModal />
       <ModelReadyModal />
       <Notebook />
       <Ending />

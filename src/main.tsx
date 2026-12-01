@@ -16,7 +16,7 @@ import { startPwa } from '#platform/pwa.ts';
 import { localStore } from '#platform/storage.ts';
 import { App } from '#ui/app/App.tsx';
 import type { BootNotice } from '#ui/app/BootProblem.tsx';
-import { watchLayout } from '#ui/app/ui-state.ts';
+import { needsSetup, watchLayout } from '#ui/app/ui-state.ts';
 import { startAudioBridge } from '#ui/audio/index.ts';
 import { drainOutbox, onCommand } from '#ui/bridge/command.ts';
 import { game, refresh, setGame } from '#ui/bridge/session.ts';
@@ -41,9 +41,11 @@ async function boot(): Promise<void> {
     mode = 'ephemeral';
   }
   const profile = fixture ? 0 : readActiveProfile(localStore);
+  let firstRun = false;
   if (!g) {
     const saved = readBestSave(localStore, content, Date.now(), profile);
     if (saved.kind === 'ok') g = new Game({ content, state: saved.root.game, meta: saved.root.meta, checks });
+    else if (saved.kind === 'empty') firstRun = true;
     else if (saved.kind === 'newer') {
       mode = 'blocked';
       notice = { kind: 'newer', detail: saved.detail };
@@ -52,7 +54,13 @@ async function boot(): Promise<void> {
       notice = { kind: 'corrupt', quarantineKey: saved.quarantineKey };
     }
   }
-  setGame(g ?? Game.create(content, { seed: newSeed(), nowMs: Date.now(), checks }));
+  const initial = g ?? Game.create(content, { seed: newSeed(), nowMs: Date.now(), checks });
+  if (firstRun) {
+    initial.state.clock.paused = true;
+    initial.state.clock.pauseReason = 'New lab setup';
+    needsSetup.value = true;
+  }
+  setGame(initial);
 
   startAudioBridge();
   startPersistence({ store: localStore, game, mode, profile });
