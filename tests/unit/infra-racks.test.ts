@@ -41,4 +41,10 @@ describe('rack hall', () => {
     ]);
     for (const u of units) expect(decodeUnit(encodeUnit(u))).toEqual(u);
   });
+
+  it('scales earlier when given a smaller mobile hall capacity', () => {
+    const { perUnit, units } = hallUnits({ lots: [['G1', 129]], pending: [], alloc: zero, used: zero }, 128);
+    expect(perUnit).toBe(2);
+    expect(units.length).toBeLessThanOrEqual(128);
+  });
 });

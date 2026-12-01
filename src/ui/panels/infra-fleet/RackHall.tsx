@@ -9,7 +9,7 @@ import { layout } from '#ui/app/ui-state.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
 import css from './fleet.module.css';
-import { decodeUnit, encodeUnit, hallUnits, MAX_UNITS, RACK_UNITS, RACKS_PER_ROW, type Unit } from './racks.ts';
+import { decodeUnit, encodeUnit, hallUnits, RACK_UNITS, RACKS_PER_ROW, type Unit } from './racks.ts';
 
 const PAD = 14;
 const SLOT = 38;
@@ -17,9 +17,10 @@ const RACK_W = SLOT * 0.72;
 const UNIT_H = 9;
 const RACK_H = RACK_UNITS * UNIT_H + 6;
 const ROW_H = RACK_H + 22;
+const HALL_ROWS = 2;
 
 /** [perUnit, ...unit codes] for the current fleet and Split. */
-function useHall(): { perUnit: number; units: Unit[] } {
+function useHall(maxUnits: number): { perUnit: number; units: Unit[] } {
   const flat = useView(
     (g) => {
       const hw = g.content.byId.hardware;
@@ -30,15 +31,18 @@ function useHall(): { perUnit: number; units: Unit[] } {
         alloc[s] = Math.max(0, g.stat(`split.alloc.${s}`) || 0);
         used[s] = Math.max(0, g.stat(`split.used.${s}`) || 0);
       }
-      const hall = hallUnits({
-        lots: g.state.fleet.lots.map((l) => [short(l.gen), l.count]),
-        pending: g.state.fleet.pending.map((o) => [short(o.gen), o.count]),
-        alloc,
-        used,
-      });
+      const hall = hallUnits(
+        {
+          lots: g.state.fleet.lots.map((l) => [short(l.gen), l.count]),
+          pending: g.state.fleet.pending.map((o) => [short(o.gen), o.count]),
+          alloc,
+          used,
+        },
+        maxUnits,
+      );
       return [String(hall.perUnit), ...hall.units.map(encodeUnit)];
     },
-    [],
+    [maxUnits],
     shallowEq,
   ).value;
   return { perUnit: Number(flat[0] ?? 1), units: flat.slice(1).map(decodeUnit) };
@@ -60,11 +64,11 @@ function summary(units: Unit[], perUnit: number, names: Map<string, string>): { 
 }
 
 export function RackHall() {
-  const { perUnit, units } = useHall();
-  const names = new Map(game().content.split.map((d) => [d.id as string, d.name]));
-  // Phones get half as many racks per row (and twice the rows), so blocks and labels stay legible.
+  // Phones get half as many racks per row; both layouts keep a fixed two-row hall so buying cards never shifts rows below.
   const cols = layout.value === 'mobile' ? RACKS_PER_ROW / 2 : RACKS_PER_ROW;
-  const rows = Math.min(MAX_UNITS / (RACK_UNITS * cols), Math.max(1, Math.ceil(units.length / (RACK_UNITS * cols))));
+  const rows = HALL_ROWS;
+  const { perUnit, units } = useHall(cols * rows * RACK_UNITS);
+  const names = new Map(game().content.split.map((d) => [d.id as string, d.name]));
   const W = 2 * PAD + cols * SLOT;
   const H = rows * ROW_H + 10;
   const racksUsed = Math.ceil(units.length / RACK_UNITS);

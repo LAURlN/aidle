@@ -69,7 +69,7 @@ function Autopilot() {
         <span class={k['muted']}>infra orders cards for you</span>
       </div>
       <div class={css['policy']}>
-        <button type="button" class={`${k['btn']} ${on ? k['primary'] : ''}`} aria-pressed={Boolean(on)} onClick={() => set({ on: !on })}>
+        <button type="button" class={`${k['btn']} ${css['toggle']} ${on ? k['primary'] : ''}`} aria-pressed={Boolean(on)} onClick={() => set({ on: !on })}>
           {on ? '● On' : '○ Off'}
         </button>
         <label>
@@ -120,8 +120,8 @@ function Fleet() {
           <StatTile stat="fleet.resale" label="Resale" />
         </div>
       </section>
-      <Orders />
       <Cards />
+      <Orders />
       <Autopilot />
     </>
   );

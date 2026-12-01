@@ -65,10 +65,10 @@ function gens(lots: [string, number][], per: number): string[] {
   return out;
 }
 
-export function hallUnits(input: HallInput): { perUnit: number; units: Unit[] } {
+export function hallUnits(input: HallInput, maxUnits = MAX_UNITS): { perUnit: number; units: Unit[] } {
   const installed = input.lots.reduce((a, [, n]) => a + n, 0);
   const pending = input.pending.reduce((a, [, n]) => a + n, 0);
-  const perUnit = cardsPerUnit(installed, pending);
+  const perUnit = cardsPerUnit(installed, pending, maxUnits);
   const labels = gens(input.lots, perUnit);
   const blocks = labels.length;
   const counts = apportion(

@@ -70,11 +70,9 @@ function CardRow({ def }: { def: HardwareDef }) {
         <span class={css['meta']}>{meta}</span>
       </button>
       <span class={css['actions']}>
-        {owned !== '0' && (
-          <button type="button" class={`${k['btn']} ${css['side']}`} onClick={() => sell(def)} aria-label={`Sell ${def.name}`}>
-            Sell
-          </button>
-        )}
+        <button type="button" class={`${k['btn']} ${css['side']}`} disabled={owned === '0'} onClick={() => sell(def)} aria-label={`Sell ${def.name}`}>
+          Sell
+        </button>
         <button type="button" class={css['buy']} data-ready={ready} onClick={() => buy(def)} aria-label={`Buy ${n} ${def.name} for ${price}${ready ? '' : `: ${reason}`}`}>
           <b>
             <span aria-hidden="true">{ready ? '✓' : '○'}</span> Buy ×{n}
