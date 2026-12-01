@@ -40,7 +40,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  align-content: flex-start;
   gap: var(--sp-1) var(--sp-4);
+  min-height: 2.8em;
   font-size: var(--fs-sm);
   color: var(--ink-2);
 }

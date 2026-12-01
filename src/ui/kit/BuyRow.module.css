@@ -51,8 +51,8 @@
   flex-direction: column;
   justify-content: center;
   align-items: flex-end;
-  min-width: 132px;
-  min-height: 52px;
+  min-width: 136px;
+  min-height: 60px;
   padding: var(--sp-1) var(--sp-3);
   border: 1px solid var(--rule);
   border-radius: var(--r);
@@ -82,7 +82,7 @@
 }
 
 .row[data-status='maxed'] .buy {
-  min-height: var(--tap);
+  min-height: 60px;
   background: transparent;
   border-style: dashed;
 }
@@ -90,6 +90,7 @@
 .line1 {
   font-weight: 700;
   font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 
 .price {
@@ -99,8 +100,10 @@
 }
 
 .eta {
+  min-height: 1.2em;
   font-size: var(--fs-xs);
   color: var(--ink-2);
+  white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {

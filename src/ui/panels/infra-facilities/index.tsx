@@ -62,7 +62,7 @@ function rowView(g: Game, def: FacilityDef): string[] {
   const building = held.filter((f) => !f.ready).map((f) => f.readyDay);
   const next = rules ? leaseTerms(def, rules, leasesOf(s, def.id)) : { lease: 0, setup: 0 };
   const afford = rules ? canSpend(quoteView(g), rules, next.setup) : false;
-  const meta = [kw(def.kwCap), def.lease > 0 ? `${held.length > 0 ? 'next lease ' : ''}${fmt.rate('money', next.lease)} rent` : 'no rent', `PUE ${def.pue.toFixed(2)}`, def.leadDays > 0 ? `${def.leadDays} d to build` : ''].filter(Boolean).join(' · ');
+  const meta = [kw(def.kwCap), def.lease > 0 ? `${fmt.rate('money', next.lease)} rent` : 'no rent', `PUE ${def.pue.toFixed(2)}`, def.leadDays > 0 ? `${def.leadDays} d to build` : ''].filter(Boolean).join(' · ');
   const soon = building.length > 0 ? `ready ${fmt.day(Math.min(...building), g.content)}` : '';
   return [String(ready), String(building.length), meta, fmt.moneyShort(next.setup), afford ? '1' : '0', soon, String(yearOf(g.state, g.content) >= def.fromYear)];
 }
@@ -75,21 +75,16 @@ function LeaseRow({ def }: { def: FacilityDef }) {
       <button type="button" class={fl['info']} onClick={() => select({ kind: 'stat', id: 'facility.kwCap' })} aria-label={`${def.name}: details`}>
         <span class={fl['name']}>
           {def.name}
-          <span class={fl['count']}>
-            ×{ready}
-            {building !== '0' && ` +${building} building`}
-          </span>
+          <span class={fl['count']}>×{ready}</span>
         </span>
         <span class={fl['meta']}>{meta}</span>
-        {soon && <span class={fl['meta']}>{soon}</span>}
+        {def.leadDays > 0 && <span class={fl['meta']}>{building !== '0' ? `+${building} building · ${soon}` : '\u00A0'}</span>}
       </button>
       {!def.start && (
         <span class={fl['actions']}>
-          {held > 0 && (
-            <button type="button" class={`${k['btn']} ${fl['side']}`} onClick={() => command('fleet/release', { tier: def.id })} aria-label={`End a ${def.name} lease`}>
-              End
-            </button>
-          )}
+          <button type="button" class={`${k['btn']} ${fl['side']}`} disabled={held === 0} onClick={() => command('fleet/release', { tier: def.id })} aria-label={`End a ${def.name} lease`}>
+            End
+          </button>
           <button type="button" class={fl['buy']} data-ready={afford === '1' && open === 'true'} onClick={() => command('fleet/lease', { tier: def.id })} aria-label={`Lease a ${def.name} for ${setup} setup`}>
             <b>
               <span aria-hidden="true">{afford === '1' ? '✓' : '○'}</span> Lease

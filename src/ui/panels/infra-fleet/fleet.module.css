@@ -259,6 +259,10 @@
   min-width: 5.5rem;
 }
 
+.wideToggle {
+  min-width: 16.5rem;
+}
+
 .note {
   padding: var(--sp-3);
   font-size: var(--fs-sm);

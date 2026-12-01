@@ -51,7 +51,7 @@ export function BuyRow({ id }: { id: string }) {
           <span aria-hidden="true">{GLYPH[v.status]}</span> {maxed ? 'Maxed' : `Buy ×${v.n}`}
         </span>
         {!maxed && <span class={css['price']}>{v.price}</span>}
-        {v.eta && <span class={css['eta']}>{v.eta}</span>}
+        {!maxed && <span class={css['eta']}>{v.eta || '\u00A0'}</span>}
       </button>
     </li>
   );

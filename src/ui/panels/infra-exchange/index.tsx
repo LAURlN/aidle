@@ -18,8 +18,8 @@ function Exchange() {
     <>
       <section class={`${k['card']} ${fl['hero']}`} aria-label="Rent out">
         <div class={`${fl['policy']} ${fl['flush']}`}>
-          <button type="button" class={`${k['btn']} ${on ? k['primary'] : ''}`} aria-pressed={on} onClick={() => command('fleet/setRentOut', { on: !on })} data-testid="rent-out">
-            {on ? '● Renting out idle compute' : '○ Rent out idle compute'}
+          <button type="button" class={`${k['btn']} ${fl['wideToggle']} ${on ? k['primary'] : ''}`} aria-pressed={on} onClick={() => command('fleet/setRentOut', { on: !on })} data-testid="rent-out">
+            {on ? '● Rent out idle compute: On' : '○ Rent out idle compute: Off'}
           </button>
           <span class={k['muted']}>{spot}. Buyers pay half the spot price for whatever sits idle.</span>
         </div>

@@ -30,7 +30,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: var(--tap);
   padding: 0 var(--sp-3);
   border-radius: var(--r);
   color: var(--ink-2);
@@ -52,6 +52,9 @@
 }
 
 .dot {
+  position: absolute;
+  top: 6px;
+  right: 4px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

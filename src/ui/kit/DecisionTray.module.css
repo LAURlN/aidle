@@ -53,9 +53,9 @@
 .pin {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: -4px -6px 0 0;
+  width: var(--tap);
+  height: var(--tap);
+  margin: -6px -8px 0 0;
   border-radius: var(--r);
   color: var(--ink-3);
 }
