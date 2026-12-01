@@ -127,7 +127,7 @@ export const marketTuning: MarketDef = {
   fitSlope: 1.5,
   fitPivot: 0.25,
   polish: { penalty: 0.5, perProduct: 2, staffStat: 'staff.product' },
-  launch: { perScore: 4, pivot: 6, halfLifeDays: 90 },
+  launch: { perScore: 4, pivot: 6, halfLifeDays: 90, labShare: 0.5 },
   unserved: { step: 0.1, hypePerMonth: -0.5, heatPerMonth: 0.3, heatForms: ['chat'] },
   priceFloor: 0.01,
   incident: { ref: 1e13, safetyCut: 0.6 },
@@ -145,7 +145,7 @@ export const marketStats: StatDef[] = [
   { id: 'risk.incidentRate', name: 'Incidents per year', base: 0, unit: 'count', min: 0, description: 'Expected incidents a year across your products.' },
   { id: 'hype.launchDelta', name: 'Last launch’s hype', base: 0, unit: 'count', description: 'Hype the latest launch added or cost the lab. For display: the change itself goes through a request.' },
   { id: 'market.products', name: 'Live products', base: 0, unit: 'count', min: 0 },
-  { id: 'market.fill', name: 'Demand served', base: 0, unit: 'pct', min: 0, max: 1, description: 'Share of product demand the Serve slice can handle.' },
+  { id: 'market.fill', name: 'Demand served', base: 1, unit: 'pct', min: 0, max: 1, description: 'Share of product demand the Serve slice can handle.' },
 ];
 
 export const marketPanels: PanelDef[] = [

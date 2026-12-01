@@ -158,6 +158,8 @@ export interface ModelsFlows {
   pub: Record<string, number>;
   /** `playerSig` when `pub` was last computed (rivals.ts `fieldDue`). */
   fieldSig: number;
+  /** The market (market.ts `marketFlows`). */
+  market: MarketFlows;
 }
 
 /** Benchmarks (bench.ts): activation and retirement days, and the Intelligence Index version. */
@@ -175,6 +177,95 @@ export interface RunCfg {
   focus: Record<Id, number>;
   days: number;
   yolo: boolean;
+}
+
+// ── market (S6) ─────────────────────────────────────────────────────────────
+
+/** A product on the market (GDD §3.7 Market). */
+export interface Product {
+  id: string;
+  name: string;
+  /** Model id; '' for a licence, which always uses the best live model in its area. */
+  model: string;
+  area: AreaId;
+  /** Launch option ids. `personality` is '' for forms without one. */
+  form: string;
+  price: string;
+  personality: string;
+  announce: string;
+  /** In-game day of the launch. */
+  day: number;
+  /** Launch review score (1–10, price band included). */
+  score: number;
+  /** Launch bonus to product hype at day 0 (halves every `launch.halfLifeDays`). */
+  bonus: number;
+  /** The launch report was written. */
+  reported: boolean;
+  /** Utility penalty (scandal) and the day it ends. */
+  penalty: number;
+  penaltyUntil: number;
+}
+
+/** A product's live numbers (flow cache, decisions D17). Rates are per in-game year. */
+export interface ProductFlow {
+  id: string;
+  /** Model actually sold (a licence's current best), '' when none. */
+  model: string;
+  /** Demand and served tokens per year. */
+  tokens: number;
+  served: number;
+  revenue: number;
+  /** Serving FLOP/s the full demand needs. */
+  flops: number;
+  /** $ per million tokens (licences: the fee scale). */
+  price: number;
+  /** Gross margin, 1 − cost per token ÷ price. */
+  margin: number;
+  incident: number;
+  hype: number;
+  quality: number;
+  /** Logit share and revenue share in the product's first segment. */
+  pick: number;
+  share: number;
+}
+
+/** A segment's live numbers. */
+export interface SegFlow {
+  id: string;
+  /** S at the market year, $ per year. */
+  size: number;
+  adoption: number;
+  /** Best real capability sold here (0 with no seller). */
+  best: number;
+  /** Reference price after rival price cuts. */
+  pref: number;
+  /** Your served revenue and everyone's (rivals fully served), $ per year. */
+  mine: number;
+  all: number;
+  /** Rival labs selling here. */
+  rivals: number;
+}
+
+export interface MarketFlows {
+  products: ProductFlow[];
+  segs: SegFlow[];
+  /** $ per year. */
+  licensing: number;
+  market: number;
+  /** Served tokens per year (licences serve none). */
+  users: number;
+  incident: number;
+  /** Your revenue share in `MarketDef.shareArea`. */
+  share: number;
+  /** Serving FLOP/s the products' demand needs (engineer access not included). */
+  flops: number;
+  /** Served fraction of all serving demand. */
+  fill: number;
+  /** Share of product serving demand from forms that raise Heat when unserved. */
+  heatShare: number;
+  /** Hype from the newest launch (display only), and the day it was set. */
+  launchDelta: number;
+  launchDay: number;
 }
 
 export interface ModelsState {
@@ -204,11 +295,19 @@ export interface ModelsState {
   bench: BenchState;
   /** The field-state era (owner answer #1): never goes back. 0 until the first tick. */
   fieldEra: number;
+  /** Live products (S6), oldest first. Licences included. */
+  products: Product[];
+  /** Day each launch form was first launched by the player (rivals follow, market.ts `rivalSells`). */
+  firstLaunch: Record<string, number>;
+  /** Lab hype the newest launch added or cost, and its day (−1 before any). */
+  launch: { delta: number; day: number };
 }
 
 export const REPORT_LIMIT = 20;
 
-export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0, internal: 0, pub: {}, fieldSig: -1 });
+export const emptyMarket = (): MarketFlows => ({ products: [], segs: [], licensing: 0, market: 0, users: 0, incident: 0, share: 0, flops: 0, fill: 1, heatShare: 0, launchDelta: 0, launchDay: -1 });
+
+export const emptyFlows = (): ModelsFlows => ({ trainDemand: 0, jobs: 0, yolo: 0, bar: {}, dataNeed: 0, internal: 0, pub: {}, fieldSig: -1, market: emptyMarket() });
 
 export function initModels(): ModelsState {
   const rivals = {} as Record<AreaId, RivalModel[]>;
@@ -231,6 +330,9 @@ export function initModels(): ModelsState {
     crownDay: {},
     bench: { on: {}, off: {}, version: 0 },
     fieldEra: 0,
+    products: [],
+    firstLaunch: {},
+    launch: { delta: 0, day: -1 },
   };
 }
 
@@ -280,4 +382,7 @@ export const JOB: Job = {
   spike: 0,
   pts: [],
 };
+export const PRODUCT: Product = { id: '', name: '', model: '', area: 'text', form: '', price: '', personality: '', announce: '', day: 0, score: 0, bonus: 0, reported: false, penalty: 0, penaltyUntil: 0 };
+export const PRODUCT_FLOW: ProductFlow = { id: '', model: '', tokens: 0, served: 0, revenue: 0, flops: 0, price: 0, margin: 1, incident: 0, hype: 0, quality: 0, pick: 0, share: 0 };
+export const SEG_FLOW: SegFlow = { id: '', size: 0, adoption: 0, best: 0, pref: 0, mine: 0, all: 0, rivals: 0 };
 export const REPORT: Report = { id: '', kind: 'run', day: 0, model: '', tag: '', nums: {} };

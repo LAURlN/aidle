@@ -19,6 +19,11 @@
  * Flags read:    `tuning.models.gates.*` (unlocks and research flags).
  * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event), `req.models.rivalBoost`,
  *                `req.models.playerLaunch` (rivals.ts); sets `req.data.synth` (tokens) when a synthetic-data job ends.
+ * Market (market.ts, products.ts, S6): reads `split.alloc.serve`, `serve.eff`, `cost.hardware`, `cost.facilities`,
+ *                `staff.product`, `incident.mult`, `finance.valuation`, `finance.creditLimit`, resource `hype`;
+ *                writes `income.market`, `income.licensing`, `users.tokens`, `risk.incidentRate`, `market.share.text`,
+ *                `market.*`, `hype.launchDelta`, product serving in `serve.demand` and `safety.need`; sets
+ *                `req.world.{hypeDelta,heatDelta,boardDelta}` and `req.models.playerLaunch`; consumes `req.models.scandal`.
  */
 import type { Content, ModelsDef } from '#engine/core/content.ts';
 import type { CoreState } from '#engine/core/state.ts';
@@ -26,11 +31,12 @@ import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/s
 import { AREAS, SIZE_TIERS, type AreaId, type Id, type Modifier, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normaliseFocus, realCap, SEC_PER_DAY, smallerThan } from './formula.ts';
+import { marketChanged, marketMods, marketTick, productCommands } from './products.ts';
 import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, running, trainCompute, trainDemand } from './training.ts';
 import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick } from './rivals.ts';
-import { emptyFlows, initModels, JOB, MODEL, REPORT, RIVAL, RL_RUN, type Job, type ModelsFlows, type ModelsState } from './state.ts';
+import { emptyFlows, initModels, JOB, MODEL, PRODUCT, PRODUCT_FLOW, REPORT, RIVAL, RL_RUN, SEG_FLOW, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
-export type { BaseRun, Job, ModelEntry, ModelsState, Report, RivalModel, RlRun } from './state.ts';
+export type { BaseRun, Job, ModelEntry, ModelsState, Product, Report, RivalModel, RlRun } from './state.ts';
 
 /** Commands annotate ctx explicitly: TS cannot infer it while also inferring the payload. */
 type Ctx = SystemCtx<ModelsState>;
@@ -162,7 +168,7 @@ function computeFlows(ctx: Ctx, t: ModelsDef, due: boolean): ModelsFlows {
   const old = ctx.slice.flows;
   const pub = !r ? {} : due ? rivalPub(ctx.content, r, ctx.slice, ctx.state.time.day) : old.pub;
   const fieldSig = due ? playerSig(ctx.slice) : old.fieldSig;
-  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed, internal, pub, fieldSig };
+  return { trainDemand: trainDemand(c, active.length), jobs: active.length, yolo: active.some((j) => j.yolo) ? 1 : 0, bar, dataNeed, internal, pub, fieldSig, market: old.market };
 }
 
 /** Rebuild stats only when a flow moves by more than 0.5 % (C-like values: 0.005). */
@@ -237,6 +243,10 @@ export const models = defineSystem({
     crownDay: { map: 0 },
     'bench.on': { map: 0 },
     'bench.off': { map: 0 },
+    products: { list: PRODUCT },
+    firstLaunch: { map: 0 },
+    'flows.market.products': { list: PRODUCT_FLOW },
+    'flows.market.segs': { list: SEG_FLOW },
   },
 
   tick(ctx) {
@@ -251,6 +261,10 @@ export const models = defineSystem({
     const next = computeFlows(ctx, t, due);
     if (flowsChanged(ctx.slice.flows, next)) ctx.markDirty();
     ctx.slice.flows = next;
+    // The market reads this tick's bar and engineers' demand, so it runs after them.
+    const market = marketTick(ctx);
+    if (marketChanged(next.market, market)) ctx.markDirty();
+    ctx.slice.flows.market = market;
   },
 
   modifiers(state, s, content) {
@@ -258,6 +272,7 @@ export const models = defineSystem({
     const all: Modifier[] = [
       ...portfolioMods(state, s, content),
       ...rivalMods(s),
+      ...marketMods(s, content),
       { stat: 'train.demand', op: 'flat', value: f.trainDemand, source: src(f.jobs > 1 ? `${f.jobs} jobs running` : 'Training job running') }, // [NEON]
       { stat: 'train.jobs', op: 'flat', value: f.jobs, source: src('Jobs running') }, // [NEON]
       { stat: 'train.yolo', op: 'flat', value: f.yolo, source: src('A YOLO run is going') }, // [NEON]
@@ -270,6 +285,7 @@ export const models = defineSystem({
   },
 
   commands: {
+    ...productCommands,
     queueRun,
 
     cancel(ctx: Ctx, p: { id: string }): CommandResult {

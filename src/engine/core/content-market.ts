@@ -89,8 +89,8 @@ export interface MarketDef {
   fitPivot: number;
   /** polish = −penalty × (1 − min(1, staff / (perProduct × live products))). */
   polish: { penalty: number; perProduct: number; staffStat: Id };
-  /** Launch bonus to product hype: perScore × (score − pivot) × announce bonus, halving every `halfLifeDays`. */
-  launch: { perScore: number; pivot: number; halfLifeDays: number };
+  /** Launch bonus to product hype: perScore × (score − pivot) × announce bonus, halving every `halfLifeDays`. Lab hype gets `labShare` × that bonus once. */
+  launch: { perScore: number; pivot: number; halfLifeDays: number; labShare: number };
   /** Unserved demand per `step` (share) per month: hype and (forms in `heatForms`) Heat. */
   unserved: { step: number; hypePerMonth: number; heatPerMonth: number; heatForms: Id[] };
   /** Prices never count below this share of Pref in the logit (free models). */
