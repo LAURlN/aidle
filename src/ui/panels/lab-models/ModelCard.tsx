@@ -6,7 +6,8 @@
  */
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { benchCap, realCap } from '#engine/systems/models/formula.ts';
+import { capToAiIndex, modelAiIndex, modelContender } from '#engine/systems/models/bench.ts';
+import { realCap } from '#engine/systems/models/formula.ts';
 import { areaRefPrice, effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { modelStandings } from '#engine/systems/models/standing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -20,7 +21,7 @@ const BASE_SHARE = 0.34;
 const VISUAL_RL_SPAN = 1.8;
 
 /**
- * [name, kind line, bench, real, bar gap text, gap sign, layer count, retired, cap text, rlGain text, showRl (0/1), price text, serve text, …layers as method name, gain, hack share].
+ * [name, kind line, aiIndex, realAiIndex, bar gap text, gap sign, layer count, retired, baseAi text, rlGain text, showRl (0/1), price text, serve text, standingTier, standingText, …layers as method name, gain, hack share].
  * Flat primitives so the view only re-renders when something shown changes.
  */
 export function cardView(g: Game, id: string): (string | number)[] {
@@ -30,14 +31,18 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const sizeDef = g.content.byId.sizes.get(m.size);
   const size = sizeDef?.name ?? m.size;
   const teacher = m.teacher ? g.state.models.list.find((x) => x.id === m.teacher)?.name : undefined;
-  const kind = `${area} · ${size}${teacher ? ` · from ${teacher}` : ` · C ${fmt.c(m.base.runC)}`}`; // [NEON]
-  const bench = benchCap(m);
-  const bar = g.stat(`bar.${m.area}`);
-  const gap = Number.isFinite(bar) && bar > 0 ? bench - bar : Number.NaN;
+  const kind = `${area} · ${size}${teacher ? ` · from ${teacher}` : ''}`; // [NEON]
   const methods = g.content.tuning.models?.rlMethods ?? [];
+  const ai = modelAiIndex(g.content, g.state.models.bench, m);
+  const extra = modelContender(m, methods).extra;
+  const realAi = capToAiIndex(g.content, g.state.models.bench, m.area, realCap(m), m.focus, extra);
+  const baseAi = capToAiIndex(g.content, g.state.models.bench, m.area, m.base.cap, m.focus);
+  const bar = g.stat(`bar.${m.area}`);
+  const barAi = Number.isFinite(bar) && bar > 0 ? capToAiIndex(g.content, g.state.models.bench, m.area, bar) : Number.NaN;
+  const gap = Number.isFinite(barAi) ? ai - barAi : Number.NaN;
   const rlOpen = methods.some((x) => isUnlocked(g.state, x.unlock));
   const showRl = rlOpen || m.post.length > 0 ? 1 : 0;
-  const totalGain = bench - m.base.cap;
+  const totalGain = ai - baseAi;
   const refPrice = areaRefPrice(g.content, m.area);
   const { price, estimated } = effectiveModelPrice(g.content, m, g.state.models, g.stat('serve.eff') || 1);
   const tier = PRICE_CLASS_LABEL[priceClassOf(price, refPrice)];
@@ -60,14 +65,14 @@ export function cardView(g: Game, id: string): (string | number)[] {
   return [
     m.name,
     kind,
-    fmt.c(bench),
-    fmt.c(realCap(m)),
-    Number.isNaN(gap) ? '' : fmt.cDelta(gap),
+    fmt.ai(ai),
+    fmt.ai(realAi),
+    Number.isNaN(gap) ? '' : fmt.aiDelta(gap),
     Math.sign(gap) || 0,
     m.post.length,
     m.retired ? 1 : m.internal ? 2 : 0,
-    fmt.c(m.base.cap),
-    totalGain > 0 ? fmt.cDelta(totalGain) : '',
+    fmt.ai(baseAi),
+    totalGain >= 0.05 ? fmt.aiDelta(totalGain) : '',
     showRl,
     priceText,
     serveText,
@@ -129,7 +134,7 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
   ];
   const layers: { name: string; gain: number; hack: number }[] = [];
   for (let i = 0; i + 2 < rest.length; i += 3) layers.push({ name: String(rest[i]), gain: Number(rest[i + 1]), hack: Number(rest[i + 2]) });
-  const summary = showRl ? `${name}: base ${capText}, ${count} RL ${count === 1 ? 'layer' : 'layers'}, benchmark ${bench}.` : `${name}: benchmark ${bench}.`;
+  const summary = showRl ? `${name}: base ${capText}, ${count} RL ${count === 1 ? 'layer' : 'layers'}, AI Index ${bench}.` : `${name}: AI Index ${bench}.`;
   const body = (
     <>
       <span class={css['title']}>
@@ -164,7 +169,7 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
       )}
       <span class={css['chips']}>
         <span class={css['chip']}>
-          bench <b class={k['num']}>{bench}</b>
+          AI Index <b class={k['num']}>{bench}</b>
         </span>
         {showRl === 1 && real !== bench && (
           <span class={css['chip']}>

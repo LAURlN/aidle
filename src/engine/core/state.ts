@@ -25,7 +25,7 @@ export interface LogEntry {
 export const LOG_LIMIT = 50;
 
 /** Game speed multipliers (Game Dev Tycoon style). Pausing is separate, so resuming restores the speed. */
-export const SPEEDS = [1, 2, 3] as const;
+export const SPEEDS = [1, 2, 3, 5, 10] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /** How eagerly the game pauses itself when a decision comes up. */

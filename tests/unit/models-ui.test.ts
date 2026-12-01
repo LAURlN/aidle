@@ -9,6 +9,8 @@ import { cardView } from '#ui/panels/lab-models/ModelCard.tsx';
 import { reportProps } from '#ui/panels/lab-models/reports.tsx';
 import { axesForArea, defaultFocusForArea, presetsForArea } from '#ui/panels/lab-training/FocusPicker.tsx';
 import { rlFuzzyPreview } from '#ui/panels/lab-training/PostTrainForm.tsx';
+import { pretrainPreview } from '#ui/panels/lab-training/RunConfig.tsx';
+import { frontierPriceData } from '#ui/panels/lab-frontier/price-data.ts';
 import { researchFocusView } from '#ui/panels/research-focus/index.tsx';
 import { unlockRoadmapOf } from '#ui/panels/research-papers/Roadmap.tsx';
 import { paperUnlockLabels } from '#ui/panels/research-papers/tree.ts';
@@ -199,5 +201,26 @@ describe('hidden ceilings & pre-RL UI', () => {
     expect(nano.name).toBe('Mega Ultra');
     expect(nano.releasePriceClass).toBe('flagship');
     expect(nano.releasePrice).toBeCloseTo(50, 4);
+  });
+
+  it('forecasts the exact same Artificial Intelligence Index that appears on model cards, reports, and Frontier', () => {
+    const g = freshLab(['text_area', 'sizes_focus']);
+    const cfg = { area: 'vision', size: 'pro', focus: { speed: 2, reasoning: 2, creative: 1 }, days: 7, yolo: false };
+    const [forecastText] = pretrainPreview(g, cfg);
+    const likelyMatch = forecastText?.match(/likely\s+([0-9.]+)/);
+    expect(likelyMatch).not.toBeNull();
+    const expectedAi = Number(likelyMatch![1]);
+
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', size: 'pro', focus: cfg.focus, days: 7, yolo: false }).ok).toBe(true);
+    g.state.models.queue[0]!.noise = 0;
+    g.advance(days(7) + 1);
+    const m = g.state.models.list.at(-1)!;
+    const card = cardView(g, m.id);
+    const rep = reportProps(g, g.state.models.reports.at(-1)!);
+    const pt = frontierPriceData(g, 'vision').points.find((p) => p.modelId === m.id)!;
+
+    expect(Number(card[2])).toBeCloseTo(expectedAi, 1);
+    expect(Number(rep?.headline.value)).toBeCloseTo(expectedAi, 1);
+    expect(pt.aiIndex).toBeCloseTo(expectedAi, 1);
   });
 });

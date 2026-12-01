@@ -51,7 +51,7 @@ export const clock = defineSystem({
 
   commands: {
     setSpeed(ctx: Ctx, p: { speed: Speed }): CommandResult {
-      if (!(SPEEDS as readonly number[]).includes(p.speed)) return { ok: false, reason: 'Speed must be 1, 2 or 3' };
+      if (!(SPEEDS as readonly number[]).includes(p.speed)) return { ok: false, reason: `Speed must be one of ${SPEEDS.join(', ')}` };
       ctx.state.clock.speed = p.speed;
       return { ok: true };
     },

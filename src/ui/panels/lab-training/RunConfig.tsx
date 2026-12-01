@@ -10,7 +10,8 @@ import { unlockRequirement } from '#engine/core/cond.ts';
 import type { AreaId, SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, pretrainBand, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
+import { capToAiIndex } from '#engine/systems/models/bench.ts';
+import { ablationKeep, baseCapability, dataHave, dataNeed, dataPenalty, normaliseFocus, pretrainBand, runC, SEC_PER_DAY, worldAt } from '#engine/systems/models/formula.ts';
 import { defaultModelName, MAX_MODEL_NAME, nextModelNumber, openAreas, openLengths, type QueueRun } from '#engine/systems/models/index.ts';
 import { areaRefPrice, estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
@@ -33,10 +34,10 @@ interface Cfg {
   yolo: boolean;
 }
 
-const range1 = (mid: number, lo: number, hi: number, prefix = ''): string => `${prefix}${(mid + lo).toFixed(1)}–${(mid + hi).toFixed(1)}, likely ${mid.toFixed(1)}`;
+const rangeAi = (lo: number, mid: number, hi: number): string => `${lo.toFixed(1)}–${hi.toFixed(1)}, likely ${mid.toFixed(1)}`;
 
-/** [forecast C range, capability range, data text, data short (0/1), ETA, bar text, compute text, est. price text, serve cost text]. */
-function preview(g: Game, cfg: Cfg): string[] {
+/** [forecast AI Index range, data text, data short (0/1), ETA, bar text, compute text, est. price text, serve cost text]. */
+export function pretrainPreview(g: Game, cfg: Cfg): string[] {
   const t = g.content.tuning.models;
   if (!t) return [];
   const area = g.content.byId.areas.get(cfg.area);
@@ -59,17 +60,23 @@ function preview(g: Game, cfg: Cfg): string[] {
   const w = g.content.byId.worldStandard.get(cfg.area);
   const bar = w ? worldAt(w.points, yearAtDay(endDay, g.content.pacing.calendar)) : 0;
   const cap = baseCapability(c, cfg.size, g.content.byId.sizes);
+  const focusOpen = isUnlocked(g.state, t.gates.focus ?? t.gates.sizesFocus);
+  const normFocus = focusOpen ? (normaliseFocus(cfg.focus) ?? undefined) : undefined;
+  const areaId = cfg.area as AreaId;
+  const loIdx = capToAiIndex(g.content, g.state.models.bench, areaId, cap + band.low, normFocus);
+  const midIdx = capToAiIndex(g.content, g.state.models.bench, areaId, cap, normFocus);
+  const hiIdx = capToAiIndex(g.content, g.state.models.bench, areaId, cap + band.high, normFocus);
+  const barIdx = bar > 0 ? capToAiIndex(g.content, g.state.models.bench, areaId, bar) : 0;
   const refPrice = areaRefPrice(g.content, cfg.area);
   const estPrice = estimatedModelPrice(g.content, cfg.area, cfg.size, cfg.focus, g.stat('serve.eff') || 1);
   const tier = PRICE_CLASS_LABEL[priceClassOf(estPrice, refPrice)];
   const serveCost = size?.serveCost ?? 1;
   return [
-    F > 0 ? range1(c, band.low, band.high, 'C ') : '—',
-    F > 0 ? range1(cap, band.low, band.high) : '—',
+    F > 0 ? rangeAi(loIdx, midIdx, hiIdx) : '—',
     area?.data ? `${fmt.unit('tokens', have)} of ${fmt.unit('tokens', need)}` : 'public sets',
     need > have ? '1' : '',
     fmt.duration(Math.ceil(sec)),
-    bar > 0 ? `${fmt.c(bar)} (${fmt.cDelta(cap - bar)})` : '—',
+    bar > 0 ? `${fmt.ai(barIdx)} (${fmt.aiDelta(midIdx - barIdx)})` : '—',
     fmt.unit('flopsRate', rate),
     `~${fmt.unit('money', estPrice)}/M · ${tier}`,
     `${fmt.mult(serveCost)} FLOP/tok`,
@@ -125,7 +132,7 @@ export function RunConfig() {
   const area = areas.includes(cfg.area) ? cfg.area : (areas[0] ?? 'vision');
   const days = lengths.includes(cfg.days) ? cfg.days : (lengths[0] ?? 7);
   const live: Cfg = { ...cfg, area, days, size: free ? cfg.size : 'pro' };
-  const [fc, cap, data, short, eta, barText, rate, estPriceText, serveCostText] = useView((g) => preview(g, live), [JSON.stringify(live)], shallowEq).value;
+  const [aiForecast, data, short, eta, barText, rate, estPriceText, serveCostText] = useView((g) => pretrainPreview(g, live), [JSON.stringify(live)], shallowEq).value;
   const fallback = useView((g) => defaultModelName(g.content.byId.areas.get(area)?.name ?? area, nextModelNumber(g.state.models, area)), [area]).value;
   if (!t) return null;
 
@@ -210,20 +217,16 @@ export function RunConfig() {
             <label class={css['yolo']}>
               <input type="checkbox" checked={live.yolo} onChange={(e) => set({ yolo: e.currentTarget.checked })} />
               <span>
-                YOLO <span class={k['muted']}>skip the ablations: +{fmt.c(Math.log10(1 / (1 - t.ablationShare)))} C, wider spread, more loss spikes</span>
+                YOLO <span class={k['muted']}>skip the ablations: +{Math.round((1 / (1 - t.ablationShare) - 1) * 100)}% effective compute, wider spread, more loss spikes</span>
               </span>
             </label>
             <dl class={css['preview']} data-testid="pretrain-preview">
               <div>
-                <dt>Forecast C</dt>
-                <dd class={k['num']}>{fc}</dd>
+                <dt>Forecast AI Index</dt>
+                <dd class={k['num']}>{aiForecast}</dd>
               </div>
               <div>
-                <dt>Capability</dt>
-                <dd class={k['num']}>{cap}</dd>
-              </div>
-              <div>
-                <dt>Bar at the end</dt>
+                <dt>World bar at end</dt>
                 <dd class={k['num']}>{barText}</dd>
               </div>
               <div>

@@ -118,7 +118,8 @@ export function Cards() {
             <span class={css['info']}>
               <span class={css['name']}>{next.name}</span>
               <span class={css['meta']}>
-                {next.unlockC !== undefined ? `On sale at Lab C ${fmt.c(next.unlockC)} (or ${Math.floor(next.fromYear)})` : `On sale from ${Math.floor(next.fromYear)}`} · {fmt.unit('flopsRate', next.peak)}
+                On sale from {Math.floor(next.fromYear)}
+                {next.unlockC !== undefined ? ' (earlier via frontier breakthroughs)' : ''} · {fmt.unit('flopsRate', next.peak)}
               </span>
             </span>
           </li>

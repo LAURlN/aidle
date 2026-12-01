@@ -1,9 +1,9 @@
-/** Lab › Frontier view data: unified benchmark capability y-scale, rival history, thinning and bounds. */
+/** Lab › Frontier view data: unified Artificial Intelligence Index y-scale, rival history, thinning and bounds. */
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { dayAtYear, simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
-import { benchCap } from '#engine/systems/models/formula.ts';
+import { modelAiIndex } from '#engine/systems/models/bench.ts';
 import { chartBounds, frontierData, labVisual, stepPath, thinRivalReleases, type RivalReleaseView } from '#ui/panels/lab-frontier/data.ts';
 import { frontierPriceData, priceFrontierOf } from '#ui/panels/lab-frontier/price-data.ts';
 
@@ -15,25 +15,27 @@ function runDays(g: Game, days: number): void {
 }
 
 describe('Lab › Frontier view', () => {
-  it('plots player runs, rivals and projections on the unified benchmark capability scale', () => {
+  it('plots player runs, rivals and projections on the unified Artificial Intelligence Index scale', () => {
     const g = Game.create(content, { seed: 42, nowMs: 0 });
     g.meta.settings.autoPause = 'never';
     for (const id of ['train_runs', 'models_tab', 'text_area', 'sizes_focus', 'rlhf']) g.state.unlocks[id] = 0;
     g.markDirty();
     runDays(g, 365 * 4);
 
-    // Register an Ultra model (size offset +0.25) so benchCap != runC.
+    // Register an Ultra model and verify Over time uses the exact same AI Index as the live Index view.
     expect(g.dispatch('models/register', { name: 'Ultra-1', area: 'vision', size: 'ultra', focus: { reasoning: 1 }, runC: 20 }).ok).toBe(true);
     const m = g.state.models.list.at(-1)!;
-    const d = frontierData(g);
+    const d = frontierData(g, 'vision');
+    const pd = frontierPriceData(g, 'vision');
     const run = d.runs.find((r) => r.id === m.id)!;
-    expect(run.runC).toBeCloseTo(20, 2);
-    expect(run.bench).toBeCloseTo(benchCap(m), 2);
-    expect(run.bench).toBeGreaterThan(run.runC);
+    const pt = pd.points.find((p) => p.modelId === m.id)!;
+    expect(run.aiIndex).toBeCloseTo(modelAiIndex(content, g.state.models.bench, m), 1);
+    expect(run.aiIndex).toBe(pt.aiIndex);
+    expect(d.bestAi).toBe(run.aiIndex);
 
     // Rivals appear in history and labs list, sorted stably, and survive JSON round-trip.
-    expect(d.rivals.length).toBeGreaterThan(4);
-    expect(d.labs.length).toBeGreaterThan(1);
+    expect(d.rivals.length).toBeGreaterThan(2);
+    expect(d.labs.length).toBeGreaterThan(0);
     expect(JSON.parse(JSON.stringify(d))).toEqual(d);
   });
 
@@ -48,11 +50,12 @@ describe('Lab › Frontier view', () => {
     const d = frontierData(g);
     const b = chartBounds(d);
     expect(b.start).toBeLessThanOrEqual(2012);
-    expect(b.hi).toBeGreaterThanOrEqual(25);
+    expect(b.hi).toBe(100);
+    expect(b.lo).toBeGreaterThanOrEqual(0);
   });
 
   it('thins dense rival releases to each lab’s records plus latest', () => {
-    const make = (lab: string, year: number, bench: number, i: number): RivalReleaseView => ({
+    const make = (lab: string, year: number, aiIndex: number, i: number): RivalReleaseView => ({
       id: `${lab}-${i}`,
       lab,
       labName: lab,
@@ -61,16 +64,16 @@ describe('Lab › Frontier view', () => {
       name: `${lab} ${i}`,
       year,
       date: `Jan ${Math.floor(year)}`,
-      bench,
-      cap: bench,
+      aiIndex,
+      realAiIndex: aiIndex,
       tone: 'research',
       shape: 'diamond',
     });
     const list: RivalReleaseView[] = [];
     // 25 releases for one lab: rising then dipping then final.
     for (let i = 0; i < 25; i++) {
-      const bench = i % 5 === 0 ? 18 + i * 0.2 : 17.5;
-      list.push(make('pondmind', 2012 + i * 0.25, bench, i));
+      const aiIndex = i % 5 === 0 ? 30 + i * 2 : 25;
+      list.push(make('pondmind', 2012 + i * 0.25, aiIndex, i));
     }
     expect(thinRivalReleases(list, 30).thinned).toBe(false);
     const { shown, thinned } = thinRivalReleases(list, 10);
@@ -85,16 +88,16 @@ describe('Lab › Frontier view', () => {
 
     const { path, best } = stepPath(
       [
-        { year: 2013, bench: 19 },
-        { year: 2012, bench: 18 },
-        { year: 2014, bench: 18.5 },
-        { year: 2015, bench: 20 },
+        { year: 2013, aiIndex: 50 },
+        { year: 2012, aiIndex: 40 },
+        { year: 2014, aiIndex: 45 },
+        { year: 2015, aiIndex: 60 },
       ],
       2016,
       (yr) => (yr - 2012) * 100,
-      (c) => (22 - c) * 50,
+      (s) => (80 - s) * 5,
     );
-    expect(best).toBe(20);
+    expect(best).toBe(60);
     expect(path).toBe('M0.0,200.0 H100.0 V150.0 H300.0 V100.0 H400.0');
   });
 

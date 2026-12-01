@@ -10,8 +10,6 @@ import { useState } from 'preact/hooks';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
-import { StatBreakdown } from '#ui/kit/StatBreakdown.tsx';
-import { Tip } from '#ui/kit/Tip.tsx';
 import type { PanelComponents } from '../types.ts';
 import { AAIndex } from './AAIndex.tsx';
 import { Chart } from './Chart.tsx';
@@ -30,7 +28,7 @@ interface TableRow {
   areaName: string;
   date: string;
   year: number;
-  bench: number;
+  aiIndex: number;
   you: boolean;
   tone?: LabTone;
   shape: GlyphKind;
@@ -46,7 +44,7 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
       areaName: r.distilled ? `${r.areaName} · distilled` : r.areaName,
       date: r.date,
       year: r.year,
-      bench: r.bench,
+      aiIndex: r.aiIndex,
       you: true,
       shape: (r.distilled ? 'youHollow' : 'you') as GlyphKind,
     })),
@@ -59,12 +57,12 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
         areaName: r.areaName,
         date: r.date,
         year: r.year,
-        bench: r.bench,
+        aiIndex: r.aiIndex,
         you: false,
         tone: r.tone,
         shape: r.shape as GlyphKind,
       })),
-  ].toSorted((a, b) => b.year - a.year || b.bench - a.bench);
+  ].toSorted((a, b) => b.year - a.year || b.aiIndex - a.aiIndex);
 
   if (rows.length === 0) return null;
   const shown = expanded ? rows : rows.slice(0, TABLE_PREVIEW);
@@ -81,7 +79,7 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
           <tr>
             <th scope="col">Model</th>
             <th scope="col">Date</th>
-            <th scope="col">Cap</th>
+            <th scope="col">AI Index</th>
           </tr>
         </thead>
         <tbody>
@@ -97,7 +95,7 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
                 </small>
               </th>
               <td class={k['num']}>{r.date}</td>
-              <td class={k['num']}>{fmt.c(r.bench)}</td>
+              <td class={k['num']}>{fmt.ai(r.aiIndex)}</td>
             </tr>
           ))}
         </tbody>
@@ -143,7 +141,7 @@ function Frontier() {
         ? `${d.areaName} AI Index vs blended price ($/M tokens) with dynamic Pareto price classes.`
         : mode === 'speed'
           ? `${d.areaName} AI Index vs output speed (tok/s) and time-to-first-token latency.`
-          : `${d.areaName} benchmark capability over time across your lab and rivals.`;
+          : `${d.areaName} Artificial Intelligence Index over time across your lab and rivals.`;
 
   return (
     <section class={`${k['card']} ${css['card']}`} aria-label="Frontier">
@@ -176,11 +174,9 @@ function Frontier() {
               ))}
             </fieldset>
           )}
-          <p class={css['labC']} data-testid="stat-lab.c">
-            <span>Lab C</span>
-            <Tip label="Why: Lab C" content={() => <StatBreakdown stat="lab.c" />}>
-              <b class={k['num']}>{d.labC > 0 ? fmt.c(d.labC) : '—'}</b>
-            </Tip>
+          <p class={css['labC']} data-testid="stat-best-ai">
+            <span>Best AI Index</span>
+            <b class={k['num']}>{d.bestAi >= 0 ? fmt.ai(d.bestAi) : '—'}</b>
           </p>
         </div>
       </header>
@@ -211,7 +207,7 @@ function Frontier() {
                         </b>
                         <small>{r.who}</small>
                       </span>
-                      <b class={k['num']}>{fmt.c(r.c)}</b>
+                      <b class={k['num']}>{fmt.ai(r.aiIndex)}</b>
                     </li>
                   ))}
                 </ol>

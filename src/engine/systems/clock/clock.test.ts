@@ -8,9 +8,11 @@ describe('time controls', () => {
     const g = Game.create(content, { seed: 1, nowMs: 0 });
     expect(g.state.clock).toEqual({ speed: 1, paused: false, pauseReason: null });
     expect(g.dispatch('clock/setSpeed', { speed: 3 }).ok).toBe(true);
-    expect(g.dispatch('clock/setSpeed', { speed: 5 as 3 }).ok).toBe(false);
+    expect(g.dispatch('clock/setSpeed', { speed: 5 }).ok).toBe(true);
+    expect(g.dispatch('clock/setSpeed', { speed: 10 }).ok).toBe(true);
+    expect(g.dispatch('clock/setSpeed', { speed: 4 as 3 }).ok).toBe(false);
     expect(g.dispatch('clock/setPaused', { paused: true }).ok).toBe(true);
-    expect(g.state.clock).toEqual({ speed: 3, paused: true, pauseReason: null });
+    expect(g.state.clock).toEqual({ speed: 10, paused: true, pauseReason: null });
     expect(g.dispatch('clock/setAutoPause', { level: 'never' }).ok).toBe(true);
     expect(g.meta.settings.autoPause).toBe('never');
     expect(g.dispatch('clock/setAutoPause', { level: 'sometimes' as 'never' }).ok).toBe(false);

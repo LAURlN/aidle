@@ -70,12 +70,49 @@ export function indexBenches(content: Content, s: Readonly<BenchState>, area: Ar
   return (live.length > 0 ? live : on).slice(-Math.max(1, size));
 }
 
+/**
+ * Benchmarks used to compute the Artificial Intelligence Index for `area`:
+ * the active `indexBenches` if any have opened, otherwise the first `indexSize`
+ * benchmarks defined for that area so scores share one 0–100 scale from day 1.
+ */
+export function areaIndexBenches(content: Content, s: Readonly<BenchState>, area: AreaId): BenchmarkDef[] {
+  const size = content.tuning.rivals?.indexSize ?? 4;
+  const active = indexBenches(content, s, area, size);
+  return active.length > 0 ? active : inArea(content, area).slice(0, Math.max(1, size));
+}
+
 /** Mean score over a set of benchmarks (0 for an empty set). */
 export function indexScore(t: RivalsDef, benches: readonly BenchmarkDef[], c: Contender): number {
   if (benches.length === 0) return 0;
   let sum = 0;
   for (const b of benches) sum += benchScore(t, b, c);
   return sum / benches.length;
+}
+
+/** Artificial Intelligence Index (0–100) for any contender in `area`. */
+export function aiIndexFor(content: Content, s: Readonly<BenchState>, area: AreaId, c: Contender): number {
+  const t = content.tuning.rivals;
+  if (!t) return 0;
+  return indexScore(t, areaIndexBenches(content, s, area), c);
+}
+
+/** Artificial Intelligence Index (0–100) for a raw capability + optional focus & RL extras in `area`. */
+export function capToAiIndex(
+  content: Content,
+  s: Readonly<BenchState>,
+  area: AreaId,
+  cap: number,
+  focus?: Readonly<Record<Id, number>>,
+  extra: Readonly<Record<Id, number>> = {},
+): number {
+  const f = focus ?? Object.fromEntries(content.focus.map((x) => [x.id, 1 / Math.max(1, content.focus.length)]));
+  return aiIndexFor(content, s, area, { bench: cap, focus: f, extra });
+}
+
+/** Artificial Intelligence Index (0–100) for a player model. */
+export function modelAiIndex(content: Content, s: Readonly<BenchState>, m: Pick<ModelEntry, 'area' | 'base' | 'post' | 'focus'>): number {
+  const methods = content.tuning.models?.rlMethods ?? [];
+  return aiIndexFor(content, s, m.area, modelContender(m, methods));
 }
 
 /**

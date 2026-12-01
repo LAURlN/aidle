@@ -21,10 +21,10 @@ export const fmt = {
   duration: F.duration,
   clock: F.clock,
   pct: (x: number): string => F.pct(x, opts()),
-  /** C and capability (log10 space, ~15–35): always two decimals, "17.23". */
-  c: (x: number): string => (Number.isFinite(x) ? x.toFixed(2) : '—'),
-  /** A signed C difference: "+0.08", "−0.30". */
-  cDelta: (x: number): string => (Number.isFinite(x) ? `${x < 0 ? F.MINUS : '+'}${Math.abs(x).toFixed(2)}` : '—'),
+  /** Artificial Intelligence Index (0–100): one decimal, "64.2". */
+  ai: (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : '—'),
+  /** Signed Artificial Intelligence Index delta: "+3.4", "−1.2". */
+  aiDelta: (x: number): string => (Number.isFinite(x) ? `${x < 0 ? F.MINUS : '+'}${Math.abs(x).toFixed(1)}` : '—'),
   mult: F.mult,
   /** "Mar 2012" for an in-game day (`time.day`, log and feed stamps). */
   month: (day: number, content: Content): string => monthLabel(dateAt(day, content.pacing.calendar)),

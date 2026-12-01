@@ -6,7 +6,8 @@
  */
 import { simSecForDays } from '#engine/core/calendar.ts';
 import type { Game } from '#engine/game.ts';
-import { lossAt, runC, SEC_PER_DAY } from '#engine/systems/models/formula.ts';
+import { capToAiIndex, modelAiIndex } from '#engine/systems/models/bench.ts';
+import { baseCapability, lossAt, runC, SEC_PER_DAY } from '#engine/systems/models/formula.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { shallowEq, useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
@@ -16,7 +17,7 @@ const W = 320;
 const H = 130;
 
 /**
- * [name, area, progress, days left, forecast on, keep, algo, quality, penalty, rate0, days, real sec left, lab C, ...live C per checkpoint].
+ * [name, area, progress, days left, forecast on, keep, algo, quality, penalty, rate0, days, real sec left, lab C, display AI Index, ...live C per checkpoint].
  * Empty name means nothing is pre-training.
  */
 function chartView(g: Game): (string | number)[] {
@@ -24,15 +25,21 @@ function chartView(g: Game): (string | number)[] {
   const labC = g.stat('lab.c');
   const job = g.state.models.queue.find((j) => j.kind === 'pretrain' && j.startDay >= 0);
   const idleArea = g.state.models.list.at(-1)?.area ?? 'vision';
-  if (!t || !job) return ['', idleArea, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, labC];
+  if (!t || !job) {
+    const liveModels = g.state.models.list.filter((m) => !m.retired);
+    const bestAi = liveModels.reduce((best, m) => Math.max(best, modelAiIndex(g.content, g.state.models.bench, m)), -1);
+    return ['', idleArea, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, labC, bestAi >= 0 ? Math.round(bestAi * 10) / 10 : -1];
+  }
   const day = g.state.time.day;
   const left = Math.max(0, job.endDay - day);
   const p = job.days > 0 ? Math.min(1, (day - job.startDay) / job.days) : 0;
   const sec = simSecForDays(left, g.state.time.era, g.content.pacing.calendar) / g.state.clock.speed;
   const keep = job.yolo ? 1 : 1 - t.ablationShare;
   const forecast = g.state.flags[t.gates.forecastFlag] ? 1 : 0;
+  const lastC = job.pts.at(-1);
+  const liveAi = lastC !== undefined ? Math.round(capToAiIndex(g.content, g.state.models.bench, job.area, baseCapability(lastC, job.size, g.content.byId.sizes), job.focus) * 10) / 10 : -1;
   // Round so the view only changes when the picture does.
-  return [job.name, job.area, Math.round(p * 1000) / 1000, left, forecast, keep, job.algo, job.quality, job.penalty + job.spike, job.rate0, job.days, Math.ceil(sec), labC, ...job.pts];
+  return [job.name, job.area, Math.round(p * 1000) / 1000, left, forecast, keep, job.algo, job.quality, job.penalty + job.spike, job.rate0, job.days, Math.ceil(sec), labC, liveAi, ...job.pts];
 }
 
 /** The sample for an area and C: the highest tier in that area at or below C. */
@@ -46,9 +53,10 @@ function sampleFor(g: Game, area: string, c: number): { prompt: string; text: st
 export function LossChart({ game: g }: { game: Game }) {
   const v = useView(chartView, [], shallowEq).value;
   const t = g.content.tuning.models;
-  const [name, area, p, , forecastOn, keep, algo, quality, penalty, rate0, days, secLeft, labC, ...pts] = v as [
+  const [name, area, p, , forecastOn, keep, algo, quality, penalty, rate0, days, secLeft, labC, aiDisplay, ...pts] = v as [
     string,
     string,
+    number,
     number,
     number,
     number,
@@ -86,8 +94,8 @@ export function LossChart({ game: g }: { game: Game }) {
         <div>
           <h2>{name || 'No run going'}</h2>
           <p class={k['muted']}>
-            {!name && (labC > 0 ? `Lab C ${fmt.c(labC)}. Queue a run below.` : 'Queue a run below to start the loss curve.')}
-            {name && forecastOn !== 1 && `C ${fmt.c(nowC)} so far`}
+            {!name && (aiDisplay >= 0 ? `Best AI Index ${fmt.ai(aiDisplay)}. Queue a run below.` : 'Queue a run below to start the loss curve.')}
+            {name && forecastOn !== 1 && (aiDisplay >= 0 ? `AI Index ${fmt.ai(aiDisplay)} so far` : 'Starting run…')}
             {name && forecastOn === 1 && !last && 'Starting run…'}
             {name && forecastOn === 1 && last && (
               <>

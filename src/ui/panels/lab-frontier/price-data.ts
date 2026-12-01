@@ -10,7 +10,7 @@ import type { BenchmarkDef } from '#engine/core/content.ts';
 import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { benchScore, frontierDelta, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, type Contender, type ParetoPoint } from '#engine/systems/models/bench.ts';
+import { areaIndexBenches, benchScore, frontierDelta, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, type Contender, type ParetoPoint } from '#engine/systems/models/bench.ts';
 import { benchCap } from '#engine/systems/models/formula.ts';
 import { areaRefPrice, bestAtOrUnderClasses, effectiveModelPrice, PRICE_CLASS_LABEL, priceClassOf, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { rivalPrice } from '#engine/systems/models/rivals.ts';
@@ -118,8 +118,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
   const methods = g.content.tuning.models?.rlMethods ?? [];
   const labOrder = new Map(g.content.rivals.map((def, idx) => [def.id, idx]));
 
-  const activeTotal = t ? indexBenches(g.content, s.bench, area, t.indexSize) : [];
-  const totalBenches = activeTotal.length > 0 ? activeTotal : g.content.benchmarks.filter((b) => b.area === area).slice(0, t?.indexSize ?? 4);
+  const totalBenches = areaIndexBenches(g.content, s.bench, area);
   const genB = axisBenches(g, area, ['reasoning']);
   const codeB = axisBenches(g, area, ['coding', 'agentic']);
   const creB = axisBenches(g, area, ['creative']);

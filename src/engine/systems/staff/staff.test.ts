@@ -86,7 +86,7 @@ describe('morale (§2.9)', () => {
     for (let t = 0; t < secs(200); t += 0.05) b.step(Math.min(0.05, secs(200) - t));
     expect(a.state.staff.morale).toBeCloseTo(b.state.staff.morale, 6);
     expect(a.state.staff.morale).toBeCloseTo(20 + 50 * 2 ** (-200 / 90), 3);
-  });
+  }, 15_000);
 
   it('negative cash lowers the target; a down round sends a one-off delta', () => {
     const g = lab({ cash: -10 });

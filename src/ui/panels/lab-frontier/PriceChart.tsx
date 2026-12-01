@@ -56,10 +56,6 @@ function PointTip({ p, onFront, wonLabel, gap }: { p: FrontierPricePoint; onFron
           <dd class={k['num']}>{p.ttft.toFixed(2)} s</dd>
         </div>
         <div>
-          <dt>Capability</dt>
-          <dd class={k['num']}>{fmt.c(p.bench)}</dd>
-        </div>
-        <div>
           <dt>Frontier</dt>
           <dd class={k['num']}>{onFront ? 'on frontier' : fmt.signed(Math.round(gap))}</dd>
         </div>

@@ -2,16 +2,15 @@
  * Lab › Frontier view data: pure functions of the game, flattened to plain JSON
  * so `useView` can compare them as strings.
  *
- * Unified y-scale: **benchmark capability** (log10 C-equivalent).
- * - Player models: `benchCap(m)` (= base.cap + Σ RL gain, where base.cap = runC + size offset).
- * - Projected pre-training run: `baseCapability(jobC, size, sizes)`.
- * - Rivals: `r.bench` (= capability + benchBias), matching leaderboards and `bar.<area>`.
- * - World standard `W(t)` and investor promise bars are already on this exact scale.
+ * Unified y-scale: **Artificial Intelligence Index** (0–100), identical to the
+ * live Artificial Analysis Index, training forecasts, model cards, and reports.
  */
 import { yearAtDay } from '#engine/core/calendar.ts';
+import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { baseCapability, benchCap, worldAt } from '#engine/systems/models/formula.ts';
+import { capToAiIndex, modelAiIndex, rivalFocus } from '#engine/systems/models/bench.ts';
+import { baseCapability, worldAt } from '#engine/systems/models/formula.ts';
 import type { RivalModel } from '#engine/systems/models/index.ts';
 import { jobC } from '#engine/systems/models/training.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
@@ -56,10 +55,9 @@ export interface PlayerRunView {
   areaName: string;
   year: number;
   date: string;
-  /** Benchmark capability (unified y-scale). */
-  bench: number;
-  /** Pre-training effective compute C (for tooltip detail). */
-  runC: number;
+  /** Artificial Intelligence Index (0–100). */
+  aiIndex: number;
+  size: string;
   distilled: boolean;
 }
 
@@ -82,10 +80,10 @@ export interface RivalReleaseView {
   name: string;
   year: number;
   date: string;
-  /** Benchmark capability (unified y-scale). */
-  bench: number;
-  /** Real capability (shown in tooltip when bench bias differs). */
-  cap: number;
+  /** Artificial Intelligence Index (0–100). */
+  aiIndex: number;
+  /** Real AI Index (shown in tooltip when bench bias differs). */
+  realAiIndex: number;
   tone: LabTone;
   shape: LabShape;
 }
@@ -94,7 +92,7 @@ export interface BoardRow {
   lab: string;
   name: string;
   who: string;
-  c: number;
+  aiIndex: number;
   you: boolean;
   tone?: LabTone;
   shape?: LabShape;
@@ -116,13 +114,16 @@ export interface FrontierData {
   runs: PlayerRunView[];
   labs: RivalLabView[];
   rivals: RivalReleaseView[];
+  /** World standard curves sampled as [year, aiIndex] pairs. */
   world: { area: string; name: string; pts: [number, number][] }[];
-  ahead: { year: number; bench: number; runC: number; name: string } | null;
-  promises: { bar: number; due: number }[];
+  ahead: { year: number; aiIndex: number; name: string } | null;
+  promises: { barAi: number; due: number }[];
   board: BoardRow[];
-  labC: number;
+  /** Best live AI Index for your lab in the active area (−1 when none yet). */
+  bestAi: number;
 }
 
+const r1 = (x: number): number => Math.round(x * 10) / 10;
 const r2 = (x: number): number => Math.round(x * 100) / 100;
 
 /** Areas selectable on Frontier: every open area plus any area with existing models or rival history. */
@@ -143,6 +144,7 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
   const area = areaFilter && areas.some((a) => a.id === areaFilter) ? areaFilter : null;
   const areaName = area ? areaNameOf(area) : 'All areas';
   const match = (id: string): boolean => area === null || id === area;
+  const bench = g.state.models.bench;
 
   const list = g.state.models.list.filter((m) => match(m.area));
   const runs: PlayerRunView[] = list.map((m) => ({
@@ -152,14 +154,10 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
     areaName: areaNameOf(m.area),
     year: r2(yearAtDay(m.day, cal)),
     date: fmt.month(m.day, g.content),
-    bench: r2(benchCap(m)),
-    runC: r2(m.base.runC),
+    aiIndex: r1(modelAiIndex(g.content, bench, m)),
+    size: g.content.byId.sizes.get(m.size)?.name ?? m.size,
     distilled: m.teacher !== null,
   }));
-
-  const world = g.content.areas
-    .filter((a) => match(a.id) && (isUnlocked(g.state, a.unlock) || area === a.id) && g.content.byId.worldStandard.has(a.id))
-    .map((a) => ({ area: a.id, name: a.name, pts: g.content.byId.worldStandard.get(a.id)?.points ?? [] }));
 
   const t = g.content.tuning.models;
   const job = g.state.models.queue.find((j) => j.kind === 'pretrain' && j.startDay >= 0 && match(j.area));
@@ -168,8 +166,7 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
     job && Number.isFinite(aheadC)
       ? {
           year: r2(yearAtDay(job.endDay, cal)),
-          bench: r2(baseCapability(aheadC, job.size, g.content.byId.sizes)),
-          runC: r2(aheadC),
+          aiIndex: r1(capToAiIndex(g.content, bench, job.area, baseCapability(aheadC, job.size, g.content.byId.sizes), job.focus)),
           name: job.name,
         }
       : null;
@@ -179,7 +176,7 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
     area === null || area === 'text'
       ? g.state.finance.rounds
           .filter((r) => r.status === 'open')
-          .map((r) => ({ bar: r2(r.bar), due: r2(yearAtDay(r.dueDay, cal)) }))
+          .map((r) => ({ barAi: r1(capToAiIndex(g.content, bench, 'text', r.bar)), due: r2(yearAtDay(r.dueDay, cal)) }))
       : [];
 
   const labOrder = new Map(g.content.rivals.map((def, idx) => [def.id, idx]));
@@ -189,9 +186,11 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
     .map((h, i) => {
       const def = g.content.byId.rivals.get(h.lab);
       const vis = labVisual(h.lab, labOrder.get(h.lab) ?? i);
-      const bench = r2(h.bench);
+      const focus = rivalFocus(def, g.content);
+      const aiIndex = r1(capToAiIndex(g.content, bench, h.area, h.bench, focus));
+      const realAiIndex = r1(capToAiIndex(g.content, bench, h.area, h.cap, focus));
       const prev = labAgg.get(h.lab);
-      labAgg.set(h.lab, { count: (prev?.count ?? 0) + 1, best: Math.max(prev?.best ?? -Infinity, bench) });
+      labAgg.set(h.lab, { count: (prev?.count ?? 0) + 1, best: Math.max(prev?.best ?? -Infinity, aiIndex) });
       return {
         id: `${h.lab}-${h.area}-${i}`,
         lab: h.lab,
@@ -201,11 +200,30 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
         name: h.name,
         year: r2(yearAtDay(h.day, cal)),
         date: fmt.month(h.day, g.content),
-        bench,
-        cap: r2(h.cap),
+        aiIndex,
+        realAiIndex,
         tone: vis.tone,
         shape: vis.shape,
       };
+    });
+
+  const allYears = [now, ...runs.map((r) => r.year), ...rivals.map((r) => r.year)];
+  const xStart = Math.floor(Math.min(...allYears));
+  const xEnd = Math.max(xStart + 2, now + 0.5, ahead?.year ?? 0, ...promises.map((p) => p.due)) + 0.1;
+
+  const world = g.content.areas
+    .filter((a) => match(a.id) && (isUnlocked(g.state, a.unlock) || area === a.id) && g.content.byId.worldStandard.has(a.id))
+    .map((a) => {
+      const rawPts = g.content.byId.worldStandard.get(a.id)?.points ?? [];
+      const wStart = Math.max(xStart, rawPts[0]?.[0] ?? xStart);
+      const pts: [number, number][] =
+        wStart >= xEnd
+          ? []
+          : Array.from({ length: 41 }, (_, i) => {
+              const yr = wStart + ((xEnd - wStart) * i) / 40;
+              return [r2(yr), r1(capToAiIndex(g.content, bench, a.id, worldAt(rawPts, yr)))] as [number, number];
+            });
+      return { area: a.id, name: a.name, pts };
     });
 
   const labs: RivalLabView[] = [...labAgg.entries()]
@@ -226,20 +244,34 @@ export function frontierData(g: Game, areaFilter?: string | null): FrontierData 
 
   const labName = g.state.info.labName;
   const live = list.filter((m) => !m.retired);
-  const best = live.reduce<(typeof live)[number] | undefined>((b, m) => (!b || benchCap(m) > benchCap(b) ? m : b), undefined);
-  // Each rival lab's best current release in the active area(s), on the same benchmark scale as yours.
-  const top = new Map<string, RivalModel>();
-  const rivalPool = area ? (g.state.models.rivals[area as keyof typeof g.state.models.rivals] ?? []) : Object.values(g.state.models.rivals).flat();
-  for (const r of rivalPool) if (!(r.bench <= (top.get(r.lab)?.bench ?? -Infinity))) top.set(r.lab, r);
+  let bestModel: (typeof live)[number] | undefined;
+  let bestAi = -1;
+  for (const m of live) {
+    const score = r1(modelAiIndex(g.content, bench, m));
+    if (score > bestAi) {
+      bestAi = score;
+      bestModel = m;
+    }
+  }
+  // Each rival lab's best current release in the active area(s), on the same AI Index scale.
+  const top = new Map<string, { r: RivalModel; ai: number }>();
+  const rivalAreas = area ? ([area] as AreaId[]) : (Object.keys(g.state.models.rivals) as AreaId[]);
+  for (const aid of rivalAreas) {
+    for (const r of g.state.models.rivals[aid] ?? []) {
+      const def = g.content.byId.rivals.get(r.lab);
+      const ai = r1(capToAiIndex(g.content, bench, aid, r.bench, rivalFocus(def, g.content)));
+      if (!(ai <= (top.get(r.lab)?.ai ?? -Infinity))) top.set(r.lab, { r, ai });
+    }
+  }
   const board: BoardRow[] = [
-    ...(best ? [{ lab: 'you', name: labName, who: best.name, c: r2(benchCap(best)), you: true }] : []),
-    ...[...top.values()].map((r, i) => {
+    ...(bestModel ? [{ lab: 'you', name: labName, who: bestModel.name, aiIndex: bestAi, you: true }] : []),
+    ...[...top.values()].map(({ r, ai }, i) => {
       const vis = labVisual(r.lab, labOrder.get(r.lab) ?? i);
-      return { lab: r.lab, name: g.content.byId.rivals.get(r.lab)?.name ?? r.lab, who: r.name, c: r2(r.bench), you: false, tone: vis.tone, shape: vis.shape };
+      return { lab: r.lab, name: g.content.byId.rivals.get(r.lab)?.name ?? r.lab, who: r.name, aiIndex: ai, you: false, tone: vis.tone, shape: vis.shape };
     }),
-  ].toSorted((a, b) => b.c - a.c);
+  ].toSorted((a, b) => b.aiIndex - a.aiIndex);
 
-  return { now, labName, area, areaName, areas, runs, labs, rivals, world, ahead, promises, board, labC: g.stat('lab.c') };
+  return { now, labName, area, areaName, areas, runs, labs, rivals, world, ahead, promises, board, bestAi };
 }
 
 /**
@@ -259,8 +291,8 @@ export function thinRivalReleases(releases: readonly RivalReleaseView[], maxPoin
     const ordered = arr.toSorted((a, b) => a.year - b.year);
     let best = -Infinity;
     for (const r of ordered) {
-      if (r.bench > best) {
-        best = r.bench;
+      if (r.aiIndex > best) {
+        best = r.aiIndex;
         keep.add(r.id);
       }
     }
@@ -273,18 +305,18 @@ export function thinRivalReleases(releases: readonly RivalReleaseView[], maxPoin
 
 /** Running-best step path held horizontally until `endYear`. */
 export function stepPath(
-  pts: readonly { year: number; bench: number }[],
+  pts: readonly { year: number; aiIndex: number }[],
   endYear: number,
   x: (yr: number) => number,
-  y: (c: number) => number,
+  y: (score: number) => number,
 ): { path: string; best: number } {
   let best = -Infinity;
   let lastYear = -Infinity;
   const cmds: string[] = [];
   for (const p of pts.toSorted((a, b) => a.year - b.year)) {
-    if (p.bench <= best) continue;
-    cmds.push(cmds.length === 0 ? `M${x(p.year).toFixed(1)},${y(p.bench).toFixed(1)}` : `H${x(p.year).toFixed(1)} V${y(p.bench).toFixed(1)}`);
-    best = p.bench;
+    if (p.aiIndex <= best) continue;
+    cmds.push(cmds.length === 0 ? `M${x(p.year).toFixed(1)},${y(p.aiIndex).toFixed(1)}` : `H${x(p.year).toFixed(1)} V${y(p.aiIndex).toFixed(1)}`);
+    best = p.aiIndex;
     lastYear = p.year;
   }
   if (cmds.length > 0 && endYear > lastYear) {
@@ -293,25 +325,20 @@ export function stepPath(
   return { path: cmds.join(' '), best };
 }
 
-/** Axis bounds and non-overlapping tick lists, including both player and rival history. */
-export function chartBounds(d: FrontierData): { start: number; end: number; lo: number; hi: number; years: number[]; ticksC: number[] } {
+/** Axis bounds and non-overlapping tick lists, including both player and rival history (0–100 AI Index). */
+export function chartBounds(d: FrontierData): { start: number; end: number; lo: number; hi: number; years: number[]; ticks: number[] } {
   const allYears = [d.now, ...d.runs.map((r) => r.year), ...d.rivals.map((r) => r.year)];
   const start = Math.floor(Math.min(...allYears));
   const end = Math.max(start + 2, d.now + 0.5, d.ahead?.year ?? 0, ...d.promises.map((p) => p.due)) + 0.1;
-  const worldSample = d.world.flatMap((w) => {
-    const first = w.pts[0]?.[0];
-    if (first === undefined || first > d.now) return [];
-    return [worldAt(w.pts, Math.max(start, first)), worldAt(w.pts, d.now)];
-  });
-  const cs = [
-    ...d.runs.map((r) => r.bench),
-    ...d.rivals.map((r) => r.bench),
-    d.ahead?.bench ?? Number.NaN,
-    ...d.promises.map((p) => p.bar),
-    ...worldSample,
+  const scores = [
+    ...d.runs.map((r) => r.aiIndex),
+    ...d.rivals.map((r) => r.aiIndex),
+    d.ahead?.aiIndex ?? Number.NaN,
+    ...d.promises.map((p) => p.barAi),
+    ...d.world.flatMap((w) => w.pts.map((p) => p[1])),
   ].filter(Number.isFinite);
-  const lo = cs.length > 0 ? Math.floor(Math.min(...cs) - 0.25) : 15;
-  const hi = cs.length > 0 ? Math.ceil(Math.max(...cs) + 0.25) : 20;
+  const lo = scores.length > 0 ? Math.max(0, Math.floor((Math.min(...scores) - 5) / 10) * 10) : 0;
+  const hi = scores.length > 0 ? Math.min(100, Math.max(lo + 20, Math.ceil((Math.max(...scores) + 5) / 10) * 10)) : 100;
 
   const firstYear = Math.ceil(start);
   const lastYear = Math.floor(end);
@@ -320,10 +347,9 @@ export function chartBounds(d: FrontierData): { start: number; end: number; lo: 
   const years: number[] = [];
   for (let yr = firstYear; yr <= lastYear; yr += yearStep) years.push(yr);
 
-  const cSpan = Math.max(1, hi - lo);
-  const cStep = cSpan > 8 ? 2 : 1;
-  const ticksC: number[] = [];
-  for (let c = lo; c <= hi; c += cStep) ticksC.push(c);
+  const step = hi - lo > 50 ? 20 : 10;
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi; v += step) ticks.push(v);
 
-  return { start, end, lo, hi, years, ticksC };
+  return { start, end, lo, hi, years, ticks };
 }

@@ -71,7 +71,8 @@
 }
 
 .speeds button {
-  min-width: 36px;
+  min-width: 34px;
+  padding: 0 7px;
 }
 
 .paused {
@@ -200,7 +201,7 @@
 
   .date {
     min-width: 0;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
   }
 
   .paused {
@@ -208,13 +209,14 @@
   }
 
   .pause {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 
   .speeds button {
-    min-width: 30px;
+    min-width: 24px;
     padding: 0 4px;
+    font-size: var(--fs-xs);
   }
 
   .tools {
@@ -222,7 +224,7 @@
   }
 
   .tool {
-    width: 38px;
+    width: 32px;
   }
 
   .resources {

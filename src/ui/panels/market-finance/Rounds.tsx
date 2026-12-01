@@ -7,6 +7,7 @@
 import { useState } from 'preact/hooks';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { promiseBar } from '#engine/systems/finance/formula.ts';
+import { capToAiIndex } from '#engine/systems/models/bench.ts';
 import { command } from '#ui/bridge/command.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { game, shallowEq, useView } from '#ui/bridge/session.ts';
@@ -64,6 +65,7 @@ function Builder({ v, own, ready, nextDay, lastPost, leads }: { v: number; own: 
   const [mk, dil] = pick ?? [1, dilutions[0] ?? 0.1];
   const post = mk * v;
   const bar = mk > 1 ? promiseBar(g.content, fin, g.state.time.day, mk, (s) => g.stat(s)) : 0;
+  const barAi = bar > 0 ? capToAiIndex(g.content, g.state.models.bench, 'text', bar) : 0;
   const leadName = (id: string): string => g.content.byId.boardSeats.get(id)?.name ?? id;
   const needLead = leads.length > 0;
   return (
@@ -105,7 +107,7 @@ function Builder({ v, own, ready, nextDay, lastPost, leads }: { v: number; own: 
             </p>
             {mk > 1 && (
               <p>
-                <span aria-hidden="true">◌ </span>Promise: ship a text model scoring {fmt.num(bar)} within a year.
+                <span aria-hidden="true">◌ </span>Promise: ship a text model scoring AI Index {fmt.ai(barAi)} within a year.
               </p>
             )}
             {lastPost > 0 && post < lastPost && (
@@ -159,7 +161,7 @@ function History() {
           fmt.unit('money', r.partRevenue),
           fmt.unit('money', r.partPremium),
           fmt.unit('money', r.partFleet),
-          r.status === '' ? '' : `${r.status === 'kept' ? '✓ kept' : r.status === 'missed' ? '✗ missed' : '◌ open'}: bar ${fmt.num(r.bar)} by ${fmt.day(r.dueDay, g.content)}`,
+          r.status === '' ? '' : `${r.status === 'kept' ? '✓ kept' : r.status === 'missed' ? '✗ missed' : '◌ open'}: AI Index ${fmt.ai(capToAiIndex(g.content, g.state.models.bench, 'text', r.bar))} by ${fmt.day(r.dueDay, g.content)}`,
         ]),
     [],
     shallowEq,

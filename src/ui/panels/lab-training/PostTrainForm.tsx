@@ -11,6 +11,7 @@ import { useState } from 'preact/hooks';
 import type { RlMethod, SizeTier } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
+import { capToAiIndex, modelAiIndex, modelContender } from '#engine/systems/models/bench.ts';
 import { benchCap, distillBase, headroomQuantiles, SEC_PER_DAY, smallerThan } from '#engine/systems/models/formula.ts';
 import { MAX_MODEL_NAME } from '#engine/systems/models/index.ts';
 import { ratePerJob, trainCompute } from '#engine/systems/models/training.ts';
@@ -29,7 +30,7 @@ export function daysForFlop(g: Game, flop: number): string {
   return rate > 0 ? `${d} ${d === 1 ? 'day' : 'days'}` : 'no compute';
 }
 
-const fmtGainRange = (lo: number, hi: number): string => (hi < 0.01 ? '< +0.01' : `${fmt.cDelta(Math.max(0, lo))}–${fmt.cDelta(Math.max(lo, hi))}`);
+const fmtGainRange = (lo: number, hi: number): string => (hi < 0.1 ? '< +0.1 pts' : `${fmt.aiDelta(Math.max(0, lo))}–${fmt.aiDelta(Math.max(lo, hi))} pts`);
 
 /**
  * Fuzzy RL preview derived strictly from observable state (past RL runs and
@@ -48,15 +49,23 @@ export function rlFuzzyPreview(g: Game, id: string, method: string, intensity: s
   const hackMult = Math.max(0, g.stat('rl.hackMult') || 1);
   const same = m.post.filter((p) => p.method === def.id);
   const kNext = 1 - Math.exp(-def.eff * share);
+  const curCap = benchCap(m);
+  const curExtra = modelContender(m, t.rlMethods).extra;
+  const nextExtra: Record<string, number> = { ...curExtra };
+  if (same.length === 0) {
+    for (const [axis, v] of Object.entries(def.benchAdj ?? {})) nextExtra[axis] = (nextExtra[axis] ?? 0) + v;
+  }
+  const curIdx = capToAiIndex(g.content, g.state.models.bench, m.area, curCap, m.focus, curExtra);
+  const idxGain = (dc: number): number => Math.max(0, capToAiIndex(g.content, g.state.models.bench, m.area, curCap + dc, m.focus, nextExtra) - curIdx);
   if (same.length === 0) {
     const baseH = Math.max(0, g.stat('ceiling.headroom') || 0.8);
     const scale = m.teacher !== null ? t.distill.ceilingShare : 1;
     const q = headroomQuantiles(t);
-    const already = Math.max(0, benchCap(m) - m.base.cap);
+    const already = Math.max(0, curCap - m.base.cap);
     const lo = Math.max(0, baseH * q.low * scale * def.methodShare - already) * kNext;
     const hi = Math.max(0, baseH * q.high * scale * def.methodShare - already) * kNext;
     const hackEst = Math.min(1, def.hackiness * (1 - 0.5 * cover) * hackMult);
-    return [fmtGainRange(lo, hi), `~${fmt.pct(hackEst)}`, days, 'Headroom on this base is unknown until you run RL.', ''];
+    return [fmtGainRange(idxGain(lo), idxGain(hi)), `~${fmt.pct(hackEst)}`, days, 'Headroom on this base is unknown until you run RL.', ''];
   }
   const last = same.at(-1)!;
   const lastShare = last.compute > 0 ? last.compute / 10 ** m.base.runC : share;
@@ -64,15 +73,16 @@ export function rlFuzzyPreview(g: Game, id: string, method: string, intensity: s
   const remGap = kLast > 1e-6 ? Math.max(0, (last.gain * (1 - kLast)) / kLast) : 0;
   const mid = remGap * kNext;
   const hackEst = last.gain > 0 ? Math.min(1, last.rewardHack / last.gain) : def.hackiness * (1 - 0.5 * cover) * hackMult;
-  let note = `Estimated from last run (${fmt.cDelta(last.gain)}).`;
+  const lastPts = Math.max(0, curIdx - capToAiIndex(g.content, g.state.models.bench, m.area, curCap - last.gain, m.focus, curExtra));
+  let note = `Estimated from last run (${fmt.aiDelta(lastPts)} pts).`;
   let tone = '';
   if (last.gain < 0.05 || mid < 0.04) {
-    note = `The last run gained ${fmt.cDelta(last.gain)}; returns are fading. Consider a new base.`;
+    note = `The last run gained ${fmt.aiDelta(lastPts)} pts; returns are fading. Consider a new base.`;
     tone = 'bad';
   } else if (same.length >= 2 && last.gain < same.at(-2)!.gain * 0.75) {
-    note = `Last run gained ${fmt.cDelta(last.gain)}; gains are shrinking.`;
+    note = `Last run gained ${fmt.aiDelta(lastPts)} pts; gains are shrinking.`;
   }
-  return [fmtGainRange(mid * 0.7, mid * 1.3), `~${fmt.pct(hackEst)}`, days, note, tone];
+  return [fmtGainRange(idxGain(mid * 0.7), idxGain(mid * 1.3)), `~${fmt.pct(hackEst)}`, days, note, tone];
 }
 
 export function RlRunForm({ modelId, showModelPicker = false }: { modelId?: string; showModelPicker?: boolean }) {
@@ -86,7 +96,7 @@ export function RlRunForm({ modelId, showModelPicker = false }: { modelId?: stri
         ? g.state.models.list
             .filter((m) => !m.retired)
             .toReversed()
-            .flatMap((m) => [m.id, `${m.name} (${g.content.byId.areas.get(m.area)?.name ?? m.area} · ${fmt.c(benchCap(m))})`])
+            .flatMap((m) => [m.id, `${m.name} (${g.content.byId.areas.get(m.area)?.name ?? m.area} · AI Index ${fmt.ai(modelAiIndex(g.content, g.state.models.bench, m))})`])
         : [],
     [showModelPicker],
     shallowEq,
@@ -185,7 +195,7 @@ export function DistillRunForm({ teacherId, showModelPicker = false }: { teacher
         ? g.state.models.list
             .filter((m) => !m.retired && g.content.sizes.some((s) => s.distillGap !== undefined && smallerThan(s.id, m.size)))
             .toReversed()
-            .flatMap((m) => [m.id, `${m.name} (${g.content.byId.sizes.get(m.size)?.name ?? m.size} · ${fmt.c(benchCap(m))})`])
+            .flatMap((m) => [m.id, `${m.name} (${g.content.byId.sizes.get(m.size)?.name ?? m.size} · AI Index ${fmt.ai(modelAiIndex(g.content, g.state.models.bench, m))})`])
         : [],
     [showModelPicker],
     shallowEq,
@@ -207,7 +217,10 @@ export function DistillRunForm({ teacherId, showModelPicker = false }: { teacher
         .filter((s) => s.distillGap !== undefined && smallerThan(s.id, m.size))
         .flatMap((s) => {
           const base = distillBase(m, s.id, g.content.byId.sizes) ?? 0;
-          const range = half > 0 ? `${fmt.c(base - half)}–${fmt.c(base + half)}, likely ${fmt.c(base)}` : fmt.c(base);
+          const loIdx = capToAiIndex(g.content, g.state.models.bench, m.area, base - half, m.focus);
+          const midIdx = capToAiIndex(g.content, g.state.models.bench, m.area, base, m.focus);
+          const hiIdx = capToAiIndex(g.content, g.state.models.bench, m.area, base + half, m.focus);
+          const range = half > 0 ? `${fmt.ai(loIdx)}–${fmt.ai(hiIdx)}, likely ${fmt.ai(midIdx)}` : fmt.ai(midIdx);
           return [s.id, s.name, range, `${m.name} ${s.name}`];
         });
     },
@@ -280,7 +293,7 @@ export function DistillRunForm({ teacherId, showModelPicker = false }: { teacher
           </div>
           <dl class={css['preview']} data-testid="distill-preview">
             <div>
-              <dt>Student capability</dt>
+              <dt>Student AI Index</dt>
               <dd class={k['num']}>{pick[2]}</dd>
             </div>
             <div>
@@ -288,7 +301,7 @@ export function DistillRunForm({ teacherId, showModelPicker = false }: { teacher
               <dd class={k['num']}>{days}</dd>
             </div>
           </dl>
-          <p class={css['previewNote']}>Won't raise Lab C; cheaper to serve than the teacher.</p>
+          <p class={css['previewNote']}>Cheaper and faster to serve than the teacher.</p>
         </>
       )}
       <div class={css['actions']}>
