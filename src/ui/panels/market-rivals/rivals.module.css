@@ -325,3 +325,15 @@
     height: 190px;
   }
 }
+
+/* Your products (S6): a square in the run colour, not a dot. */
+.pt[data-you],
+.keyPt[data-you] {
+  border-color: var(--run);
+  border-radius: 1px;
+  background: var(--run);
+}
+
+.table tr[data-you] {
+  background: var(--run-tint);
+}

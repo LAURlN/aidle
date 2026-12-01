@@ -4,7 +4,7 @@
  */
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { arenaScore, indexBenches, indexScore, paretoFront, rivalContender, tokensPerSec, frontierDelta, type ParetoPoint } from '#engine/systems/models/bench.ts';
+import { arenaScore, indexBenches, indexScore, modelContender, paretoFront, rivalContender, tokensPerSec, frontierDelta, type ParetoPoint } from '#engine/systems/models/bench.ts';
 import { leaderboard, rivalPrice, YOU } from '#engine/systems/models/rivals.ts';
 
 export interface BoardRowView {
@@ -37,6 +37,9 @@ export interface DotView {
   ii: number;
   /** The player model it distilled, by name ('' for none). */
   straw: string;
+  /** Your product (S6), with its share of its market. */
+  you: boolean;
+  share: number;
 }
 
 export interface RivalsView {
@@ -74,7 +77,7 @@ export function boardsOf(g: Game): BoardView[] {
   return out;
 }
 
-/** Rival models in the index area that have a price, scored on today's index. */
+/** Rival models in the index area that have a price, scored on today's index, then your priced products there. */
 export function paretoOf(g: Game): DotView[] {
   const t = g.content.tuning.rivals;
   if (!t) return [];
@@ -94,8 +97,18 @@ export function paretoOf(g: Game): DotView[] {
         speed: tokensPerSec(1, r.capability, 1, def?.focus?.['speed'] ?? 0.2),
         ii: indexScore(t, benches, rivalContender(r, def, g.content)),
         straw,
+        you: false,
+        share: 0,
       };
     });
+  const methods = g.content.tuning.models?.rlMethods ?? [];
+  for (const p of s.products) {
+    const m = s.list.find((x) => x.id === p.model && !x.retired);
+    const f = s.flows.market.products.find((x) => x.id === p.id);
+    if (!m || m.area !== t.indexArea || !f || !(f.price > 0)) continue;
+    const speed = tokensPerSec(1, m.base.runC, g.content.byId.sizes.get(m.size)?.serveCost ?? 1, m.focus['speed'] ?? 0);
+    raw.push({ id: p.id, name: p.name, labName: g.state.info.labName, price: f.price, speed, ii: indexScore(t, benches, modelContender(m, methods)), straw: '', you: true, share: Math.round(f.share * 1000) / 1000 });
+  }
   const fastest = Math.max(...raw.map((d) => d.speed), 1e-300);
   return raw.map((d) => ({ ...d, price: round(d.price, 4), speed: round(d.speed / fastest, 4), ii: round(d.ii, 1) }));
 }

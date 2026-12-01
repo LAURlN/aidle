@@ -1,0 +1,131 @@
+/**
+ * The Launch Table (GDD §3.7 Market, §5.5): pick a model, a form, a price
+ * band, a personality (Chat) and an announcement; the preview shows what the
+ * launch would do at today's market. [NEON] all copy here is placeholder.
+ */
+import { useState } from 'preact/hooks';
+import { command } from '#ui/bridge/command.ts';
+import { fmt } from '#ui/bridge/fmt.ts';
+import { game, useView } from '#ui/bridge/session.ts';
+import k from '#ui/kit/kit.module.css';
+import { previewView, tableView, type PreviewView, type TableView } from './data.ts';
+import css from './products.module.css';
+
+function Choice({ legend, items, value, set, testid }: { legend: string; items: { id: string; name: string; why?: string }[]; value: string; set: (id: string) => void; testid: string }) {
+  return (
+    <fieldset class={`${k['seg']} ${css['choice']}`} data-testid={testid}>
+      <legend>{legend}</legend>
+      {items.map((o) => (
+        <button key={o.id} type="button" aria-pressed={o.id === value} disabled={!!o.why} title={o.why || undefined} onClick={() => set(o.id)}>
+          {o.name}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function Preview({ p }: { p: PreviewView }) {
+  if (p.error) return <p class={`${css['previewNote']} ${k['muted']}`}>{p.error}</p>;
+  const short = p.fill < 0.995;
+  return (
+    <dl class={css['preview']} data-testid="launch-preview">
+      <div>
+        <dt>Review score</dt>
+        <dd>{p.score.toFixed(1)} / 10</dd>
+      </div>
+      <div>
+        <dt>Demand</dt>
+        <dd>{fmt.rate('tokens', p.tokens)}</dd>
+      </div>
+      <div>
+        <dt>Compute to serve it</dt>
+        <dd>
+          {fmt.unit('flopsRate', p.flops)}
+          <small data-tone={short ? 'bad' : undefined}>
+            {short ? '▼ ' : '✓ '}
+            {fmt.pct(p.fill)} served
+          </small>
+        </dd>
+      </div>
+      <div>
+        <dt>Revenue</dt>
+        <dd>{fmt.rate('money', p.revenue)}</dd>
+      </div>
+      <div>
+        <dt>Gross margin</dt>
+        <dd>{fmt.pct(p.margin)}</dd>
+      </div>
+      <div>
+        <dt>Incidents</dt>
+        <dd>{fmt.num(p.incident)} a year</dd>
+      </div>
+      <div>
+        <dt>Buyers who pick it</dt>
+        <dd>{fmt.pct(p.pick)}</dd>
+      </div>
+      <div>
+        <dt>Launch</dt>
+        <dd>
+          {p.cost > 0 ? fmt.unit('money', p.cost) : 'free'}
+          <small>
+            hype {fmt.signed(p.hype)}
+            {p.heat > 0 && ` · Heat +${fmt.num(p.heat)}`}
+            {p.board < 0 && ` · board ${fmt.signed(p.board)}`}
+          </small>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function LaunchTable({ full }: { full: boolean }) {
+  const content = game().content;
+  const opts = (kind: string) => content.launchOptions.filter((o) => o.kind === kind);
+  const [form, setForm] = useState('api');
+  const [model, setModel] = useState('');
+  const [price, setPrice] = useState('standard');
+  const [personality, setPersonality] = useState('balanced');
+  const [announce, setAnnounce] = useState('quiet');
+  const table = JSON.parse(useView((g) => JSON.stringify(tableView(g, form)), [form]).value) as TableView;
+  const fd = table.forms.find((f) => f.id === form);
+  const pickable = table.models.filter((m) => !m.why);
+  const chosen = pickable.some((m) => m.id === model) ? model : (pickable.at(-1)?.id ?? '');
+  const draft = { form, model: chosen, price, personality: fd?.personality ? personality : undefined, announce };
+  const p = JSON.parse(useView((g) => JSON.stringify(previewView(g, draft)), [form, chosen, price, personality, announce]).value) as PreviewView;
+  const launch = (): void => {
+    command('models/launch', draft);
+  };
+  return (
+    <section class={`${k['card']} ${css['table']}`} aria-label="Launch Table">
+      <div class={css['head']}>
+        <h3>Launch Table</h3>
+        <p class={k['muted']}>Preview at today’s market. Nothing ships until you press Launch.</p>
+      </div>
+      <div class={css['controls']}>
+        <Choice legend="Form" items={table.forms} value={form} set={setForm} testid="launch-form" />
+        <label class={css['modelPick']}>
+          <span>Model</span>
+          <select value={chosen} onChange={(e) => setModel((e.target as HTMLSelectElement).value)} data-testid="launch-model">
+            {table.models.length === 0 && <option value="">No model for this form</option>}
+            {table.models.map((m) => (
+              <option key={m.id} value={m.id} disabled={!!m.why}>
+                {m.name}
+                {m.why && ` (${m.why})`}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Choice legend="Price" items={opts('price').map((o) => ({ id: o.id, name: `${o.name} ${fmt.mult(o.mult ?? 1)}` }))} value={price} set={setPrice} testid="launch-price" />
+        {fd?.personality && <Choice legend="Personality" items={opts('personality')} value={personality} set={setPersonality} testid="launch-personality" />}
+        <Choice legend="Announcement" items={opts('announce')} value={announce} set={setAnnounce} testid="launch-announce" />
+      </div>
+      <Preview p={p} />
+      <div class={css['actions']}>
+        <button type="button" class={`${k['btn']} ${k['primary']}`} disabled={!!p.error || full} onClick={launch} data-testid="launch-go">
+          Launch
+        </button>
+        {full && <span class={k['muted']}>Product staff are at capacity. Hire more to run another product.</span>}
+      </div>
+    </section>
+  );
+}

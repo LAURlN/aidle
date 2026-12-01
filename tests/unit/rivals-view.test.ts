@@ -20,7 +20,7 @@ function field(year: number, unlock: string[]): Game {
   return g;
 }
 
-const dot = (id: string, price: number, speed: number, ii: number): DotView => ({ id, name: id, labName: id, price, speed, ii, straw: '' });
+const dot = (id: string, price: number, speed: number, ii: number): DotView => ({ id, name: id, labName: id, price, speed, ii, straw: '', you: false, share: 0 });
 
 describe('Market › Rivals view', () => {
   it('lists one row per lab, best first, with rival display names and arena scores', () => {

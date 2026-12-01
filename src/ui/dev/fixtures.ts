@@ -235,7 +235,29 @@ const rivals: Build = (g) => {
   settle(g, 2);
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent, rivals };
+/**
+ * Market › Products and Contracts (S6): the 2019 field from `rivals`, a fleet
+ * of Datacenter V cards and the Split, the vision licence signed and a text
+ * API on sale.
+ */
+const market: Build = (g) => {
+  rivals(g);
+  open(g, 'infra_hub', 'facilities', 'split', 'launch_table');
+  g.dispatch('debug/grant', { res: 'cash', amount: 5e7 });
+  g.dispatch('fleet/lease', { tier: 'colo_cage' });
+  g.state.time.day += 62;
+  settle(g, 5);
+  g.dispatch('fleet/buy', { gen: 'gpu_v', n: 120 });
+  g.dispatch('staff/hire', { role: 'product', count: 2 });
+  g.state.time.day += 47;
+  settle(g, 20);
+  const text = g.state.models.list.find((m) => m.area === 'text');
+  g.dispatch('models/launch', { form: 'licence' });
+  if (text) g.dispatch('models/launch', { form: 'api', model: text.id, price: 'standard', announce: 'event' });
+  settle(g, 20);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent, rivals, market };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

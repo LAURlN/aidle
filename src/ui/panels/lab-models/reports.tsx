@@ -51,6 +51,18 @@ function distillRows(g: Game, r: Report): ReportRow[] {
   ];
 }
 
+function launchRows(r: Report): ReportRow[] {
+  const fill = n(r, 'fill');
+  return [
+    { label: 'Demand', value: fmt.rate('tokens', n(r, 'demand')), note: `${fmt.unit('flopsRate', n(r, 'flops'))} to serve it` },
+    { label: 'Served', value: fmt.pct(fill), tone: fill < 0.95 ? 'bad' : 'good', note: fill < 0.95 ? 'the Serve slice is short' : 'enough compute' },
+    { label: 'Market share', value: fmt.pct(n(r, 'share')), note: `${fmt.pct(n(r, 'pick'))} of buyers pick it` },
+    { label: 'Revenue', value: `${fmt.unit('money', n(r, 'revenueMo'))} a month`, note: `margin ${fmt.pct(n(r, 'margin'))}`, tone: tone(n(r, 'margin') - 0.3) },
+    { label: 'Hype from the launch', value: fmt.signed(n(r, 'hype')), tone: tone(n(r, 'hype')) },
+    { label: 'Incidents', value: `${fmt.num(n(r, 'incident'))} a year`, tone: n(r, 'incident') > 1 ? 'bad' : '' },
+  ];
+}
+
 const KIND: Record<string, string> = { run: 'Run report', rl: 'RL report', distill: 'Distillation report', launch: 'Launch report' };
 
 /** Card props for a report, or null when its model is gone. */
@@ -66,6 +78,17 @@ export function reportProps(g: Game, r: Report): ReportCardProps | null {
       headline: { label: 'Benchmark capability', value: fmt.c(n(r, 'bench')) },
       rows: rlRows(r),
       verdict: n(r, 'flat') ? { text: 'Gains are flattening. Consider a new base.', tone: 'bad' } : undefined,
+    };
+  }
+  if (r.kind === 'launch') {
+    const p = g.state.models.products.find((x) => x.id === r.tag);
+    const score = n(r, 'score');
+    return {
+      kicker,
+      title: p?.name ?? m.name,
+      headline: { label: 'Review score', value: `${score.toFixed(1)} / 10` },
+      rows: launchRows(r),
+      verdict: { text: score >= 7 ? 'Reviewers liked it.' : score >= 5 ? 'Reviews were mixed.' : 'Reviewers panned it.', tone: tone(score - 6, 0.5) },
     };
   }
   if (r.kind === 'distill') return { kicker, title: m.name, headline: { label: 'Student capability', value: fmt.c(n(r, 'cap')) }, rows: distillRows(g, r) };

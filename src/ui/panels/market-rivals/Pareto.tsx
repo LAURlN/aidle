@@ -40,7 +40,8 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
   const xTicks = Array.from({ length: xhi - xlo + 1 }, (_, i) => xlo + i);
   const yTicks = Array.from({ length: (yhi - ylo) / 10 + 1 }, (_, i) => ylo + i * 10);
   const xLabel = (e: number): string => (axis === 'price' ? fmt.unit('money', 10 ** e) : fmt.mult(10 ** e));
-  const summary = `Rival text models: ${dots.length}, ${front.length} on the frontier. Index v${version}.`;
+  const mine = dots.filter((d) => d.you).length;
+  const summary = `Text models: ${dots.length - mine} rival, ${mine} yours, ${front.length} on the frontier. Index v${version}.`;
   return (
     <section class={k['card']} aria-label="Price and smarts">
       <div class={css['paretoHead']}>
@@ -58,7 +59,7 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
         </fieldset>
       </div>
       {dots.length === 0 ? (
-        <p class={k['empty']}>No rival sells a text model yet.</p>
+        <p class={k['empty']}>Nobody sells a text model yet.</p>
       ) : (
         <figure class={css['chart']}>
           <div class={css['plot']}>
@@ -71,7 +72,7 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
               {path && <path class={css['front']} d={path} />}
             </svg>
             {dots.map((d, i) => (
-              <i key={d.id} class={css['pt']} data-front={onFront.has(i) || undefined} style={{ left: pct(x(xs[i] ?? 0), W), top: pct(y(d.ii), H) }} aria-hidden="true" />
+              <i key={d.id} class={css['pt']} data-front={onFront.has(i) || undefined} data-you={d.you || undefined} style={{ left: pct(x(xs[i] ?? 0), W), top: pct(y(d.ii), H) }} aria-hidden="true" />
             ))}
             {labelled.map((i) => (
               <span key={i} class={css['ptLabel']} style={{ left: pct(x(xs[i] ?? 0), W), top: pct(y(dots[i]?.ii ?? 0), H) }}>
@@ -101,6 +102,11 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
             <span>
               <i class={css['keyPt']} aria-hidden="true" /> a rival model
             </span>
+            {mine > 0 && (
+              <span>
+                <i class={css['keyPt']} data-you aria-hidden="true" /> your product
+              </span>
+            )}
             {ii > 0 && (
               <span>
                 <i class={css['keyYou']} aria-hidden="true" /> your best index
@@ -126,11 +132,11 @@ export function Pareto({ dots, ii, version }: { dots: DotView[]; ii: number; ver
           </thead>
           <tbody>
             {dots.map((d, i) => (
-              <tr key={d.id}>
+              <tr key={d.id} data-you={d.you || undefined}>
                 <th scope="row">
                   <b>{d.name}</b>
                   <small>
-                    {d.labName}
+                    {d.you ? `you · ${fmt.pct(d.share)} share` : d.labName}
                     {d.straw && ` · distils ${d.straw}`}
                   </small>
                 </th>

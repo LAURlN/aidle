@@ -1,0 +1,251 @@
+/* Market › Products and Contracts: live products, the Launch Table, licences. Tokens only. */
+
+.stack {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.hero {
+  padding: var(--sp-4);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}
+
+.head {
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
+}
+
+.head h3 {
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
+
+.head p {
+  font-size: var(--fs-sm);
+}
+
+/* ── live products ───────────────────────────────────────────────────── */
+
+.rows {
+  margin: 0;
+  padding: 0 0 var(--sp-2);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--rule);
+}
+
+.rowMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rowMain:hover .who b {
+  text-decoration: underline;
+}
+
+.who,
+.nums {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nums {
+  justify-items: end;
+}
+
+.who small,
+.nums small,
+.served span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.served {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+[data-tone='bad'] {
+  color: var(--heat);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.rowActions button {
+  min-height: var(--tap);
+}
+
+/* ── Launch Table ────────────────────────────────────────────────────── */
+
+.controls {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.choice legend,
+.modelPick span {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--sp-1);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.choice button {
+  min-height: var(--tap);
+}
+
+.choice button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.modelPick {
+  display: grid;
+  max-width: 24rem;
+}
+
+.modelPick span {
+  float: none;
+}
+
+.modelPick select {
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r);
+  background: var(--hall);
+}
+
+.preview div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.preview dt {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.preview dd {
+  display: grid;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview small {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.previewNote {
+  margin: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r);
+  background: var(--hall);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+}
+
+.actions button {
+  min-height: var(--tap);
+}
+
+/* ── Contracts ───────────────────────────────────────────────────────── */
+
+.contract {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.facts dt {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.table .head p,
+.contract p {
+  font-size: var(--fs-sm);
+}
+
+.contract h3 {
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
