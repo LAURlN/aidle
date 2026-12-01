@@ -17,6 +17,7 @@ import { localStore } from '#platform/storage.ts';
 import { App } from '#ui/app/App.tsx';
 import type { BootNotice } from '#ui/app/BootProblem.tsx';
 import { watchLayout } from '#ui/app/ui-state.ts';
+import { startAudioBridge } from '#ui/audio/index.ts';
 import { drainOutbox, onCommand } from '#ui/bridge/command.ts';
 import { game, refresh, setGame } from '#ui/bridge/session.ts';
 
@@ -52,6 +53,7 @@ async function boot(): Promise<void> {
   }
   setGame(g ?? Game.create(content, { seed: newSeed(), nowMs: Date.now(), checks }));
 
+  startAudioBridge();
   startPersistence({ store: localStore, game, mode });
   onCommand(queueSave);
   render(<App notice={notice} debug={debug} />, document.getElementById('app') as HTMLElement);

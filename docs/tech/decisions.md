@@ -103,3 +103,8 @@ The [architecture proposal](architecture-proposal.md) is **approved** with the a
 - Singleton tuning goes in `ContentPack.tuning` (S1: `tuning.finance`); later packs override earlier ones key by key.
 - New conditions: `{ stat, lte }` and `{ since: unlockId, sec }` (sim seconds since that unlock fired, false before it fires) for unlock spacing.
 - The M1 pack lives in `src/content/m1/`, one file per slice. Stats S1 reads before their writers exist sit in `m1/stubs.ts`; each slice moves its rows into its own file when it lands. `demo/` is deleted in S8; until then its rates are converted to per year and its cash lines feed the M1 P&L stats.
+
+## D21. Audio is generated with Web Audio; no asset files
+- Both the ambient soundtrack and sound effects are synthesized in the browser with the Web Audio API (`src/platform/audio/`, bridged in `src/ui/audio/`). There are no audio files to ship or license and no new npm dependencies; `src/engine`, `src/content` and `src/shared` remain completely pure.
+- Autoplay and D10 lifecycle: the `AudioContext` is created lazily on the first user gesture, suspended whenever the tab is hidden or the game is paused, and resumed on return. Automated browser runs (`navigator.webdriver`) and missing `AudioContext` environments cleanly no-op.
+- Mixer and prefs: master → music bus (with algorithmic stereo impulse-response `ConvolverNode` reverb, damped feedback `DelayNode`, and per-era crossfade sub-buses) + SFX bus, persisted in `aidle.prefs` (defaults: master 100%, music 35%, SFX 55%, unmuted). Reduced-effects mode keeps the music calm and softens SFX gain (×0.65) while omitting crisp noise/shimmer transients.

@@ -3,9 +3,13 @@
  * pure audio modules (generative composer, event→SFX mapping, rate limiting).
  */
 import { describe, expect, it } from 'vitest';
+import { content } from '#content/index.ts';
+import { Game } from '#engine/game.ts';
 import { AudioEngine, createPrng, ERA_PROFILES, eraProfileId, GenerativeComposer, midiToFreq, volumeToGain, type MusicEra } from '#platform/audio/index.ts';
 import { clampVolume, DEFAULT_PREFS, normalizePrefs, prefs, setPref } from '#platform/prefs.ts';
-import { allowSfx, SOUND_MAP, soundForCommand, soundForOutbox, type SfxId } from '#ui/audio/mapping.ts';
+import { allowSfx, SOUND_MAP, soundForCommand, soundForOutbox, startAudioBridge, type SfxId } from '#ui/audio/index.ts';
+import { command } from '#ui/bridge/command.ts';
+import { setGame } from '#ui/bridge/session.ts';
 
 describe('audio prefs', () => {
   it('uses sensible calm defaults (music ~35%, sfx ~55%, unmuted)', () => {
@@ -209,5 +213,21 @@ describe('mixer taper and headless AudioEngine safety', () => {
       expect(engine.playSfx('purchase')).toBe(false);
       engine.dispose();
     }).not.toThrow();
+  });
+
+  it('wires the UI audio bridge cleanly against a Game in headless Node without throwing', () => {
+    const g = Game.create(content, { seed: 77, nowMs: 0 });
+    setGame(g);
+    const stop = startAudioBridge();
+    try {
+      expect(() => {
+        command('clock/setPaused', { paused: true });
+        command('clock/setPaused', { paused: false });
+        command('fleet/buy', { gen: 'gpu_g1', n: 1 });
+        command('world/incident', { severity: 'minor' });
+      }).not.toThrow();
+    } finally {
+      stop();
+    }
   });
 });
