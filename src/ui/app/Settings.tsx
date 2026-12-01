@@ -1,6 +1,7 @@
 /**
- * Settings: device preferences (theme, notation, effects, scale, ticker),
- * the auto-pause level (saved with the game's meta), saves, and build info.
+ * Settings: device preferences (theme, notation, effects, scale, ticker,
+ * audio), the auto-pause level (saved with the game's meta), saves, and build
+ * info. [NEON] audio labels are placeholder.
  */
 import type { ComponentChildren } from 'preact';
 import type { AutoPause } from '#engine/core/state.ts';
@@ -8,16 +9,24 @@ import type { Notation } from '#shared/format/index.ts';
 import { BUILD_ID } from '#platform/persistence.ts';
 import { prefs, setPref, UI_SCALES, type ThemePref } from '#platform/prefs.ts';
 import { command } from '#ui/bridge/command.ts';
+import { fmt } from '#ui/bridge/fmt.ts';
 import { useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
 import { SaveSettings } from './SaveSettings.tsx';
 import css from './Settings.module.css';
 
-function Choice<T extends string | number | boolean>(props: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+function Choice<T extends string | number | boolean>(props: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+  tap?: boolean;
+  testId?: string;
+}) {
   return (
-    <div class={css['setting']}>
+    <div class={css['setting']} data-testid={props.testId}>
       <span aria-hidden="true">{props.label}</span>
-      <fieldset class={k['seg']}>
+      <fieldset class={`${k['seg']}${props.tap ? ` ${css['tapSeg']}` : ''}`}>
         <legend class="sr-only">{props.label}</legend>
         {props.options.map(([v, text]) => (
           <button key={String(v)} type="button" aria-pressed={props.value === v} onClick={() => props.onChange(v)}>
@@ -25,6 +34,29 @@ function Choice<T extends string | number | boolean>(props: { label: string; val
           </button>
         ))}
       </fieldset>
+    </div>
+  );
+}
+
+function VolumeSlider(props: { id: string; label: string; value: number; muted: boolean; onChange: (v: number) => void }) {
+  const pct = Math.round(props.value * 100);
+  return (
+    <div class={css['sliderRow']} data-muted={props.muted}>
+      <div class={css['sliderHead']}>
+        <label for={props.id}>{props.label}</label>
+        <span class={`${k['num']} ${css['sliderVal']}`}>{fmt.pct(pct / 100)}</span>
+      </div>
+      <input
+        id={props.id}
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={pct}
+        aria-valuetext={`${pct}%${props.muted ? ', muted' : ''}`}
+        data-testid={props.id}
+        onInput={(e) => props.onChange(Number(e.currentTarget.value) / 100)}
+      />
     </div>
   );
 }
@@ -82,6 +114,24 @@ export function Settings() {
           ]}
           onChange={(v) => setPref('ticker', v)}
         />
+      </Section>
+      <Section title="Sound">
+        {/* [NEON] placeholder copy */}
+        <Choice
+          label="Audio"
+          value={p.audioMuted}
+          options={[
+            [false, 'On'],
+            [true, 'Muted'],
+          ]}
+          tap
+          testId="audio-mute"
+          onChange={(v) => setPref('audioMuted', v)}
+        />
+        <VolumeSlider id="audio-master" label="Master" value={p.masterVolume} muted={p.audioMuted} onChange={(v) => setPref('masterVolume', v)} />
+        <VolumeSlider id="audio-music" label="Music" value={p.musicVolume} muted={p.audioMuted} onChange={(v) => setPref('musicVolume', v)} />
+        <VolumeSlider id="audio-sfx" label="Sound effects" value={p.sfxVolume} muted={p.audioMuted} onChange={(v) => setPref('sfxVolume', v)} />
+        <p class={css['note']}>Starts after your first tap and pauses with the game. Reduced effects softens sound cues.</p>
       </Section>
       <Section title="Game">
         <Choice label="Auto-pause" value={autoPause} options={AUTO_PAUSE} onChange={(level) => command('clock/setAutoPause', { level })} />

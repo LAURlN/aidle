@@ -24,6 +24,46 @@
   gap: var(--sp-2) var(--sp-4);
 }
 
+.tapSeg button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+}
+
+.sliderRow {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.sliderHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.sliderVal {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  min-width: 4ch;
+  text-align: right;
+}
+
+.sliderRow input[type='range'] {
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--run);
+  cursor: pointer;
+}
+
+.sliderRow[data-muted='true'] {
+  color: var(--ink-2);
+}
+
+.sliderRow[data-muted='true'] input[type='range'] {
+  accent-color: var(--ink-3);
+}
+
 .stack {
   display: grid;
   gap: var(--sp-3);
