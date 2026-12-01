@@ -54,7 +54,8 @@ export const fleet = defineSystem({
     const fl = ctx.content.tuning.fleet;
     if (!fl) return;
     const s = ctx.slice;
-    const dayEnd = ctx.state.time.day + ctx.dtDays;
+    // A hair of slack: the day reached by a step can land a rounding error short of a due day.
+    const dayEnd = ctx.state.time.day + ctx.dtDays + 1e-9;
     rollQuota(ctx, yearOf(ctx.state, ctx.content));
     for (const lease of s.facilities) {
       if (lease.ready || lease.readyDay > dayEnd) continue;
