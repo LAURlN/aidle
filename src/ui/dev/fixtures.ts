@@ -237,8 +237,8 @@ const rivals: Build = (g) => {
 
 /**
  * Market › Products and Contracts (S6): the 2019 field from `rivals`, a fleet
- * of Datacenter V cards and the Split, the vision licence signed and a text
- * API on sale.
+ * of Datacenter V cards and the Split, the vision licence signed, a text
+ * API on sale and a Mini ready to launch.
  */
 const market: Build = (g) => {
   rivals(g);
@@ -254,6 +254,8 @@ const market: Build = (g) => {
   const text = g.state.models.list.find((m) => m.area === 'text');
   g.dispatch('models/launch', { form: 'licence' });
   if (text) g.dispatch('models/launch', { form: 'api', model: text.id, price: 'standard', announce: 'event' });
+  // A cheaper Mini, not yet on sale, so the Launch Table opens on a live preview.
+  if (text) g.dispatch('models/register', { name: 'Chatterbox 2 Mini', area: 'text', size: 'mini', teacher: text.id, focus: { reasoning: 1, speed: 2 } });
   settle(g, 20);
 };
 

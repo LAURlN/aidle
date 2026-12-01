@@ -13,13 +13,15 @@ import css from './products.module.css';
 
 function Choice({ legend, items, value, set, testid }: { legend: string; items: { id: string; name: string; why?: string }[]; value: string; set: (id: string) => void; testid: string }) {
   return (
-    <fieldset class={`${k['seg']} ${css['choice']}`} data-testid={testid}>
+    <fieldset class={css['choice']} data-testid={testid}>
       <legend>{legend}</legend>
-      {items.map((o) => (
-        <button key={o.id} type="button" aria-pressed={o.id === value} disabled={!!o.why} title={o.why || undefined} onClick={() => set(o.id)}>
-          {o.name}
-        </button>
-      ))}
+      <div class={k['seg']}>
+        {items.map((o) => (
+          <button key={o.id} type="button" aria-pressed={o.id === value} disabled={!!o.why} title={o.why || undefined} onClick={() => set(o.id)}>
+            {o.name}
+          </button>
+        ))}
+      </div>
     </fieldset>
   );
 }
@@ -46,6 +48,10 @@ function Preview({ p }: { p: PreviewView }) {
             {fmt.pct(p.fill)} served
           </small>
         </dd>
+      </div>
+      <div>
+        <dt>Price</dt>
+        <dd>{fmt.unit('money', p.price)} per M tokens</dd>
       </div>
       <div>
         <dt>Revenue</dt>
@@ -115,7 +121,7 @@ export function LaunchTable({ full }: { full: boolean }) {
             ))}
           </select>
         </label>
-        <Choice legend="Price" items={opts('price').map((o) => ({ id: o.id, name: `${o.name} ${fmt.mult(o.mult ?? 1)}` }))} value={price} set={setPrice} testid="launch-price" />
+        <Choice legend="Price" items={opts('price')} value={price} set={setPrice} testid="launch-price" />
         {fd?.personality && <Choice legend="Personality" items={opts('personality')} value={personality} set={setPersonality} testid="launch-personality" />}
         <Choice legend="Announcement" items={opts('announce')} value={announce} set={setAnnounce} testid="launch-announce" />
       </div>

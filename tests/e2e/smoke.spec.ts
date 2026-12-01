@@ -237,8 +237,13 @@ test('Products: the Launch Table previews a launch, it goes on sale, and Contrac
   await page.getByTestId('tab-market_products').click();
   await expect(page.getByRole('region', { name: 'On sale' })).toContainText('Chatterbox 2 API');
   const table = page.getByRole('region', { name: 'Launch Table' });
-  // The API is already on sale, so the preview says why it can't launch again; Budget pricing changes nothing.
+  // The Mini is not on sale yet: the preview shows what it would do, and Launch puts it on sale.
   await table.getByTestId('launch-price').getByRole('button', { name: /^Budget/ }).click();
+  await expect(table.getByTestId('launch-preview')).toContainText('per M tokens');
+  await table.getByTestId('launch-go').click();
+  await expect(page.getByRole('region', { name: 'On sale' })).toContainText('Chatterbox 2 Mini API');
+  // The API's model is already on sale, so the table says why it can't launch again.
+  await table.getByTestId('launch-model').selectOption({ label: 'Chatterbox 2' });
   await expect(table).toContainText('already on sale');
   await expect(table.getByTestId('launch-go')).toBeDisabled();
   await page.getByTestId('tab-market_contracts').click();

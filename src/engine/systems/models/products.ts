@@ -132,7 +132,7 @@ export function draftProduct(v: View, t: MarketDef, d: LaunchDraft): Product | s
   if (form.licence) {
     if (s.products.some((p) => p.form === form.id && p.area === area)) return 'That licence is already signed'; // [NEON]
     if (!s.list.some((m) => !m.retired && m.area === area)) return 'Train a model in this area first'; // [NEON]
-    name ||= form.name;
+    name ||= c.byId.segments.get(Object.keys(form.fit ?? {})[0] ?? '')?.name ?? form.name;
   } else {
     const m = s.list.find((x) => x.id === d.model && !x.retired);
     if (!m) return 'Pick a model'; // [NEON]

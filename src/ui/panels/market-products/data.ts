@@ -99,6 +99,7 @@ export interface PreviewView {
   margin: number;
   incident: number;
   pick: number;
+  price: number;
   cost: number;
   hype: number;
   heat: number;
@@ -109,7 +110,7 @@ export interface PreviewView {
 export function previewView(g: Game, d: LaunchDraft): PreviewView {
   const v = { state: g.state, content: g.content, stat: (id: string) => g.stat(id), check: (c: Parameters<Game['check']>[0]) => g.check(c), slice: g.state.models };
   const p = launchPreview(v, d);
-  if (typeof p === 'string') return { error: p, score: 0, tokens: 0, fill: 0, flops: 0, revenue: 0, margin: 0, incident: 0, pick: 0, cost: 0, hype: 0, heat: 0, board: 0 };
+  if (typeof p === 'string') return { error: p, score: 0, tokens: 0, fill: 0, flops: 0, revenue: 0, margin: 0, incident: 0, pick: 0, price: 0, cost: 0, hype: 0, heat: 0, board: 0 };
   const f = p.flow;
   return {
     error: '',
@@ -121,6 +122,7 @@ export function previewView(g: Game, d: LaunchDraft): PreviewView {
     margin: Math.round(f.margin * 1000) / 1000,
     incident: sig(f.incident),
     pick: Math.round(f.pick * 1000) / 1000,
+    price: sig(f.price),
     cost: sig(p.cost),
     hype: Math.round(p.hype * 10) / 10,
     heat: p.heat,
