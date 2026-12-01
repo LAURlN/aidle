@@ -46,7 +46,7 @@ export interface ModSpec {
   durationSec?: number;
 }
 
-export type SourceKind = 'buyable' | 'event' | 'unlock' | 'staff' | 'order' | 'debug';
+export type SourceKind = 'buyable' | 'event' | 'unlock' | 'staff' | 'debug';
 
 export interface ModSource {
   kind: SourceKind;

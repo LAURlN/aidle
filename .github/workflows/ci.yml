@@ -1,0 +1,38 @@
+# Pull-request CI (decisions.md D8): check + build + Chromium smoke (desktop and
+# Pixel 7) + a quick balance-bot run whose table lands in the job summary.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:smoke
+      - name: Balance bot (quick; warns on pacing drift, fails only on unlock-spacing violations)
+        run: npm run balance:quick > /dev/null
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
