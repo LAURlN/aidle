@@ -69,6 +69,7 @@ function Products() {
           <StatTile stat="market.share.text" label="Text market share" />
         </div>
       </section>
+      {d.open && <LaunchTable full={d.live >= d.cap} />}
       <section class={k['card']} aria-label="On sale">
         <div class={css['head']}>
           <h3>On sale</h3>
@@ -77,7 +78,7 @@ function Products() {
           </p>
         </div>
         {d.rows.length === 0 ? (
-          <p class={k['empty']}>Nothing on sale yet. Launch a model below.</p>
+          <p class={k['empty']}>Nothing on sale yet. Launch a model above.</p>
         ) : (
           <ul class={css['rows']}>
             {d.rows.map((r) => (
@@ -86,7 +87,6 @@ function Products() {
           </ul>
         )}
       </section>
-      {d.open && <LaunchTable full={d.live >= d.cap} />}
     </div>
   );
 }

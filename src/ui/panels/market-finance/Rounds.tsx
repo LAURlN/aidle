@@ -97,33 +97,37 @@ function Builder({ v, own, ready, nextDay, lastPost, leads }: { v: number; own: 
           ))}
         </tbody>
       </table>
-      {pick && (
-        <div class={css['pickInfo']} data-testid="round-preview">
-          <p>
-            Raise <b>{fmt.unit('money', dil * post)}</b> at {fmt.unit('money', post)} post-money. Your stake: {fmt.pct(own)} → {fmt.pct(own * (1 - dil))}.
-          </p>
-          {mk > 1 && (
+      <div class={css['pickInfo']} data-testid={pick ? 'round-preview' : undefined}>
+        {pick ? (
+          <>
             <p>
-              <span aria-hidden="true">◌ </span>Promise: ship a text model scoring {fmt.num(bar)} within a year.
+              Raise <b>{fmt.unit('money', dil * post)}</b> at {fmt.unit('money', post)} post-money. Your stake: {fmt.pct(own)} → {fmt.pct(own * (1 - dil))}.
             </p>
-          )}
-          {lastPost > 0 && post < lastPost && (
-            <p>
-              <span aria-hidden="true">▼ </span>Down round: below the last {fmt.unit('money', lastPost)}. Morale and the board will take it badly.
-            </p>
-          )}
-          {needLead && (
-            <fieldset class={k['seg']}>
-              <legend class="sr-only">Lead investor</legend>
-              {leads.map((id) => (
-                <button key={id} type="button" aria-pressed={lead === id} onClick={() => setLead(id)}>
-                  {leadName(id)}
-                </button>
-              ))}
-            </fieldset>
-          )}
-        </div>
-      )}
+            {mk > 1 && (
+              <p>
+                <span aria-hidden="true">◌ </span>Promise: ship a text model scoring {fmt.num(bar)} within a year.
+              </p>
+            )}
+            {lastPost > 0 && post < lastPost && (
+              <p>
+                <span aria-hidden="true">▼ </span>Down round: below the last {fmt.unit('money', lastPost)}. Morale and the board will take it badly.
+              </p>
+            )}
+            {needLead && (
+              <fieldset class={k['seg']}>
+                <legend class="sr-only">Lead investor</legend>
+                {leads.map((id) => (
+                  <button key={id} type="button" aria-pressed={lead === id} onClick={() => setLead(id)}>
+                    {leadName(id)}
+                  </button>
+                ))}
+              </fieldset>
+            )}
+          </>
+        ) : (
+          <p class={k['muted']}>Pick a valuation and dilution cell above to preview the round.</p>
+        )}
+      </div>
       <button
         type="button"
         class={`${k['btn']} ${k['primary']}`}

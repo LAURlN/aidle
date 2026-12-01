@@ -7,9 +7,9 @@
 }
 
 .tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--sp-3) var(--sp-4);
 }
 
 .body {
@@ -137,6 +137,11 @@
   display: grid;
   gap: var(--sp-2);
   font-size: var(--fs-sm);
+}
+
+.pickInfo {
+  min-height: 4.5rem;
+  align-content: start;
 }
 
 .offer button,
