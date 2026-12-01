@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { PROFILES, runSim, unlockSpacingViolations } from '../../tools/balance/sim.ts';
-import { greedyRoi } from '../../tools/balance/strategy.ts';
+import { steady } from '../../tools/balance/steady.ts';
 
 describe('unlock pacing', () => {
   it.each(Object.values(PROFILES))('$name play never unlocks two systems at once', (profile) => {
-    const result = runSim(content, greedyRoi(profile.tapsPerSec), profile, 30 * 60, 1);
+    const result = runSim(content, steady(), profile, 30 * 60, 1);
     // Guard against a vacuous pass: the sim must actually walk through the schedule.
     expect(Object.keys(result.unlocks).length).toBeGreaterThanOrEqual(3);
     expect(unlockSpacingViolations(result.unlocks, content.pacing.unlockMinGapSec)).toEqual([]);

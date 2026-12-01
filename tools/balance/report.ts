@@ -13,7 +13,7 @@ export interface MilestoneRow {
   median: number | null;
   p10: number | null;
   p90: number | null;
-  status: 'ok' | 'early' | 'late' | 'missed';
+  status: 'ok' | 'early' | 'late' | 'missed' | 'beyond';
 }
 
 function quantile(sorted: number[], q: number): number {
@@ -23,10 +23,11 @@ function quantile(sorted: number[], q: number): number {
   return (sorted[lo] ?? 0) + ((sorted[hi] ?? 0) - (sorted[lo] ?? 0)) * (i - lo);
 }
 
-export function milestoneRows(results: SimResult[], pacing: PacingDef): MilestoneRow[] {
+/** `horizonMin`: how long the runs were; a milestone not reached whose window opens after it is 'beyond', not 'missed'. */
+export function milestoneRows(results: SimResult[], pacing: PacingDef, horizonMin = Infinity): MilestoneRow[] {
   return pacing.milestones.map((m) => {
     const times = results.map((r) => r.milestones[m.id] ?? null);
-    if (times.some((t) => t === null)) return { id: m.id, label: m.label, target: m.targetMin, median: null, p10: null, p90: null, status: 'missed' };
+    if (times.some((t) => t === null)) return { id: m.id, label: m.label, target: m.targetMin, median: null, p10: null, p90: null, status: horizonMin < m.targetMin[1] ? 'beyond' : 'missed' };
     const mins = (times as number[]).map((t) => t / 60).toSorted((a, b) => a - b);
     const median = quantile(mins, 0.5);
     const status = median < m.targetMin[0] ? 'early' : median > m.targetMin[1] ? 'late' : 'ok';
@@ -36,8 +37,8 @@ export function milestoneRows(results: SimResult[], pacing: PacingDef): Mileston
 
 const fmt = (x: number | null): string => (x === null ? '—' : x.toFixed(1));
 
-export function markdownReport(results: SimResult[], pacing: PacingDef, title: string): string {
-  const rows = milestoneRows(results, pacing);
+export function markdownReport(results: SimResult[], pacing: PacingDef, title: string, horizonMin = Infinity): string {
+  const rows = milestoneRows(results, pacing, horizonMin);
   const lines = [
     `### ${title}`,
     '',
@@ -45,7 +46,7 @@ export function markdownReport(results: SimResult[], pacing: PacingDef, title: s
     '',
     '| Milestone | Target (min) | Median | p10–p90 | |',
     '|---|---|---|---|---|',
-    ...rows.map((r) => `| ${r.label} | ${r.target[0]}–${r.target[1]} | ${fmt(r.median)} | ${fmt(r.p10)}–${fmt(r.p90)} | ${r.status === 'ok' ? '✅' : `⚠️ ${r.status}`} |`),
+    ...rows.map((r) => `| ${r.label} | ${r.target[0]}–${r.target[1]} | ${fmt(r.median)} | ${fmt(r.p10)}–${fmt(r.p90)} | ${r.status === 'ok' ? '✅' : r.status === 'beyond' ? 'after the run' : `⚠️ ${r.status}`} |`),
     '',
   ];
   const dph = results.map((r) => r.decisionsPerHour);

@@ -30,7 +30,8 @@ export const unlocks: UnlockDef[] = [
     id: 'research_hub',
     order: 70,
     name: 'Research',
-    when: after('infra_hub', EARLY, { lifetime: 'insight', gte: 30 }, { stat: 'compute.accelerators', gte: 2 }),
+    // GDD says 30 ✦; idle experiments alone earn that in ~2 minutes, so 100 ✦ lands it near 7:00 (tuned with the bot).
+    when: after('infra_hub', EARLY, { lifetime: 'insight', gte: 100 }, { stat: 'compute.accelerators', gte: 2 }),
     target: { hub: 'research' },
     blurb: 'Your old advisor sent a preprint. Read your first paper.',
   },

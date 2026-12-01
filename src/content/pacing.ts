@@ -31,7 +31,8 @@ export const pacing: PacingDef = {
     { id: 'm_first_paper', label: 'First paper', when: at('research.papers', 1), targetMin: [5, 12] },
     { id: 'm_first_income', label: 'First income', when: at('income.licensing', 1), targetMin: [9, 18] },
     { id: 'm_first_hire', label: 'First researcher', when: at('staff.research', 1), targetMin: [14, 26] },
-    { id: 'm_vision_no1', label: '#1 in vision', when: { all: [at('lab.rank.vision', 1), { stat: 'lab.rank.vision', lte: 1 }] }, targetMin: [15, 60] },
+    // Once the leaderboard is open: the first model is #1 by default, before any rival ships.
+    { id: 'm_vision_no1', label: '#1 in vision', when: { all: [{ unlocked: 'rivals_vision' }, at('lab.rank.vision', 1), { stat: 'lab.rank.vision', lte: 1 }] }, targetMin: [15, 60] },
     { id: 'm_c20', label: 'C 20', when: at('lab.c', 20), targetMin: [55, 95] },
     { id: 'm_split', label: 'The Split', when: { unlocked: 'split' }, targetMin: [92, 102] },
     { id: 'm_first_text', label: 'First text model', when: at('lab.bench.text', 1), targetMin: [105, 135] },
