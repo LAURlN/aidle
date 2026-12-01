@@ -149,6 +149,7 @@ In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now 
 - **Five fixed hubs:** Lab, Research, Market, Infra, World. Locked hubs show as dim silhouettes in their final slot. Navigation never shifts.
 - **HUD:** up to five resources (three pinned on mobile) with net rates, plus the Heat and Drift gauges (the only red on screen). Every number has one home.
 - **Decision Tray:** at most three decision cards. Extras auto-resolve via standing orders after a delay unless pinned.
+- **Don't cram (owner, 2026-12-01).** A screen doesn't need to show everything; that's what tabs are for. Each view answers one question and shows only what it needs. Everything else moves to its own tab or sub-tab rather than being squeezed in. This overrides the mockup brief's "everything above the fold". The mockups' density is a ceiling, not a target.
 - **Per-system template:** hero visualization → at most two primary actions → list → details on demand → automation footer.
 - **Desktop:** left rail, main pane, inspector. **Mobile:** HUD, single pane, bottom sheets, five-tab bottom nav, everything one-thumb.
 - Tapping a row opens details; the button acts. Hover is enhancement only.
