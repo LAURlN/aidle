@@ -38,3 +38,23 @@ describe('calendar', () => {
     expect(sec / 60).toBeLessThan(20);
   });
 });
+
+describe('dev and ui commands', () => {
+  it('debug commands work and mark the career as touched', () => {
+    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    expect(g.dispatch('debug/grant', { res: 'cash', amount: -50 }).ok).toBe(true);
+    expect(g.state.resources['cash']).toBe(-50);
+    expect(g.state.info.debugTouched).toBe(true);
+    expect(g.dispatch('debug/unlockAll', {})).toEqual({ ok: true, count: content.unlocks.length });
+    expect(g.dispatch('events/fire', { id: 'demo_conference' }).ok).toBe(true);
+    expect(g.state.events.tray).toHaveLength(1);
+  });
+
+  it('marks panels as seen', () => {
+    const g = Game.newCareer(content, { seed: 1, nowMs: 0 });
+    g.advance(5);
+    expect(g.dispatch('seen/mark', { panel: 'lab_training' }).ok).toBe(true);
+    expect(g.state.seen['lab_training']).toBe(5);
+    expect(g.dispatch('seen/mark', { panel: 'nope' }).ok).toBe(false);
+  });
+});

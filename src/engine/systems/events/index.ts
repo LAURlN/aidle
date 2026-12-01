@@ -4,7 +4,7 @@
  */
 import { defineSystem, type CommandResult, type SystemCtx } from '#engine/core/system.ts';
 import { resolveCard } from './resolve.ts';
-import { postFeed, scheduleDecisions } from './scheduler.ts';
+import { openCard, postFeed, scheduleDecisions } from './scheduler.ts';
 import { initEvents, type EventsState } from './state.ts';
 
 export type { EventsState, OpenCard } from './state.ts';
@@ -39,6 +39,15 @@ export const events = defineSystem({
     choose(ctx: Ctx, p: { cardId: string; choiceId: string }): CommandResult {
       const card = ctx.slice.tray.find((c) => c.cardId === p.cardId);
       return card ? resolveCard(ctx, card, p.choiceId) : { ok: false, reason: 'That decision is closed' };
+    },
+
+    /** Dev panel: opens a decision now, ignoring triggers and the governor. */
+    fire(ctx: Ctx, p: { id: string }): CommandResult {
+      const def = ctx.content.byId.events.get(p.id);
+      if (!def) return { ok: false, reason: 'Unknown event' };
+      ctx.state.info.debugTouched = true;
+      openCard(ctx, def);
+      return { ok: true };
     },
 
     pin(ctx: Ctx, p: { cardId: string; pinned: boolean }): CommandResult {
