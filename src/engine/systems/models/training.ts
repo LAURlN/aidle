@@ -12,6 +12,7 @@ import type { SystemCtx } from '#engine/core/system.ts';
 import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import { clampFinite } from '#shared/num.ts';
+import { modelAiIndex } from './bench.ts';
 import { ablationKeep, baseCapability, benchCap, closedShare, dataHave, dataNeed, dataPenalty, defaultHeadroomMult, distillBase, rlOutcome, runC, SEC_PER_DAY } from './formula.ts';
 import { distillReport, pushReport, rlReport, runReport } from './reports.ts';
 import { barOf, leaderboard, YOU } from './rivals.ts';
@@ -192,6 +193,7 @@ export function addModel(ctx: Pick<Ctx, 'slice' | 'state'>, m: NewModel): ModelE
     createdAt: ctx.state.time.simSec,
     traits: { risk: 1, syco: 0 },
     internal: m.internal ?? false,
+    internalReminded: 0,
     releasePriceClass: '',
     releasePrice: 0,
     retired: false,
@@ -205,16 +207,20 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
   s.queue.splice(s.queue.indexOf(j), 1);
   const sizes = ctx.content.byId.sizes;
   const baseH = Math.max(0, read(ctx, READS.headroom, 0.8));
+  let pauseImportant = false;
   if (j.kind === 'pretrain') {
     const c = jobC(t, j, j.F) + j.noise;
     const cap = baseCapability(c, j.size, sizes);
     const mult = j.headroomMult > 0 ? j.headroomMult : defaultHeadroomMult(`m${s.seq + 1}`, t);
     const H = baseH * mult;
     const m = addModel(ctx, { name: j.name, area: j.area, size: j.size, focus: { ...j.focus }, teacher: null, base: { runC: c, ceiling: cap + H, dataTokens: j.fresh + j.reused, cap, headroom: H, headroomMult: mult, noise: j.noise }, day, internal: true });
+    s.pendingReview = m.id;
+    pauseImportant = true;
     const bar = barAt(ctx, j.area, day);
     const rank = 1 + leaderboard(s, j.area).filter((r) => r.lab !== YOU && r.bench > cap).length;
     pushReport(s, runReport(t, j, m, bar, rank, sizes.get(j.size)?.capabilityOffset ?? 0, day));
-    ctx.log(`${m.name} finished training (internal): C ${c.toFixed(2)}. Inspect benchmarks and release in Lab › Models.`); // [NEON]
+    const ai = modelAiIndex(ctx.content, s.bench, m);
+    ctx.log(`${m.name} finished training (unreleased): AI Index ${ai.toFixed(1)}. Release, keep internal, or retire.`); // [NEON]
   } else if (j.kind === 'rl') {
     const m = s.list.find((x) => x.id === j.model);
     const method = methodOf(t, j.method);
@@ -237,7 +243,8 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     m.traits.syco += method.sycoPerLayer;
     const next = rlOutcome(m, method, j.target, safety, hackMult).gain;
     pushReport(s, rlReport(j, m, r, before, next, prevGain, day));
-    ctx.log(`${m.name}: ${method.name} added ${gain.toFixed(2)} (bench ${benchCap(m).toFixed(2)}).`); // [NEON]
+    const ai = modelAiIndex(ctx.content, s.bench, m);
+    ctx.log(`${m.name}: ${method.name} finished (AI Index ${ai.toFixed(1)}).`); // [NEON]
   } else if (j.kind === 'synth') {
     const tokens = j.F * (ctx.content.tuning.data?.synthetic.tokensPerFlop ?? 0);
     const prev = ctx.state.flags[REQ_SYNTH];
@@ -253,12 +260,15 @@ function finishJob(ctx: Ctx, t: ModelsDef, j: Job, day: number): void {
     const mult = teacher.base.headroomMult * t.distill.ceilingShare;
     // The student's own C: the teacher's run shifted by the gap (+ noise). It never raises lab C (teacher ≠ null).
     const m = addModel(ctx, { name: j.name, area: teacher.area, size: j.size, focus: { ...teacher.focus }, teacher: teacher.id, base: { runC: teacher.base.runC + gap + j.noise, ceiling: cap + head, dataTokens: 0, cap, headroom: head, headroomMult: mult, noise: j.noise }, day, internal: true });
+    s.pendingReview = m.id;
+    pauseImportant = true;
     pushReport(s, distillReport(j, m, teacher, day));
-    ctx.log(`${m.name} distilled from ${teacher.name} (internal): capability ${cap.toFixed(2)}.`); // [NEON]
+    const ai = modelAiIndex(ctx.content, s.bench, m);
+    ctx.log(`${m.name} distilled from ${teacher.name} (unreleased): AI Index ${ai.toFixed(1)}.`); // [NEON]
   }
   ctx.markDirty();
   ctx.outbox.push({ type: 'toast', text: `${j.name}: training finished`, key: `run:${j.id}` }); // [NEON]
-  ctx.requestPause(`${j.name} finished`, false);
+  ctx.requestPause(`${j.name} finished`, pauseImportant);
 }
 
 /** Backfills deterministic headroom multipliers on models loaded from saves predating random ceilings. */

@@ -9,6 +9,7 @@ import type { AreaId } from '#engine/core/types.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { modelStandings } from '#engine/systems/models/standing.ts';
+import { select } from '#ui/app/ui-state.ts';
 import { command } from '#ui/bridge/command.ts';
 import { useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
@@ -23,19 +24,29 @@ interface AreaBucket {
   outclassedIdle: number;
 }
 
+interface UnreleasedItem {
+  id: string;
+  name: string;
+  areaName: string;
+  ageDays: number;
+}
+
 export interface PortfolioView {
   buckets: AreaBucket[];
   latestArea: string;
   rlOpen: boolean;
   autoRetire: boolean;
+  unreleased: UnreleasedItem[];
   total: number;
 }
 
 export function portfolioView(g: Game): PortfolioView {
   const list = g.state.models.list;
+  const day = g.state.time.day;
   const standings = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1);
   const byArea = new Map<string, string[]>();
   const outclassedByArea = new Map<string, number>();
+  const unreleased: UnreleasedItem[] = [];
   for (let i = list.length - 1; i >= 0; i--) {
     const m = list[i]!;
     const arr = byArea.get(m.area);
@@ -44,6 +55,14 @@ export function portfolioView(g: Game): PortfolioView {
     const st = standings.get(m.id);
     if (!m.retired && st?.tier === 'outclassed' && !st.inUse) {
       outclassedByArea.set(m.area, (outclassedByArea.get(m.area) ?? 0) + 1);
+    }
+    if (!m.retired && m.internal) {
+      unreleased.push({
+        id: m.id,
+        name: m.name,
+        areaName: g.content.byId.areas.get(m.area)?.name ?? m.area,
+        ageDays: Math.max(0, Math.floor(day - m.day)),
+      });
     }
   }
   const buckets: AreaBucket[] = [];
@@ -54,7 +73,7 @@ export function portfolioView(g: Game): PortfolioView {
   }
   const latestArea = list.at(-1)?.area ?? buckets[0]?.area ?? 'vision';
   const rlOpen = (g.content.tuning.models?.rlMethods ?? []).some((m) => isUnlocked(g.state, m.unlock));
-  return { buckets, latestArea, rlOpen, autoRetire: g.state.models.autoRetireOutclassed, total: list.length };
+  return { buckets, latestArea, rlOpen, autoRetire: g.state.models.autoRetireOutclassed, unreleased, total: list.length };
 }
 
 function Models() {
@@ -85,6 +104,24 @@ function Models() {
           </fieldset>
         )}
       </header>
+      {d.unreleased.length > 0 && (
+        <aside class={css['unreleasedBar']} aria-label="Unreleased models" data-testid="unreleased-banner">
+          <div class={css['unreleasedHead']}>
+            <b>
+              {d.unreleased.length} unreleased {d.unreleased.length === 1 ? 'model' : 'models'} kept internal
+            </b>
+            <span class={k['muted']}>Not on public leaderboards yet — tap to release or retire</span>
+          </div>
+          <div class={css['unreleasedChips']}>
+            {d.unreleased.map((u) => (
+              <button key={u.id} type="button" class={`${k['btn']} ${k['small']}`} onClick={() => select({ kind: 'model', id: u.id })}>
+                {u.name} · {u.areaName}
+                {u.ageDays >= 60 ? ` (${Math.floor(u.ageDays / 30)} mo)` : ''}
+              </button>
+            ))}
+          </div>
+        </aside>
+      )}
       <div class={css['manageBar']}>
         <label class={css['autoRetire']}>
           <input

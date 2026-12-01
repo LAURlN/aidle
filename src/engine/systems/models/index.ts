@@ -13,7 +13,7 @@ import { marketChanged, marketMods, marketTick, productCommands } from './produc
 import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, repairModels, running, trainCompute, trainDemand } from './training.ts';
 import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick, seedRivalHistory } from './rivals.ts';
 import { RIVAL_LAB, rivalSimTick } from './rival-sim.ts';
-import { standingCommands, tickAutoRetire } from './standing.ts';
+import { standingCommands, tickAutoRetire, tickInternalReminders } from './standing.ts';
 import { emptyFlows, initModels, JOB, MODEL, PRODUCT, PRODUCT_FLOW, REPORT, RIVAL, RIVAL_HISTORY, RL_RUN, SEG_FLOW, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
 export type { BaseRun, Job, ModelEntry, ModelsState, Product, Report, RivalHistoryEntry, RivalModel, RlRun } from './state.ts';
@@ -264,6 +264,7 @@ export const models = defineSystem({
     advanceJobs(ctx, t);
     autopilot(ctx, t);
     tickAutoRetire(ctx);
+    tickInternalReminders(ctx);
     const next = computeFlows(ctx, t, due);
     if (flowsChanged(ctx.slice.flows, next)) ctx.markDirty();
     ctx.slice.flows = next;
@@ -341,6 +342,7 @@ export const models = defineSystem({
       const m = ctx.slice.list.find((x) => x.id === p.id);
       if (!m || m.retired) return fail('Unknown model');
       m.retired = true;
+      if (ctx.slice.pendingReview === p.id) ctx.slice.pendingReview = '';
       ctx.markDirty();
       return ok;
     },

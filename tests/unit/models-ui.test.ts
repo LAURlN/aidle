@@ -10,6 +10,7 @@ import { reportProps } from '#ui/panels/lab-models/reports.tsx';
 import { axesForArea, defaultFocusForArea, presetsForArea } from '#ui/panels/lab-training/FocusPicker.tsx';
 import { rlFuzzyPreview } from '#ui/panels/lab-training/PostTrainForm.tsx';
 import { pretrainPreview } from '#ui/panels/lab-training/RunConfig.tsx';
+import { reviewView } from '#ui/app/ModelReadyModal.tsx';
 import { frontierPriceData } from '#ui/panels/lab-frontier/price-data.ts';
 import { researchFocusView } from '#ui/panels/research-focus/index.tsx';
 import { unlockRoadmapOf } from '#ui/panels/research-papers/Roadmap.tsx';
@@ -222,5 +223,41 @@ describe('hidden ceilings & pre-RL UI', () => {
     expect(Number(card[2])).toBeCloseTo(expectedAi, 1);
     expect(Number(rep?.headline.value)).toBeCloseTo(expectedAi, 1);
     expect(pt.aiIndex).toBeCloseTo(expectedAi, 1);
+  });
+
+  it('opens a review pop-up with benchmarks, auto-pauses per settings, supports keepInternal/release/retire, and reminds after 60 days', () => {
+    const g = freshLab(['text_area']);
+    g.meta.settings.autoPause = 'important';
+    expect(g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 }).ok).toBe(true);
+    g.advance(days(7) + 1);
+    const m = g.state.models.list[0]!;
+    expect(g.state.models.pendingReview).toBe(m.id);
+    expect(g.state.clock.paused).toBe(true);
+
+    const rev = reviewView(g, null);
+    expect(rev).not.toBeNull();
+    expect(rev!.id).toBe(m.id);
+    expect(rev!.benchmarks.length).toBeGreaterThan(0);
+    expect(rev!.autoPaused).toBe(true);
+
+    // Keep internal clears the review pop-up while leaving the model unreleased.
+    expect(g.dispatch('models/keepInternal', { id: m.id })).toEqual({ ok: true });
+    expect(g.state.models.pendingReview).toBe('');
+    expect(m.internal).toBe(true);
+    expect(reviewView(g, null)).toBeNull();
+    expect(portfolioView(g).unreleased.map((u) => u.id)).toContain(m.id);
+
+    // After 60+ in-game days sitting unreleased, a one-time stale reminder fires.
+    g.meta.settings.autoPause = 'never';
+    g.outbox.drain();
+    g.advance(days(62));
+    const notices = g.outbox.drain();
+    expect(notices.some((n) => n.type === 'toast' && n.key === `unreleased:${m.id}`)).toBe(true);
+    expect(m.internalReminded).toBeGreaterThan(0);
+
+    // Releasing later clears internal status cleanly.
+    expect(g.dispatch('models/release', { id: m.id, priceClass: 'budget' })).toEqual({ ok: true });
+    expect(m.internal).toBe(false);
+    expect(portfolioView(g).unreleased).toHaveLength(0);
   });
 });

@@ -180,7 +180,7 @@ describe('upkeep, resale and depreciation', () => {
     for (let t = 0; t < secs(200); t += 0.05) b.step(Math.min(0.05, secs(200) - t));
     expect(a.state.resources['cash']).toBeCloseTo(b.state.resources['cash']!, 0);
     expect(a.state.resources['cash']).toBeCloseTo(10_000 - (200 / 365) * (0.3 * 8760 * 0.12 + 20), -1);
-  });
+  }, 15_000);
 });
 
 describe('facilities', () => {

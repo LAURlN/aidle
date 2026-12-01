@@ -34,13 +34,20 @@
   color: var(--ink);
 }
 
+.card[data-internal] {
+  border-style: dashed;
+  border-color: var(--raceway);
+  background: var(--paper);
+}
+
 button.card:hover {
   border-color: var(--ink-3);
 }
 
 .title {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-md);
 }
@@ -54,12 +61,50 @@ button.card:hover {
 }
 
 .tagInternal {
-  padding: 0 var(--sp-2);
-  border: 1px dashed var(--research);
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--raceway);
   border-radius: var(--r);
+  background: var(--raceway);
   font-size: var(--fs-xs);
-  font-weight: 650;
-  color: var(--research);
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  color: var(--on-raceway);
+}
+
+.tagInternal[data-stale] {
+  border-color: var(--heat);
+  background: var(--heat);
+  color: var(--on-ink);
+}
+
+.internalNote {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.unreleasedBar {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px dashed var(--raceway);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.unreleasedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.unreleasedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
 }
 
 .releaseBox {
@@ -290,18 +335,9 @@ button.card:hover {
   border-radius: 2px;
 }
 
-.keyBase {
-  background: var(--ink-3);
-}
-
-.keyLayer {
-  background: var(--run);
-}
-
-.keyHack {
-  background: var(--heat);
-  opacity: 0.55;
-}
+.keyBase { background: var(--ink-3); }
+.keyLayer { background: var(--run); }
+.keyHack { background: var(--heat); opacity: 0.55; }
 
 /* ── detail actions ─────────────────────────────────────── */
 
@@ -328,30 +364,9 @@ button.card:hover {
   color: var(--ink-2);
 }
 
-.box h4 {
-  font-size: var(--fs-sm);
-  font-weight: 750;
-}
-
-.box > button,
-.box > fieldset {
-  justify-self: start;
-}
-
-.box > button {
-  min-height: var(--tap);
-}
-
-.preview[data-tone='bad'] {
-  color: var(--heat);
-}
-
-.box .seg,
-.box [role='radiogroup'] {
-  flex-wrap: wrap;
-}
-
-.preview {
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
-}
+.box h4 { font-size: var(--fs-sm); font-weight: 750; }
+.box > button, .box > fieldset { justify-self: start; }
+.box > button { min-height: var(--tap); }
+.box .seg, .box [role='radiogroup'] { flex-wrap: wrap; }
+.preview { font-size: var(--fs-sm); color: var(--ink-2); }
+.preview[data-tone='bad'] { color: var(--heat); }

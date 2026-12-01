@@ -123,7 +123,7 @@ export function AAIndex({
                           <b>{p.name}</b>
                           {i === 0 && <span aria-label="leader"> ♛</span>}
                           {p.size && <span class={css['sizeTag']}>{p.size}</span>}
-                          {p.internal && <span class={css['sizeTag']}>internal</span>}
+                          {p.internal && <span class={css['unreleasedTag']}>UNRELEASED</span>}
                           {won && <span class={css['crownTag']}>★ {won}</span>}
                         </span>
                         <b class={`${k['num']} ${css['barVal']}`}>
@@ -180,6 +180,7 @@ export function AAIndex({
                           <button type="button" class={css['rowBtn']} onClick={() => select({ kind: 'model', id: p.modelId })}>
                             <b>
                               {p.name}
+                              {p.internal && <span class={css['unreleasedTag']}> UNRELEASED</span>}
                               {pareto && <span class={css['paretoTag']}> Pareto</span>}
                             </b>
                             <small>
@@ -195,6 +196,7 @@ export function AAIndex({
                           <>
                             <b>
                               {p.name}
+                              {p.internal && <span class={css['unreleasedTag']}> UNRELEASED</span>}
                               {pareto && <span class={css['paretoTag']}> Pareto</span>}
                             </b>
                             <small>

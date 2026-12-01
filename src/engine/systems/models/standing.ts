@@ -245,6 +245,23 @@ export function retireOutclassedModels(ctx: SystemCtx<ModelsState>, area?: AreaI
   return retired;
 }
 
+/** Days an unreleased internal model sits before a reminder toast/log fires. */
+export const STALE_INTERNAL_DAYS = 60;
+
+/** Sends a one-time deterministic reminder when an internal model sits unreleased for 60+ in-game days. */
+export function tickInternalReminders(ctx: SystemCtx<ModelsState>): void {
+  const day = ctx.state.time.day;
+  for (const m of ctx.slice.list) {
+    if (!m.internal || m.retired || m.id === ctx.slice.pendingReview) continue;
+    if (m.internalReminded === 0 && day - m.day >= STALE_INTERNAL_DAYS) {
+      m.internalReminded = m.day + STALE_INTERNAL_DAYS;
+      const text = `${m.name} has been sitting unreleased for 2 months — release or retire it in Lab › Models.`;
+      ctx.log(text);
+      ctx.outbox.push({ type: 'toast', text, key: `unreleased:${m.id}` });
+    }
+  }
+}
+
 /** Runs auto-retire during tick if enabled and there are ≥ 2 live models in any area. */
 export function tickAutoRetire(ctx: SystemCtx<ModelsState>): void {
   if (!ctx.slice.autoRetireOutclassed) return;
@@ -280,10 +297,23 @@ export const standingCommands = {
     }
     const wasInternal = m.internal;
     m.internal = false;
+    m.internalReminded = 0;
+    if (ctx.slice.pendingReview === p.id) ctx.slice.pendingReview = '';
     if (wasInternal) {
       const tier = m.releasePriceClass ? ` in ${PRICE_CLASS_LABEL[m.releasePriceClass as PriceClass]} class` : '';
       ctx.log(`Released ${m.name}${tier}.`);
     }
+    ctx.markDirty();
+    return { ok: true };
+  },
+
+  /** Acknowledge a newly trained model and keep it internal for now (can be released later anytime). */
+  keepInternal(ctx: SystemCtx<ModelsState>, p: { id: string }): CommandResult {
+    const m = ctx.slice.list.find((x) => x.id === p.id);
+    if (!m || m.retired) return { ok: false, reason: 'Unknown model' };
+    m.internal = true;
+    if (ctx.slice.pendingReview === p.id) ctx.slice.pendingReview = '';
+    ctx.log(`Kept ${m.name} internal. Release it anytime from Lab › Models.`);
     ctx.markDirty();
     return { ok: true };
   },
@@ -294,6 +324,8 @@ export const standingCommands = {
     if (!m || m.retired) return { ok: false, reason: 'Unknown model' };
     if (ctx.slice.products.some((prod) => prod.model === m.id)) return { ok: false, reason: 'Take the product off the market first' };
     m.internal = true;
+    m.internalReminded = 0;
+    if (ctx.slice.pendingReview === p.id) ctx.slice.pendingReview = '';
     ctx.markDirty();
     return { ok: true };
   },

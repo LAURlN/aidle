@@ -61,6 +61,7 @@ export function cardView(g: Game, id: string): (string | number)[] {
       else standingText = `${prefix}Not #1 in any category`;
     }
   }
+  const ageDays = m.internal && !m.retired ? Math.max(0, Math.floor(g.state.time.day - m.day)) : 0;
   const layers = showRl ? m.post.flatMap((r) => [methods.find((x) => x.id === r.method)?.name ?? r.method, r.gain, r.gain > 0 ? r.rewardHack / r.gain : 0]) : [];
   return [
     m.name,
@@ -78,6 +79,7 @@ export function cardView(g: Game, id: string): (string | number)[] {
     serveText,
     standingTier,
     standingText,
+    ageDays,
     ...layers,
   ];
 }
@@ -114,7 +116,7 @@ export function StackBar({ layers, label }: { layers: { name: string; gain: numb
 export function ModelCard({ id, interactive = true }: { id: string; interactive?: boolean }) {
   const v = useView((g) => cardView(g, id), [id], shallowEq).value;
   if (v.length === 0) return null;
-  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, priceText, serveText, standingTier, standingText, ...rest] = v as [
+  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, priceText, serveText, standingTier, standingText, ageDays, ...rest] = v as [
     string,
     string,
     string,
@@ -130,23 +132,30 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
     string,
     string,
     string,
+    number,
     ...(string | number)[],
   ];
   const layers: { name: string; gain: number; hack: number }[] = [];
   for (let i = 0; i + 2 < rest.length; i += 3) layers.push({ name: String(rest[i]), gain: Number(rest[i + 1]), hack: Number(rest[i + 2]) });
   const summary = showRl ? `${name}: base ${capText}, ${count} RL ${count === 1 ? 'layer' : 'layers'}, AI Index ${bench}.` : `${name}: AI Index ${bench}.`;
+  const ageLabel = ageDays >= 60 ? ` · ${Math.floor(ageDays / 30)} mo` : ageDays >= 30 ? ' · 1 mo' : '';
   const body = (
     <>
       <span class={css['title']}>
         <b>{name}</b>
         {retired === 1 && <span class={css['tag']}>retired</span>}
         {retired === 2 && (
-          <span class={css['tagInternal']} data-testid="internal-badge">
-            internal
+          <span class={css['tagInternal']} data-stale={ageDays >= 60 || undefined} data-testid="internal-badge">
+            UNRELEASED{ageLabel}
           </span>
         )}
       </span>
       <span class={css['kind']}>{kind}</span>
+      {retired === 2 && (
+        <span class={css['internalNote']}>
+          Internal only — off public leaderboards. Tap to release, keep internal, or retire.
+        </span>
+      )}
       {standingText && (
         <span class={css['banner']} data-standing={standingTier}>
           {standingText}
@@ -189,10 +198,19 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
     </>
   );
   return interactive ? (
-    <button type="button" class={`${k['card']} ${css['card']}`} onClick={() => select({ kind: 'model', id })} aria-label={`${name}: details`} data-testid={`model-${id}`}>
+    <button
+      type="button"
+      class={`${k['card']} ${css['card']}`}
+      data-internal={retired === 2 || undefined}
+      onClick={() => select({ kind: 'model', id })}
+      aria-label={`${name}: details`}
+      data-testid={`model-${id}`}
+    >
       {body}
     </button>
   ) : (
-    <div class={`${k['card']} ${css['card']}`}>{body}</div>
+    <div class={`${k['card']} ${css['card']}`} data-internal={retired === 2 || undefined}>
+      {body}
+    </div>
   );
 }
