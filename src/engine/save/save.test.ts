@@ -50,7 +50,8 @@ describe('save round-trip', () => {
       }),
       { numRuns: 40 },
     );
-  });
+    // Plays 40 games (~2 s alone); the full parallel suite can push it past the 5 s default.
+  }, 20_000);
 
   it('export → import round-trips through the AIDLE1 string', () => {
     const g = playedGame([0, 0, 1, 2, 3, 3]);
