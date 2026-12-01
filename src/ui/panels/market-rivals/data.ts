@@ -53,6 +53,7 @@ export interface DotView {
 export interface ParetoAreaView {
   area: string;
   name: string;
+  refPrice: number;
   dots: DotView[];
   /** Your best live model's benchmark score in this area (0 if none). */
   youBest: number;
@@ -198,6 +199,7 @@ export function paretoAreasOf(g: Game): ParetoAreaView[] {
     out.push({
       area: a.id,
       name: a.name,
+      refPrice: t.refPrice[a.id] ?? 1,
       dots: paretoOf(g, a.id, false),
       youBest: round(bestModel, 1),
       isIndex: a.id === t.indexArea,

@@ -6,7 +6,7 @@
  * changes; the button reads the paper.
  * [NEON] copy is placeholder.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ResearchNodeDef } from '#engine/core/content.ts';
 import { nodeCost, nodeStatus, visibleNodes, yearOf, yearsEarly } from '#engine/systems/research/formula.ts';
 import { papersScrollLeft, select } from '#ui/app/ui-state.ts';
@@ -17,14 +17,17 @@ import k from '#ui/kit/kit.module.css';
 import { StatTile, ValueTile } from '#ui/kit/StatTile.tsx';
 import type { PanelComponents } from '../types.ts';
 import css from './papers.module.css';
-import { detailStat, effectText, focusColumn, layoutTree, scrollLeftForColumn, type TreeLayout } from './tree.ts';
+import { Roadmap } from './Roadmap.tsx';
+import { detailStat, effectText, focusColumn, layoutTree, paperUnlockLabels, scrollLeftForColumn, type TreeLayout } from './tree.ts';
 
 // DAG geometry in CSS px; papers.module.css mirrors these numbers.
-const COL_W = 196;
+const COL_W = 204;
 const GAP_X = 28;
-const NODE_H = 140;
+const NODE_H = 168;
 const GAP_Y = 10;
 const HEAD_H = 30;
+
+type TreeTab = 'all' | 'active' | 'roadmap';
 
 const STATUS_GLYPH = { done: '✓', open: '○', locked: '·' } as const;
 
@@ -35,20 +38,27 @@ function useVisible(): string[] {
 
 function Paper({ node }: { node: ResearchNodeDef }) {
   const g = game();
-  const [status = 'locked', cost = '', early = '0.0', ready = '0', factor = ''] = useView(
+  const [status = 'locked', cost = '', early = '0.0', ready = '0', factor = '', prereqKey = ''] = useView(
     (gm) => {
       const rules = gm.content.tuning.research;
       const st = nodeStatus(node, gm.state.research.done);
       const year = yearOf(gm.state, gm.content);
       const price = rules ? nodeCost(node, rules, year) : node.cost;
       const have = gm.state.resources[rules?.insight ?? 'insight'] ?? 0;
-      return [st, fmt.num(price), yearsEarly(node, year).toFixed(1), st === 'open' && have >= price ? '1' : '0', fmt.mult(price / node.cost)];
+      const pq = (node.prereqs ?? []).map((pid) => (gm.state.research.done[pid] !== undefined ? '1' : '0')).join('');
+      return [st, fmt.num(price), yearsEarly(node, year).toFixed(1), st === 'open' && have >= price ? '1' : '0', fmt.mult(price / node.cost), pq];
     },
     [node.id],
     shallowEq,
   ).value;
   const stat = detailStat(node);
   const effect = effectText(node, g.content);
+  const unlocks = paperUnlockLabels(node.id, g.content);
+  const prereqs = (node.prereqs ?? []).map((pid, i) => ({
+    id: pid,
+    name: g.content.byId.research.get(pid)?.name ?? pid,
+    done: prereqKey[i] === '1',
+  }));
   const yrs = Number(early);
   // The year is the tier heading; a row only adds how far ahead of history it is.
   const when = status !== 'done' && yrs > 0 ? `${early} yr early · cost ${factor}` : '';
@@ -58,9 +68,22 @@ function Paper({ node }: { node: ResearchNodeDef }) {
         <span aria-hidden="true" class={css['glyph']}>
           {STATUS_GLYPH[status as keyof typeof STATUS_GLYPH]}
         </span>
-        {node.name}
+        <span>{node.name}</span>
       </span>
+      {unlocks.length > 0 && <span class={css['unlockPill']}>Unlocks: {unlocks.join(' · ')}</span>}
       <span class={css['effect']}>{effect}</span>
+      {prereqs.length > 0 && status !== 'done' && (
+        <span class={css['prereqs']}>
+          Requires:{' '}
+          {prereqs.map((p, idx) => (
+            <span key={p.id} data-done={p.done || undefined}>
+              {idx > 0 ? ' · ' : ''}
+              {p.done ? '✓ ' : '○ '}
+              {p.name}
+            </span>
+          ))}
+        </span>
+      )}
       {when && <span class={css['when']}>{when}</span>}
     </>
   );
@@ -121,11 +144,16 @@ function Edges({ layout, ids }: { layout: TreeLayout; ids: string[] }) {
 
 function Tree() {
   const g = game();
+  const [tab, setTab] = useState<TreeTab>('all');
   const ids = useVisible();
-  const nodes = ids.flatMap((id) => {
+  const doneIds = useView((gm) => Object.keys(gm.state.research.done).toSorted(), [], shallowEq).value;
+  const doneSet = new Set(doneIds);
+  const allNodes = ids.flatMap((id) => {
     const n = g.content.byId.research.get(id);
     return n ? [n] : [];
   });
+  const nodes = tab === 'active' ? allNodes.filter((n) => !doneSet.has(n.id)) : allNodes;
+  const shownIds = nodes.map((n) => n.id);
   const layout = layoutTree(nodes);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef<number | null>(null);
@@ -155,7 +183,7 @@ function Tree() {
     const clamped = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
     autoScrollRef.current = clamped;
     el.scrollTo({ left: clamped, behavior: 'instant' });
-  }, []);
+  }, [tab]);
   const onScroll = (): void => {
     const el = scrollerRef.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -168,27 +196,46 @@ function Tree() {
   };
   return (
     <section class={`${k['card']} ${css['treeCard']}`} aria-label="Papers">
-      <div class={k['cardHead']}>
-        <h3>Papers</h3>
-        <span class={k['muted']}>Read early and each year ahead doubles the cost</span>
-      </div>
-      <div class={css['scroll']} ref={scrollerRef} onScroll={onScroll} data-testid="papers-scroll">
-        <div class={css['tree']} style={{ '--cols': String(layout.years.length) }}>
-          <Edges layout={layout} ids={ids} />
-          {layout.years.map((year) => (
-            <section key={year} class={css['tier']} aria-label={`Papers from ${year}`}>
-              <h4 class={css['year']}>{year}</h4>
-              <ul class={css['list']}>
-                {nodes
-                  .filter((n) => Math.floor(n.hist) === year)
-                  .map((n) => (
-                    <Paper key={n.id} node={n} />
-                  ))}
-              </ul>
-            </section>
-          ))}
+      <div class={css['treeHead']}>
+        <div>
+          <h3>Papers</h3>
+          <span class={k['muted']}>Read early and each year ahead doubles the cost. Features unlock directly from papers.</span>
         </div>
+        <fieldset class={k['seg']} aria-label="Papers view" data-testid="papers-filter">
+          <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')}>
+            All papers
+          </button>
+          <button type="button" aria-pressed={tab === 'active'} onClick={() => setTab('active')}>
+            Ready &amp; next
+          </button>
+          <button type="button" aria-pressed={tab === 'roadmap'} onClick={() => setTab('roadmap')}>
+            Unlock roadmap
+          </button>
+        </fieldset>
       </div>
+      {tab === 'roadmap' ? (
+        <Roadmap />
+      ) : nodes.length === 0 ? (
+        <p class={k['empty']}>Every visible paper has been read.</p>
+      ) : (
+        <div class={css['scroll']} ref={scrollerRef} onScroll={onScroll} data-testid="papers-scroll">
+          <div class={css['tree']} style={{ '--cols': String(layout.years.length) }}>
+            <Edges layout={layout} ids={shownIds} />
+            {layout.years.map((year) => (
+              <section key={year} class={css['tier']} aria-label={`Papers from ${year}`}>
+                <h4 class={css['year']}>{year}</h4>
+                <ul class={css['list']}>
+                  {nodes
+                    .filter((n) => Math.floor(n.hist) === year)
+                    .map((n) => (
+                      <Paper key={n.id} node={n} />
+                    ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

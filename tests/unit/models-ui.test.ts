@@ -9,6 +9,8 @@ import { reportProps } from '#ui/panels/lab-models/reports.tsx';
 import { axesForArea, defaultFocusForArea, presetsForArea } from '#ui/panels/lab-training/FocusPicker.tsx';
 import { rlFuzzyPreview } from '#ui/panels/lab-training/PostTrainForm.tsx';
 import { researchFocusView } from '#ui/panels/research-focus/index.tsx';
+import { unlockRoadmapOf } from '#ui/panels/research-papers/Roadmap.tsx';
+import { paperUnlockLabels } from '#ui/panels/research-papers/tree.ts';
 
 const days = (d: number): number => simSecForDays(d, 1, content.pacing.calendar);
 
@@ -94,5 +96,27 @@ describe('hidden ceilings & pre-RL UI', () => {
     expect(presetsForArea('text').length).toBeGreaterThanOrEqual(4);
     expect(defaultFocusForArea('vision', content)['coding']).toBe(0);
     expect(defaultFocusForArea('vision', content)['speed']).toBeGreaterThan(0);
+  });
+
+  it('unlocks Distillation immediately from the Knowledge distillation paper and exposes paper unlocks on the roadmap', () => {
+    const g = freshLab(['research_hub']);
+    g.state.research.done['relu_dropout'] = 0;
+    g.state.research.done['adam'] = 0;
+    g.state.research.done['batchnorm'] = 0;
+    g.state.research.done['resnet'] = 0;
+    g.state.resources['insight'] = 1e6;
+    expect(g.state.unlocks['distill']).toBeUndefined();
+    expect(g.dispatch('research/buy', { node: 'knowledge_distill' })).toEqual({ ok: true });
+    expect(g.state.unlocks['distill']).toBeDefined();
+
+    expect(paperUnlockLabels('knowledge_distill', content)).toContain('Distillation');
+    expect(paperUnlockLabels('few_shot', content)).toContain('Launch Table');
+    const roadmap = unlockRoadmapOf(g);
+    const distillItem = roadmap.find((x) => x.id === 'distill');
+    expect(distillItem?.unlocked).toBe(true);
+    expect(distillItem?.source).toBe('paper');
+    const launchItem = roadmap.find((x) => x.id === 'launch_table');
+    expect(launchItem?.source).toBe('paper');
+    expect(launchItem?.requirement).toContain('Few-shot learners');
   });
 });

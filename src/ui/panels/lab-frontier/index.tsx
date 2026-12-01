@@ -13,6 +13,7 @@ import k from '#ui/kit/kit.module.css';
 import { StatBreakdown } from '#ui/kit/StatBreakdown.tsx';
 import { Tip } from '#ui/kit/Tip.tsx';
 import type { PanelComponents } from '../types.ts';
+import { AAIndex } from './AAIndex.tsx';
 import { Chart } from './Chart.tsx';
 import { frontierAreas, frontierData, type FrontierData, type LabTone } from './data.ts';
 import { LabGlyph, type GlyphKind } from './LabGlyph.tsx';
@@ -112,11 +113,14 @@ function ReleaseTable({ d, hidden }: { d: FrontierData; hidden: ReadonlySet<stri
   );
 }
 
+type FrontierMode = 'index' | 'price' | 'speed' | 'time';
+
 function Frontier() {
   const [pick, setPick] = useState<string | null>(null);
-  const [mode, setMode] = useState<'time' | 'price'>('time');
+  const [mode, setMode] = useState<FrontierMode>('index');
   const defaultArea = useView((g) => {
     const areas = frontierAreas(g);
+    if (areas.some((a) => a.id === 'text')) return 'text';
     const latest = g.state.models.list.at(-1)?.area;
     if (latest && areas.some((a) => a.id === latest)) return latest;
     return areas[0]?.id ?? 'vision';
@@ -124,7 +128,7 @@ function Frontier() {
   const activeArea = pick ?? defaultArea;
   const json = useView((g) => JSON.stringify(frontierData(g, activeArea)), [activeArea]).value;
   const d = JSON.parse(json) as FrontierData;
-  const priceJson = useView((g) => (mode === 'price' ? JSON.stringify(frontierPriceData(g, activeArea)) : ''), [activeArea, mode]).value;
+  const priceJson = useView((g) => (mode !== 'time' ? JSON.stringify(frontierPriceData(g, activeArea)) : ''), [activeArea, mode]).value;
   const priceData = priceJson ? (JSON.parse(priceJson) as FrontierPriceData) : null;
   const [hiddenList, setHiddenList] = useState<string[]>([]);
   const hidden = new Set(hiddenList);
@@ -132,24 +136,35 @@ function Frontier() {
     setHiddenList((prev) => (prev.includes(labId) ? prev.filter((id) => id !== labId) : [...prev, labId]));
   };
 
+  const subtitle =
+    mode === 'index'
+      ? `Total Artificial Intelligence Index for current live ${d.areaName.toLowerCase()} models.`
+      : mode === 'price'
+        ? `${d.areaName} AI Index vs blended price ($/M tokens) with dynamic Pareto price classes.`
+        : mode === 'speed'
+          ? `${d.areaName} AI Index vs output speed (tok/s) and time-to-first-token latency.`
+          : `${d.areaName} benchmark capability over time across your lab and rivals.`;
+
   return (
     <section class={`${k['card']} ${css['card']}`} aria-label="Frontier">
       <header class={css['head']}>
         <div>
-          <h2>Frontier</h2>
-          <p class={k['muted']}>
-            {mode === 'price'
-              ? `${d.areaName} models ordered by price class and benchmark capability.`
-              : `${d.areaName} benchmark capability over time across your lab and rivals.`}
-          </p>
+          <h2>{mode === 'index' ? 'Total Artificial Intelligence Index' : 'Frontier'}</h2>
+          <p class={k['muted']}>{subtitle}</p>
         </div>
         <div class={css['headRight']}>
           <fieldset class={k['seg']} aria-label="Chart view" data-testid="frontier-mode">
-            <button type="button" aria-pressed={mode === 'time'} onClick={() => setMode('time')}>
-              Over time
+            <button type="button" aria-pressed={mode === 'index'} onClick={() => setMode('index')}>
+              AI Index
             </button>
             <button type="button" aria-pressed={mode === 'price'} onClick={() => setMode('price')}>
-              Price &amp; performance
+              Price
+            </button>
+            <button type="button" aria-pressed={mode === 'speed'} onClick={() => setMode('speed')}>
+              Speed
+            </button>
+            <button type="button" aria-pressed={mode === 'time'} onClick={() => setMode('time')}>
+              Over time
             </button>
           </fieldset>
           {d.areas.length > 1 && (
@@ -169,8 +184,10 @@ function Frontier() {
           </p>
         </div>
       </header>
-      {mode === 'price' && priceData ? (
-        <PriceChart data={priceData} hidden={hidden} onToggle={toggleLab} />
+      {mode === 'index' && priceData ? (
+        <AAIndex data={priceData} hidden={hidden} onToggle={toggleLab} />
+      ) : (mode === 'price' || mode === 'speed') && priceData ? (
+        <PriceChart data={priceData} axis={mode} hidden={hidden} onToggle={toggleLab} />
       ) : (
         <>
           <div class={css['body']}>

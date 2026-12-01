@@ -5,7 +5,7 @@
  * line and full breakdown table below. [NEON] copy is placeholder.
  */
 import { useState } from 'preact/hooks';
-import { PRICE_CLASSES, PRICE_CLASS_LABEL, type PriceClass } from '#engine/systems/models/pricing.ts';
+import { bestAtOrUnderClasses, PRICE_CLASSES, PRICE_CLASS_LABEL, withinPriceClass, wonClassesLabel, type PriceClass } from '#engine/systems/models/pricing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
 import { frontierOf, type Axis, type DotView, type ParetoAreaView } from './data.ts';
@@ -29,12 +29,8 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
   if (!active) return null;
 
   const priced = active.dots.filter((d) => d.price > 0);
-  const bestByClass = new Map<PriceClass, string>();
-  for (const pc of PRICE_CLASSES) {
-    const top = priced.filter((d) => d.priceClass === pc).reduce<DotView | undefined>((b, d) => (!b || d.ii > b.ii ? d : b), undefined);
-    if (top) bestByClass.set(pc, top.id);
-  }
-  const dots = axis === 'price' ? priced.filter((d) => priceClass === 'all' || d.priceClass === priceClass) : active.dots;
+  const bestByClass = bestAtOrUnderClasses(priced, active.refPrice, (d) => d.ii);
+  const dots = axis === 'price' ? priced.filter((d) => priceClass === 'all' || withinPriceClass(d.price, active.refPrice, priceClass)) : active.dots;
   const ii = active.youBest;
   const { front, delta } = frontierOf(dots, axis);
   const xv = (d: DotView): number => Math.log10(axis === 'price' ? d.price : d.speed);
@@ -98,7 +94,7 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
             </button>
             {PRICE_CLASSES.map((pc) => (
               <button key={pc} type="button" aria-pressed={priceClass === pc} onClick={() => setPriceClass(pc)}>
-                {PRICE_CLASS_LABEL[pc]}
+                {pc === 'flagship' ? PRICE_CLASS_LABEL[pc] : `≤ ${PRICE_CLASS_LABEL[pc]}`}
               </button>
             ))}
           </fieldset>
@@ -181,19 +177,19 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
           </thead>
           <tbody>
             {dots.map((d, i) => {
-              const bestInClass = d.price > 0 && bestByClass.get(d.priceClass) === d.id;
+              const won = d.price > 0 ? wonClassesLabel(d.id, bestByClass) : '';
               return (
                 <tr key={d.id} data-you={d.you || undefined}>
                   <th scope="row">
                     <b>
                       {d.name}
-                      {bestInClass && <span class={css['classBest']}> ★ {d.priceClassLabel}</span>}
+                      {won && <span class={css['classBest']}> ★ {won}</span>}
                     </b>
                     <small>
                       {d.you
                         ? `you${d.size ? ` · ${d.size}` : ''}${d.estimated ? ' · est. price' : ` · ${fmt.pct(d.share)} share`}`
                         : d.labName}
-                      {d.price > 0 && !bestInClass ? ` · ${d.priceClassLabel}` : ''}
+                      {d.price > 0 ? ` · ${d.priceClassLabel}` : ''}
                       {d.straw && ` · distils ${d.straw}`}
                     </small>
                   </th>

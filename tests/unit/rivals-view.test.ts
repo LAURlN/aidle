@@ -4,6 +4,7 @@ import { content } from '#content/index.ts';
 import { dayAtYear, simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
 import { frontierOf, rivalsView, type DotView } from '#ui/panels/market-rivals/data.ts';
+import { specBenchmarksOf } from '#ui/panels/market-rivals/benchmarks-data.ts';
 
 const cal = content.pacing.calendar;
 
@@ -82,5 +83,25 @@ describe('Market › Rivals view', () => {
     const bySpeed = frontierOf(dots, 'speed');
     // Fastest first: 'dear' is fastest and smartest, so it alone is the frontier.
     expect(bySpeed.front.map((i) => dots[i]!.id)).toEqual(['dear']);
+  });
+
+  it('scores specialization benchmarks per focus (Coding, Creative, Fast, General, Economy) while allowing a supermodel to dominate all', () => {
+    const g = field(2022, ['text_area', 'rivals_vision', 'models_tab']);
+    g.dispatch('models/register', { name: 'Coder-Pro', area: 'text', size: 'pro', focus: { coding: 0.85, reasoning: 0.15 }, runC: 23.0 });
+    g.dispatch('models/register', { name: 'Poet-Pro', area: 'text', size: 'pro', focus: { creative: 0.85, reasoning: 0.15 }, runC: 23.0 });
+    g.dispatch('models/register', { name: 'Zippy-Nano', area: 'text', size: 'nano', focus: { speed: 0.85, reasoning: 0.15 }, runC: 23.2 });
+
+    const textSpec = specBenchmarksOf(g).find((a) => a.area === 'text')!;
+    expect(textSpec.tracks.map((t) => t.id)).toEqual(['general', 'coding', 'creative', 'fast', 'cheap']);
+    expect(textSpec.tracks.find((t) => t.id === 'coding')?.rows.find((r) => r.you)?.modelName).toBe('Coder-Pro');
+    expect(textSpec.tracks.find((t) => t.id === 'creative')?.rows.find((r) => r.you)?.modelName).toBe('Poet-Pro');
+    expect(textSpec.tracks.find((t) => t.id === 'cheap')?.rows.find((r) => r.you)?.modelName).toBe('Zippy-Nano');
+
+    // A much stronger supermodel takes over across general, coding, and creative tracks.
+    g.dispatch('models/register', { name: 'Super-Ultra', area: 'text', size: 'ultra', focus: { reasoning: 0.25, coding: 0.25, creative: 0.25, speed: 0.25 }, runC: 25.5 });
+    const after = specBenchmarksOf(g).find((a) => a.area === 'text')!;
+    for (const id of ['general', 'coding', 'creative'] as const) {
+      expect(after.tracks.find((t) => t.id === id)?.rows.find((r) => r.you)?.modelName).toBe('Super-Ultra');
+    }
   });
 });

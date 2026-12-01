@@ -21,8 +21,9 @@
 import type { Content, LaunchOptionDef, MarketDef, RivalDef, SegmentDef } from '#engine/core/content.ts';
 import { curveAt } from '#engine/core/curve.ts';
 import type { AreaId, Cond } from '#engine/core/types.ts';
-import { rivalFocus } from './bench.ts';
+import { modelContender, rivalContender, rivalFocus, tokensPerSec, type Contender } from './bench.ts';
 import { benchCap, realCap, SEC_PER_DAY } from './formula.ts';
+import { computeSegmentDynamics, type DynamicSeller } from './market-dynamics.ts';
 import { playerBest, rivalBest, worldStandard } from './rivals.ts';
 import { emptyMarket, type MarketFlows, type ModelEntry, type ModelsState, type Product, type ProductFlow, type RivalModel, type SegFlow } from './state.ts';
 
@@ -168,6 +169,8 @@ interface Seller {
   lab: string;
   q: number;
   price: number;
+  speed: number;
+  contender: Contender;
   u: number;
 }
 
@@ -191,7 +194,9 @@ function rivalSellers(env: MarketEnv, s: SegmentDef, pref: number): Seller[] {
     const price = s.pref * def.priceMult * (1 - (t?.priceDecay ?? 0)) ** age;
     let u = -Infinity;
     for (const f of forms) u = Math.max(u, rivalUtility(env, s, def, opt(env.content, f.form), best, price, pref));
-    out.push({ p: -1, lab: def.id, q: best.capability, price, u });
+    const speedRef = t?.speedRefFlops ?? 1e15;
+    const speed = tokensPerSec(speedRef, best.capability, 1, def.focus?.['speed'] ?? 0.2);
+    out.push({ p: -1, lab: def.id, q: best.capability, price, speed, contender: rivalContender(best, def, env.content), u });
   }
   return out;
 }
@@ -233,6 +238,8 @@ export function marketFlows(env: MarketEnv, products: readonly Product[]): Marke
   const pick = products.map(() => 0);
   const segs: SegFlow[] = [];
   const marketYears = new Map<AreaId, number>();
+  const methods = content.tuning.models?.rlMethods ?? [];
+  const speedRef = content.tuning.rivals?.speedRefFlops ?? 1e15;
   for (const s of content.segments) {
     const pref = cutPref(env, s);
     const sellers: Seller[] = [];
@@ -243,15 +250,26 @@ export function marketFlows(env: MarketEnv, products: readonly Product[]): Marke
       const pers = form.personality ? opt(content, p.personality) : undefined;
       const extra = (pers?.segFit?.[s.id] ?? 0) + (pers?.utility ?? 0) + (p.penaltyUntil > env.day ? p.penalty : 0) + (form.licence ? 0 : polish);
       const q = realCap(m);
-      sellers.push({ p: i, lab: '', q, price: prices[i] ?? 0, u: baseUtility(env, s, q, prices[i] ?? 0, pref, hypes[i] ?? 0) + fitOf(env, s, form, m.focus, extra) });
+      const speed = tokensPerSec(speedRef, m.base.runC, sizes.get(m.size)?.serveCost ?? 1, m.focus['speed'] ?? 0, env.serveEff);
+      sellers.push({
+        p: i,
+        lab: '',
+        q,
+        price: prices[i] ?? 0,
+        speed,
+        contender: modelContender(m, methods),
+        u: baseUtility(env, s, q, prices[i] ?? 0, pref, hypes[i] ?? 0) + fitOf(env, s, form, m.focus, extra),
+      });
     });
     const rivals = rivalSellers(env, s, pref);
     const all = [...sellers, ...rivals];
+    const dynSellers: DynamicSeller[] = all.map((x, idx) => ({ idx, q: x.q, price: x.price, speed: x.speed, contender: x.contender }));
+    const dyn = computeSegmentDynamics(content, env.check, env.slice.bench, s, pref, env.bar[s.area] ?? 0, rivals.length, dynSellers);
     const best = all.reduce((b, x) => Math.max(b, x.q), 0);
     const A = adoption(t, s, best, all.length);
     if (!marketYears.has(s.area)) marketYears.set(s.area, marketYear(env, s.area));
-    const size = segmentSize(s, marketYears.get(s.area) ?? env.year);
-    const shares = logitShares(all.map((x) => x.u));
+    const size = segmentSize(s, marketYears.get(s.area) ?? env.year) * dyn.expansion;
+    const shares = logitShares(all.map((x, idx) => x.u + (dyn.utilityDelta[idx] ?? 0)));
     let rivalRevenue = 0;
     all.forEach((x, j) => {
       const spend = size * A * (shares[j] ?? 0);
@@ -271,7 +289,7 @@ export function marketFlows(env: MarketEnv, products: readonly Product[]): Marke
         bySeg.push({ seg: segs.length, p: x.p, tokens: 0, revenue });
       }
     });
-    segs.push({ id: s.id, size, adoption: A, best, pref, mine: 0, all: rivalRevenue, rivals: rivals.length });
+    segs.push({ id: s.id, size, adoption: A, best, pref, mine: 0, all: rivalRevenue, rivals: rivals.length, expansion: dyn.expansion, driver: dyn.driver });
   }
   // Serving: one fill for all, engineers' internal use included.
   const flops = products.map((_, i) => ((tokens[i] ?? 0) * (perToken[i] ?? 0)) / SEC_PER_YEAR);

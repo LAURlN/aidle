@@ -132,7 +132,7 @@ export const rivalsTuning: RivalsDef = {
   priceDecay: 0.3,
   poachDays: 365,
   poachCap: 0.5,
-  focusSlope: 0.6,
+  focusSlope: 1.1,
   focusPivot: 0.2,
   retireAt: 95,
   indexSize: 4,

@@ -122,31 +122,37 @@ describe('Lab › Frontier view', () => {
     expect(txt.areas.map((a) => a.id)).toEqual(['vision', 'text']);
   });
 
-  it('orders models by price class and Pareto frontier in frontierPriceData (a newer Mini beats an older Pro cheaper)', () => {
+  it('orders models by dynamic cumulative price classes and Pareto frontier, excluding retired models', () => {
     const g = Game.create(content, { seed: 19, nowMs: 0 });
     g.meta.settings.autoPause = 'never';
     for (const id of ['train_runs', 'models_tab', 'text_area']) g.state.unlocks[id] = 0;
     g.markDirty();
-    g.dispatch('models/register', { name: 'Old Pro', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 21.0 });
-    g.dispatch('models/register', { name: 'New Mini', area: 'text', size: 'mini', focus: { speed: 0.6, reasoning: 0.4 }, runC: 22.0 });
-    g.dispatch('models/register', { name: 'Flagship Ultra', area: 'text', size: 'ultra', focus: { reasoning: 1 }, runC: 22.5 });
+    g.dispatch('models/register', { name: 'Retired Legacy', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 20.5 });
+    g.dispatch('models/retire', { id: g.state.models.list[0]!.id });
+    g.dispatch('models/register', { name: 'Dominated Standard', area: 'text', size: 'pro', focus: { reasoning: 1 }, runC: 21.0 });
+    g.dispatch('models/register', { name: 'Better Economy Mini', area: 'text', size: 'mini', focus: { speed: 0.6, reasoning: 0.4 }, runC: 22.8 });
+    g.dispatch('models/register', { name: 'Flagship Ultra', area: 'text', size: 'ultra', focus: { reasoning: 1 }, runC: 23.6 });
 
     const pd = frontierPriceData(g, 'text');
-    const oldPro = pd.points.find((p) => p.name === 'Old Pro')!;
-    const newMini = pd.points.find((p) => p.name === 'New Mini')!;
+    // Retired models stay off the live Artificial Analysis Index.
+    expect(pd.points.some((p) => p.name === 'Retired Legacy')).toBe(false);
+    const stdModel = pd.points.find((p) => p.name === 'Dominated Standard')!;
+    const ecoMini = pd.points.find((p) => p.name === 'Better Economy Mini')!;
     const ultra = pd.points.find((p) => p.name === 'Flagship Ultra')!;
-    expect(newMini.price).toBeLessThan(oldPro.price);
-    expect(newMini.bench).toBeGreaterThan(oldPro.bench);
-    expect(newMini.priceClass).toBe('economy');
-    expect(ultra.priceClass).toBe('flagship');
+    expect(ecoMini.price).toBeLessThan(stdModel.price);
+    expect(ecoMini.aiIndex).toBeGreaterThan(stdModel.aiIndex);
+    expect(ecoMini.tps).toBeGreaterThan(ultra.tps);
+    expect(ecoMini.ttft).toBeLessThan(ultra.ttft);
 
-    const { front, bestByClass } = priceFrontierOf(pd.points, 'price');
+    const { front, bestByClass } = priceFrontierOf(pd.points, 'price', pd.refPrice);
     const frontIds = front.map((i) => pd.points[i]!.id);
-    expect(frontIds).toContain(newMini.id);
+    expect(frontIds).toContain(ecoMini.id);
     expect(frontIds).toContain(ultra.id);
-    // Old Pro is dominated by New Mini (higher price, lower capability).
-    expect(frontIds).not.toContain(oldPro.id);
-    expect(bestByClass.economy).toBe(newMini.id);
+    expect(frontIds).not.toContain(stdModel.id);
+    // Cumulative price classes: Better Economy Mini dominates Standard too, so it wins Economy, Budget AND Standard!
+    expect(bestByClass.economy).toBe(ecoMini.id);
+    expect(bestByClass.budget).toBe(ecoMini.id);
+    expect(bestByClass.standard).toBe(ecoMini.id);
     expect(bestByClass.flagship).toBe(ultra.id);
   });
 });

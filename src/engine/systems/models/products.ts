@@ -101,8 +101,8 @@ const opt = (c: Content, id: string | undefined, kind: LaunchOptionDef['kind']):
 };
 const firstOf = (c: Content, kind: LaunchOptionDef['kind'], prefer: string): LaunchOptionDef | undefined => opt(c, prefer, kind) ?? c.launchOptions.find((o) => o.kind === kind);
 
-/** Live products allowed (licences don't count): 2 + ⌊product staff ÷ 5⌋ (GDD §5.3). */
-export const productCap = (v: Pick<View, 'content' | 'stat'>, t: MarketDef): number => 2 + Math.floor(read(v, t.polish.staffStat, 0) / 5);
+/** Live products allowed (licences don't count): 4 + ⌊product staff ÷ 4⌋ so specialized lineups fit cleanly. */
+export const productCap = (v: Pick<View, 'content' | 'stat'>, t: MarketDef): number => 4 + Math.floor(read(v, t.polish.staffStat, 0) / 4);
 
 /** Area a form sells in: the area of its first segment. */
 export function formArea(c: Content, form: LaunchOptionDef): string | undefined {

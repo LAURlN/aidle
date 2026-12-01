@@ -3,11 +3,11 @@
  * flattened to plain JSON so `useView` can compare them as strings. Numbers
  * are rounded to 3 significant figures so ticking noise doesn't re-render.
  */
-import { unlockRequirement } from '#engine/core/cond.ts';
+import { describe, unlockRequirement } from '#engine/core/cond.ts';
 import type { LaunchOptionDef } from '#engine/core/content.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
-import { formOpen } from '#engine/systems/models/market.ts';
+import { formOpen, segmentOpen } from '#engine/systems/models/market.ts';
 import { launchPreview, productCap, type LaunchDraft } from '#engine/systems/models/products.ts';
 
 const sig = (x: number): number => (Number.isFinite(x) && x !== 0 ? Number(x.toPrecision(3)) : 0);
@@ -28,8 +28,23 @@ export interface ProductRowView {
   score: number;
 }
 
+export interface SegmentRowView {
+  id: string;
+  name: string;
+  areaName: string;
+  focusLabel: string;
+  priceSensitivity: 'economy' | 'balanced' | 'quality';
+  size: number;
+  adoption: number;
+  mine: number;
+  all: number;
+  expansion: number;
+  driver: string;
+}
+
 export interface ProductsView {
   rows: ProductRowView[];
+  segments: SegmentRowView[];
   live: number;
   cap: number;
   open: boolean;
@@ -37,7 +52,7 @@ export interface ProductsView {
 
 const formOf = (g: Game, id: string): LaunchOptionDef | undefined => g.content.byId.launchOptions.get(id);
 
-/** Live products (licences excluded: they live in Contracts). */
+/** Live products (licences excluded: they live in Contracts) plus open market segments. */
 export function productsView(g: Game): ProductsView {
   const t = g.content.tuning.market;
   const s = g.state.models;
@@ -60,8 +75,31 @@ export function productsView(g: Game): ProductsView {
         score: Math.round(p.score * 10) / 10,
       };
     });
+  const env = { check: (c: Parameters<Game['check']>[0]) => g.check(c), unlocked: (id: string) => isUnlocked(g.state, id) };
+  const segments: SegmentRowView[] = g.content.segments
+    .filter((seg) => seg.b > 0 && segmentOpen(env, seg))
+    .map((seg): SegmentRowView => {
+      const sf = s.flows.market.segs.find((x) => x.id === seg.id);
+      const axes = seg.focus
+        .filter((f) => f.when === undefined || g.check(f.when))
+        .map((f) => g.content.byId.focus.get(f.axis)?.name ?? f.axis);
+      const priceSensitivity = seg.b >= 4.5 ? 'economy' : seg.b >= 2.5 ? 'balanced' : 'quality';
+      return {
+        id: seg.id,
+        name: seg.name,
+        areaName: g.content.byId.areas.get(seg.area)?.name ?? seg.area,
+        focusLabel: axes.join(' + ') || 'General',
+        priceSensitivity,
+        size: sig(sf?.size ?? 0),
+        adoption: Math.round((sf?.adoption ?? 0) * 1000) / 1000,
+        mine: Math.round((sf?.mine ?? 0) * 1000) / 1000,
+        all: Math.round((sf?.all ?? 0) * 1000) / 1000,
+        expansion: sf?.expansion ?? 1,
+        driver: sf?.driver ?? '',
+      };
+    });
   const view = { stat: (id: string) => g.stat(id), content: g.content };
-  return { rows, live: rows.length, cap: t ? productCap(view, t) : 0, open: !!t && isUnlocked(g.state, t.gates.launch) };
+  return { rows, segments, live: rows.length, cap: t ? productCap(view, t) : 0, open: !!t && isUnlocked(g.state, t.gates.launch) };
 }
 
 export interface ChoiceView {
@@ -81,7 +119,14 @@ export function tableView(g: Game, form: string): TableView {
   const env = { check: (c: Parameters<Game['check']>[0]) => g.check(c), unlocked: (id: string) => isUnlocked(g.state, id) };
   const forms = g.content.launchOptions
     .filter((o) => o.kind === 'form' && !o.licence)
-    .map((o) => ({ id: o.id, name: o.name, why: formOpen(env, o) ? '' : 'not open yet', personality: !!o.personality, needsRl: o.needsRl ?? '' })); // [NEON]
+    .map((o) => {
+      let why = '';
+      if (!formOpen(env, o)) {
+        if (o.when && !g.check(o.when)) why = `Needs ${describe(o.when, g.content)}`;
+        else why = `Needs ${unlockRequirement(o.unlock, g.content) || 'later unlock'}`;
+      }
+      return { id: o.id, name: o.name, why, personality: !!o.personality, needsRl: o.needsRl ?? '' };
+    });
   const f = formOf(g, form);
   const area = f ? g.content.byId.segments.get(Object.keys(f.fit ?? {})[0] ?? '')?.area : undefined;
   const models = g.state.models.list

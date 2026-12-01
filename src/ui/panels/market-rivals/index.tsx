@@ -11,6 +11,8 @@ import { useView } from '#ui/bridge/session.ts';
 import k from '#ui/kit/kit.module.css';
 import { StatTile } from '#ui/kit/StatTile.tsx';
 import type { PanelComponents } from '../types.ts';
+import { Benchmarks } from './Benchmarks.tsx';
+import { specBenchmarksOf, type SpecAreaView } from './benchmarks-data.ts';
 import { rivalsView, type BoardView, type RivalsView } from './data.ts';
 import { Pareto } from './Pareto.tsx';
 import css from './rivals.module.css';
@@ -78,6 +80,8 @@ function Boards({ boards }: { boards: BoardView[] }) {
 function Rivals() {
   const json = useView((g) => JSON.stringify(rivalsView(g)), []).value;
   const d = JSON.parse(json) as RivalsView;
+  const specJson = useView((g) => JSON.stringify(specBenchmarksOf(g)), []).value;
+  const specs = JSON.parse(specJson) as SpecAreaView[];
   return (
     <div class={css['stack']}>
       <section class={`${k['card']} ${css['hero']}`} aria-label="The field">
@@ -88,6 +92,7 @@ function Rivals() {
         </div>
       </section>
       <Boards boards={d.boards} />
+      {specs.length > 0 && <Benchmarks areas={specs} />}
       {d.paretoAreas && <Pareto areas={d.paretoAreas} version={d.version} />}
     </div>
   );

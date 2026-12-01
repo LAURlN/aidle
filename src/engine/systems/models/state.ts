@@ -264,6 +264,10 @@ export interface SegFlow {
   all: number;
   /** Rival labs selling here. */
   rivals: number;
+  /** Dynamic market size multiplier from benchmark breakthroughs & Pareto price-efficiency (≥ 1). */
+  expansion?: number;
+  /** Short summary of what is expanding this segment ('' when at base size). */
+  driver?: string;
 }
 
 export interface MarketFlows {

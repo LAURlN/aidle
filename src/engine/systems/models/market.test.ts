@@ -283,4 +283,22 @@ describe('launching', () => {
     // Pairing a cheap efficient Mini alongside a flagship Ultra meaningfully grows total market revenue.
     expect(both.market).toBeGreaterThan(prem.market * 1.15);
   });
+
+  it('dedicated specialization forms (Coding API, Creative Studio, Fast/Economy API) reward matching focus over unfocused models and expand markets', () => {
+    const coder: ModelEntry = { ...model('coder', 23.2), focus: { coding: 0.8, reasoning: 0.2, creative: 0, agentic: 0, speed: 0 } };
+    const poet: ModelEntry = { ...model('poet', 23.2), focus: { creative: 0.8, reasoning: 0.2, coding: 0, agentic: 0, speed: 0 } };
+    const rival: RivalModel = { id: 'x1', lab: 'pondmind', name: 'PondMind Text 1', capability: 23.2, bench: 23.2, price: 20, day: dayAtYear(2023, cal), gen: 1, straw: '' };
+    const s = sliceWith([coder, poet], [rival]);
+    const e = env(s, { year: 2023, bar: { text: 23.0, vision: 19, image: 23 } });
+    const codeGood = marketFlows(e, [product('c1', 'coder', 'coding_api')]);
+    const codeWrong = marketFlows(e, [product('c2', 'poet', 'coding_api')]);
+    expect(codeGood.market).toBeGreaterThan(codeWrong.market * 2);
+
+    const creativeGood = marketFlows(e, [product('r1', 'poet', 'creative_api')]);
+    const creativeWrong = marketFlows(e, [product('r2', 'coder', 'creative_api')]);
+    expect(creativeGood.market).toBeGreaterThan(creativeWrong.market * 2);
+    // Breakthrough & price efficiency expand total addressable market size.
+    const segCreative = creativeGood.segs.find((x) => x.id === 'text_creative')!;
+    expect(segCreative.expansion ?? 1).toBeGreaterThan(1.2);
+  });
 });

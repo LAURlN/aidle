@@ -257,3 +257,52 @@
 .contract button {
   min-height: var(--tap);
 }
+
+.segTable {
+  width: calc(100% - 2 * var(--sp-4));
+  margin: 0 var(--sp-4) var(--sp-4);
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.segTable th,
+.segTable td {
+  padding: var(--sp-2) var(--sp-1);
+  border-top: 1px solid var(--rule);
+  text-align: end;
+}
+
+.segTable thead th {
+  border-top: 0;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.segTable th:first-child,
+.segTable td:nth-child(2),
+.segTable thead th:nth-child(2) {
+  text-align: start;
+}
+
+.segTable tbody th {
+  font-weight: 400;
+}
+
+.segTable tbody th b,
+.segTable small {
+  display: block;
+}
+
+.segTable small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.segTable tr[data-active] {
+  background: var(--run-tint);
+}
+
+.segTable tr[data-active] td:last-child b {
+  color: var(--run);
+}

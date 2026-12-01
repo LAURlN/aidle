@@ -17,6 +17,58 @@ export const PRICE_CLASS_LABEL: Readonly<Record<PriceClass, string>> = {
   flagship: 'Flagship',
 };
 
+/** Upper price ceiling (× area refPrice) for each cumulative budget tier. */
+export const PRICE_CLASS_CAP: Readonly<Record<PriceClass, number>> = {
+  economy: 0.25,
+  budget: 0.65,
+  standard: 1.5,
+  flagship: Infinity,
+};
+
+/** True when a priced model qualifies for `tier` (its price is at or under `tier`'s ceiling). */
+export function withinPriceClass(price: number, refPrice: number, tier: PriceClass): boolean {
+  if (!(price > 0)) return false;
+  const ref = refPrice > 0 ? refPrice : 1;
+  return price <= ref * PRICE_CLASS_CAP[tier] + 1e-9;
+}
+
+/**
+ * Dynamic cumulative best-in-class winner for each price tier:
+ * the highest-scoring model whose price is AT OR UNDER that tier's ceiling.
+ * A cheaper model that outperforms every costlier model wins the higher tier too.
+ */
+export function bestAtOrUnderClasses<T extends { id: string; price: number }>(
+  items: readonly T[],
+  refPrice: number,
+  scoreOf: (item: T) => number,
+): Record<PriceClass, string | null> {
+  const out: Record<PriceClass, string | null> = { economy: null, budget: null, standard: null, flagship: null };
+  for (const tier of PRICE_CLASSES) {
+    let best: T | undefined;
+    let bestScore = -Infinity;
+    for (const item of items) {
+      if (!withinPriceClass(item.price, refPrice, tier)) continue;
+      const sc = scoreOf(item);
+      if (!best || sc > bestScore || (sc === bestScore && item.price < best.price)) {
+        best = item;
+        bestScore = sc;
+      }
+    }
+    out[tier] = best?.id ?? null;
+  }
+  return out;
+}
+
+/** Short label for the price tiers a model currently leads (e.g. "≤ Economy–Standard" or "Flagship"). */
+export function wonClassesLabel(id: string, bestByClass: Readonly<Record<PriceClass, string | null>>): string {
+  const won = PRICE_CLASSES.filter((c) => bestByClass[c] === id);
+  if (won.length === 0) return '';
+  if (won.length === 1) return won[0] === 'flagship' ? 'Best overall' : `Best ≤ ${PRICE_CLASS_LABEL[won[0]!]}`;
+  const first = PRICE_CLASS_LABEL[won[0]!];
+  const last = won.at(-1) === 'flagship' ? 'Overall' : PRICE_CLASS_LABEL[won.at(-1)!];
+  return `Best ${first}–${last}`;
+}
+
 /** Reference price per million tokens for a model area (falls back to 1). */
 export function areaRefPrice(content: Content, area: string): number {
   return content.tuning.rivals?.refPrice[area as AreaId] ?? 1;

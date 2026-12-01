@@ -3,11 +3,27 @@
  * layout (one column per historical year) with edge coordinates for the DAG.
  */
 import type { Content, ResearchNodeDef } from '#engine/core/content.ts';
-import type { ModSpec } from '#engine/core/types.ts';
+import type { Cond, ModSpec } from '#engine/core/types.ts';
 import type { NodeStatus } from '#engine/systems/research/formula.ts';
 import { mult, num, pct } from '#shared/format/index.ts';
 
 const AREA_STAT = /^algo\.eff\.(\w+)$/;
+
+function condMentionsPaper(c: Cond, nodeId: string): boolean {
+  const key = `research.${nodeId}`;
+  if ('flag' in c) return c.flag === key;
+  if ('all' in c) return c.all.some((x) => condMentionsPaper(x, nodeId));
+  if ('any' in c) return c.any.some((x) => condMentionsPaper(x, nodeId));
+  return false;
+}
+
+/** Names of game systems/features that this paper unlocks (for crisp card badges). */
+export function paperUnlockLabels(nodeId: string, content: Content): string[] {
+  const out = content.unlocks.filter((u) => condMentionsPaper(u.when, nodeId)).map((u) => u.name);
+  if (nodeId === 'code_models' && !out.includes('Coding API')) out.push('Coding API');
+  if (nodeId === 'synthetic_data' && !out.includes('Synthetic data')) out.push('Synthetic data');
+  return out;
+}
 
 function modText(m: ModSpec, content: Content): string {
   const def = content.byId.stats.get(m.stat);

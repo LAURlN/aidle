@@ -1,0 +1,97 @@
+/* Market › Rivals — Specialization benchmark leaderboards. Tokens only. */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
+}
+
+.head h3 {
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
+
+.head p {
+  font-size: var(--fs-sm);
+}
+
+.tabs {
+  padding: 0 var(--sp-4) var(--sp-2);
+}
+
+.benchList {
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.benchList b {
+  color: var(--ink);
+}
+
+.table {
+  width: calc(100% - 2 * var(--sp-4));
+  margin: 0 var(--sp-4) var(--sp-4);
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-1);
+  border-top: 1px solid var(--rule);
+  text-align: end;
+}
+
+.table thead th {
+  border-top: 0;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.table th:nth-child(2) {
+  text-align: start;
+}
+
+.table td:first-child,
+.table thead th:first-child {
+  width: 1.75rem;
+  color: var(--ink-3);
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table tbody th b,
+.table small {
+  display: block;
+}
+
+.table small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.table tr[data-you] {
+  background: var(--run-tint);
+}
+
+.table tr[data-you] b {
+  color: var(--run);
+}
+
+.modelBtn {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}

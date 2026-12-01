@@ -12,9 +12,60 @@ import k from '#ui/kit/kit.module.css';
 import { Meter } from '#ui/kit/Meter.tsx';
 import { StatTile } from '#ui/kit/StatTile.tsx';
 import type { PanelComponents } from '../types.ts';
-import { productsView, type ProductRowView, type ProductsView } from './data.ts';
+import { productsView, type ProductRowView, type ProductsView, type SegmentRowView } from './data.ts';
 import { LaunchTable } from './LaunchTable.tsx';
 import css from './products.module.css';
+
+const SENSITIVITY_LABEL: Readonly<Record<SegmentRowView['priceSensitivity'], string>> = {
+  economy: 'Price-driven',
+  balanced: 'Balanced',
+  quality: 'Quality-driven',
+};
+
+function Segments({ segments }: { segments: SegmentRowView[] }) {
+  if (segments.length === 0) return null;
+  return (
+    <section class={k['card']} aria-label="Market segments" data-testid="market-segments">
+      <div class={css['head']}>
+        <h3>Markets by specialization</h3>
+        <p class={k['muted']}>Each market rewards a different model focus and price tier. A stronger supermodel can win across markets, or you can launch specialists.</p>
+      </div>
+      <table class={css['segTable']}>
+        <thead>
+          <tr>
+            <th scope="col">Market</th>
+            <th scope="col">Rewards</th>
+            <th scope="col">Size</th>
+            <th scope="col">Your share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {segments.map((s) => (
+            <tr key={s.id} data-active={s.mine > 0 || undefined}>
+              <th scope="row">
+                <b>{s.name}</b>
+                <small>
+                  {s.areaName} · {fmt.pct(s.adoption)} adopted
+                </small>
+              </th>
+              <td>
+                <span>{s.focusLabel}</span>
+                <small>{SENSITIVITY_LABEL[s.priceSensitivity]}</small>
+              </td>
+              <td class={k['num']}>
+                {fmt.rate('money', s.size)}
+                {s.expansion > 1.05 && <small>{fmt.mult(s.expansion)} {s.driver || 'growth'}</small>}
+              </td>
+              <td class={k['num']}>
+                <b>{fmt.pct(s.mine)}</b>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 
 function Row({ r }: { r: ProductRowView }) {
   const prices = game().content.launchOptions.filter((o) => o.kind === 'price');
@@ -87,6 +138,7 @@ function Products() {
           </ul>
         )}
       </section>
+      <Segments segments={d.segments} />
     </div>
   );
 }

@@ -20,9 +20,9 @@ describe('benchmark scores', () => {
     expect(benchScore(rt, b, at(b.mid + 1))).toBeGreaterThan(benchScore(rt, b, at(b.mid)));
   });
 
-  it('focus shifts the score: 0.6 × (share − 0.2), plus each RL method once', () => {
+  it('focus shifts the score: focusSlope × (share − 0.2), plus each RL method once', () => {
     const b = bench('b_code');
-    expect(focusAdj(rt, b, at(24, { coding: 0.7 }))).toBeCloseTo(0.3, 9);
+    expect(focusAdj(rt, b, at(24, { coding: 0.7 }))).toBeCloseTo(rt.focusSlope * 0.5, 9);
     const rlvr = content.tuning.models!.rlMethods.find((m) => m.id === 'rlvr')!;
     const m: ModelEntry = { ...MODEL, focus: even, base: { ...MODEL.base, cap: 24 }, post: [{ ...RL_RUN, method: 'rlvr', gain: 0.1 }, { ...RL_RUN, method: 'rlvr', gain: 0.05 }] };
     const c = modelContender(m, [rlvr]);

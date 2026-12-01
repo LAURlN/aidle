@@ -1,0 +1,219 @@
+/* Lab › Frontier — Artificial Analysis Index bar chart & metrics table. Tokens only. */
+
+.wrap {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.barHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.barHead h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
+
+.barHead p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.labBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.labYou {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  font-weight: 650;
+  color: var(--run);
+}
+
+.labToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.labToggle[aria-pressed='false'] {
+  opacity: 0.45;
+}
+
+.glyph {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--lab-c, var(--ink-2));
+}
+
+.glyphYou {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--run);
+}
+
+.bars {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.barRow[data-you] {
+  border-color: var(--run);
+  background: var(--run-tint);
+}
+
+.rank {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ink-3);
+  text-align: end;
+}
+
+.barBody {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.barLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.modelName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+
+.sizeTag {
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.crownTag,
+.paretoTag {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--run);
+}
+
+.barVal {
+  font-size: var(--fs-sm);
+  flex: none;
+}
+
+.track {
+  height: 8px;
+  border-radius: var(--r);
+  background: var(--hall);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r);
+  background: var(--lab-c, var(--ink-2));
+}
+
+.barRow[data-you] .fill {
+  background: var(--run);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-1);
+  border-top: 1px solid var(--rule);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.table thead th {
+  border-top: 0;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.table th:first-child {
+  text-align: start;
+  white-space: normal;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table tbody th b {
+  display: block;
+}
+
+.table tbody th small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.table tr[data-you] {
+  background: var(--run-tint);
+}

@@ -54,6 +54,9 @@
 
 .markerWrap {
   position: absolute;
+  display: grid;
+  place-items: center;
+  line-height: 0;
   transform: translate(-50%, -50%);
 }
 

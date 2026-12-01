@@ -244,6 +244,9 @@ test('Research: a paper can be read and a researcher hired', async ({ page }) =>
   const paper = page.getByTestId('paper-batchnorm');
   await paper.getByRole('button', { name: /^Read Batch norm/ }).click();
   await expect(paper).toHaveAttribute('data-status', 'done');
+  await page.getByTestId('papers-filter').getByRole('button', { name: 'Unlock roadmap' }).click();
+  await expect(page.getByTestId('unlock-roadmap')).toBeVisible();
+  await page.getByTestId('papers-filter').getByRole('button', { name: 'All papers' }).click();
   await page.getByTestId('tab-research_focus').click();
   await expect(page.getByTestId('track-vision_craft')).toBeVisible();
   await page.getByTestId('track-focus-vision_craft').click();
@@ -268,6 +271,8 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   await page.getByTestId('rank-text-ajar').click();
   await expect(page.getByTestId('inspector')).toContainText('Text bar');
   if (isPhone(info)) await page.keyboard.press('Escape');
+  await expect(page.getByTestId('spec-benchmarks')).toBeVisible();
+  await page.getByTestId('spec-track').getByRole('button', { name: /Coding/ }).click();
   const chart = page.getByRole('region', { name: 'Price and smarts' });
   await expect(chart.getByRole('columnheader', { name: 'Per M tokens' })).toBeVisible();
   await chart.getByTestId('pareto-area').getByRole('button', { name: 'Vision' }).click();
@@ -280,11 +285,21 @@ test('Rivals: leaderboards switch area, a row opens its details, and the chart s
   expect(errors).toEqual([]);
 });
 
-test('Frontier: shows rival releases, toggles a lab in the legend, lists releases, and switches to price & performance', async ({ page }) => {
+test('Frontier: opens on Total Artificial Intelligence Index, switches to Price/Speed scatter and Over time', async ({ page }) => {
   const errors = watchErrors(page);
   await openFixture(page, 'rivals');
   await page.getByTestId('pause').click();
   await page.getByTestId('tab-lab_frontier').click();
+  // Default view is Total Artificial Intelligence Index (Artificial Analysis style).
+  await expect(page.getByTestId('aa-index')).toBeVisible();
+  await expect(page.getByTestId('aa-table')).toContainText('PondMind');
+  await page.getByTestId('frontier-mode').getByRole('button', { name: 'Price' }).click();
+  await expect(page.getByTestId('frontier-price-view')).toBeVisible();
+  await expect(page.getByTestId('frontier-price-class')).toBeVisible();
+  await page.getByTestId('frontier-mode').getByRole('button', { name: 'Speed' }).click();
+  await expect(page.getByTestId('frontier-price-table')).toContainText('tok/s');
+  // Switch to Over time and verify rival releases, legend toggles and release table.
+  await page.getByTestId('frontier-mode').getByRole('button', { name: 'Over time' }).click();
   const pondToggle = page.getByTestId('legend-lab-pondmind');
   await expect(pondToggle).toBeVisible();
   await expect(pondToggle).toHaveAttribute('aria-pressed', 'true');
@@ -302,10 +317,6 @@ test('Frontier: shows rival releases, toggles a lab in the legend, lists release
   await page.getByTestId('frontier-area').getByRole('button', { name: 'Vision' }).click();
   expect(await pondMarkers.count()).toBeGreaterThan(1);
   await expect(page.getByTestId('frontier-releases')).toContainText('PondMind');
-  await page.getByTestId('frontier-mode').getByRole('button', { name: 'Price & performance' }).click();
-  await expect(page.getByTestId('frontier-price-view')).toBeVisible();
-  await expect(page.getByTestId('frontier-price-class')).toBeVisible();
-  await expect(page.getByTestId('frontier-price-table')).toContainText('PondMind');
   expect(errors).toEqual([]);
 });
 
@@ -326,6 +337,7 @@ test('Products: the Launch Table previews a launch, it goes on sale, and Contrac
   await table.getByTestId('launch-model').selectOption({ label: 'Chatterbox 2' });
   await expect(table).toContainText('already on sale');
   await expect(table.getByTestId('launch-go')).toBeDisabled();
+  await expect(page.getByTestId('market-segments')).toBeVisible();
   await page.getByTestId('tab-market_contracts').click();
   await expect(page.getByTestId('contract-licence')).toContainText('Signed');
   expect(errors).toEqual([]);
