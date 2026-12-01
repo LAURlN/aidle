@@ -20,18 +20,18 @@ export interface NumOptions {
 
 export const MINUS = '−';
 const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'] as const;
-/** Largest value the standard notation can show with a suffix (just below 1e36). */
-const SUFFIX_LIMIT = 1e36;
 const PLAIN_LIMIT = 1e6;
 
 /** Truncates (toward zero) to `digits` significant digits and keeps trailing zeros. */
 export function toSig(x: number, digits: number): string {
   if (x === 0) return '0';
-  const exp = Math.floor(Math.log10(x));
+  // The tiny epsilon stops 2.9999999997 (float noise) truncating to 2.99. It must feed
+  // the exponent too, or 99.99999999999 would truncate to "100.0" (one digit too many).
+  const adj = x * (1 + 1e-12);
+  const exp = Math.floor(Math.log10(adj));
   const decimals = Math.max(0, digits - 1 - exp);
   const scale = 10 ** decimals;
-  // The tiny epsilon stops 2.9999999997 (float noise) truncating to 2.99.
-  return (Math.floor(x * scale * (1 + 1e-12)) / scale).toFixed(decimals);
+  return (Math.floor(adj * scale) / scale).toFixed(decimals);
 }
 
 function withSeparators(intPart: number): string {
@@ -59,9 +59,11 @@ function formatAbs(abs: number, notation: Notation, digits: number): string {
   if (abs < 1000) return Number.isInteger(abs) ? String(abs) : toSig(abs, digits);
   if (abs < PLAIN_LIMIT) return withSeparators(abs);
 
-  if (notation === 'standard' && abs < SUFFIX_LIMIT) {
+  if (notation === 'standard') {
     const { m, e } = mantissaExp(abs, 3);
-    return `${toSig(m, digits)}${SUFFIXES[e / 3]}`;
+    // Past the last suffix (about 1e36) standard falls back to scientific.
+    const suffix = SUFFIXES[e / 3];
+    if (suffix !== undefined) return `${toSig(m, digits)}${suffix}`;
   }
   const { m, e } = mantissaExp(abs, notation === 'engineering' ? 3 : 1);
   return `${toSig(m, digits)}e${e}`;

@@ -10,6 +10,8 @@ import { AREAS, HUBS, SIZE_TIERS, type Cond, type Effect, type ModSpec } from '.
 export const REQUIRED_STATS = ['offline.capSec'] as const;
 
 const ID_RE = /^[a-z][a-z0-9_]*$/;
+/** Stat ids are dotted, with lowerCamel segments allowed ("offline.capSec", decisions.md D5). */
+const STAT_SEGMENT_RE = /^[a-z][a-zA-Z0-9_]*$/;
 
 export function validateContent(c: Content): string[] {
   const errors: string[] = [];
@@ -18,13 +20,13 @@ export function validateContent(c: Content): string[] {
   };
   const has = { resources: c.byId.resources, stats: c.byId.stats, buyables: c.byId.buyables, unlocks: c.byId.unlocks, panels: c.byId.panels };
 
-  // Ids: unique per kind and snake_case. Stat ids may be dotted ("insight.rate").
+  // Ids: unique per kind and snake_case. Stat ids are dotted ("insight.rate").
   for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats })) {
     const seen = new Set<string>();
     for (const item of list as { id: string }[]) {
       if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
       seen.add(item.id);
-      const ok = kind === 'stats' ? item.id.split('.').every((p) => ID_RE.test(p)) : ID_RE.test(item.id);
+      const ok = kind === 'stats' ? item.id.split('.').every((p) => STAT_SEGMENT_RE.test(p)) : ID_RE.test(item.id);
       if (!ok) err(kind, `id "${item.id}" is not snake_case`);
     }
   }

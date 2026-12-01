@@ -63,6 +63,6 @@ export function loadEnvelope(env: Partial<Envelope>, content: Content): LoadResu
   const defaults = createState(content, { seed: 0, nowMs: 0 });
   const { value, report } = hydrate(defaults, raw, stateShapes());
   value.meta.saveVersion = SAVE_VERSION;
-  const envelope: Envelope = { game: 'aidle', v: env.v, build: String(env.build ?? '?'), savedAt: Number(env.savedAt) || 0, sum: env.sum ?? '', data: env.data };
+  const envelope: Envelope = { game: 'aidle', v: env.v, build: env.build ?? '?', savedAt: Number(env.savedAt) || 0, sum: env.sum ?? '', data: env.data };
   return { ok: true, state: value, envelope, report };
 }

@@ -1,6 +1,30 @@
-import { AREAS, type AreaId, type Id, type SizeTier } from '#engine/core/types.ts';
+import { AREAS, type AreaId, type Id, type RlMethod, type SizeTier } from '#engine/core/types.ts';
 
-/** One trained model in the lab's portfolio (direction.md §5b). */
+/** The pre-training run behind a model (direction.md §5d). Fixed once trained. */
+export interface BaseRun {
+  /** C of the run: log10 of effective training FLOP. The lab's headline C comes from here. */
+  runC: number;
+  /** Capability the post-training stack can approach but never pass. */
+  ceiling: number;
+  /** Data (tokens) the run consumed. */
+  dataTokens: number;
+}
+
+/** One RL run in a model's post-training stack. */
+export interface RlRun {
+  method: RlMethod;
+  /** Compute spent, in FLOP. */
+  compute: number;
+  /** Environments consumed (agentic and world-model RL). */
+  environments: number;
+  /** Capability added by this run (log10 space). */
+  gain: number;
+  /** How much of `gain` is the model gaming the metric. Feeds Drift later. */
+  rewardHack: number;
+  at: number;
+}
+
+/** One model in the lab's portfolio (direction.md §5b): a base plus an RL stack. */
 export interface ModelEntry {
   id: string;
   name: string;
@@ -10,8 +34,9 @@ export interface ModelEntry {
   focus: Record<Id, number>;
   /** Teacher model id for a self-distillation run, else null. */
   teacher: string | null;
-  /** C of the training run that produced it (log10 effective FLOP). */
-  runC: number;
+  base: BaseRun;
+  /** Post-training runs, oldest first. */
+  post: RlRun[];
   createdAt: number;
 }
 

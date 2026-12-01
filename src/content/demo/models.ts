@@ -2,7 +2,7 @@
  * Model-portfolio labels and tuning (direction.md §5b). Working names only:
  * the writers pick final tier and area names in M1. Offsets are placeholders.
  */
-import type { AreaDef, FocusDef, SizeTierDef } from '#engine/core/content.ts';
+import type { AreaDef, FocusDef, ResourceDef, SizeTierDef } from '#engine/core/content.ts';
 
 export const areas: AreaDef[] = [
   { id: 'vision', name: 'Vision' },
@@ -27,4 +27,14 @@ export const focus: FocusDef[] = [
   { id: 'creative', name: 'Creative' },
   { id: 'agentic', name: 'Agentic' },
   { id: 'speed', name: 'Speed' },
+];
+
+/**
+ * Inputs to model training (§5d): pre-training eats Data (tokens), RL eats
+ * compute plus Environments. Declared now so saves already carry them; nothing
+ * produces or spends them until M1, so they stay out of the HUD.
+ */
+export const trainingInputs: ResourceDef[] = [
+  { id: 'data', name: 'Data', unit: 'tokens' },
+  { id: 'environments', name: 'Environments', unit: 'count' },
 ];

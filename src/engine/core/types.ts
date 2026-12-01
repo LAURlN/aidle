@@ -89,3 +89,7 @@ export type AreaId = (typeof AREAS)[number];
 
 export const SIZE_TIERS = ['nano', 'mini', 'pro', 'ultra'] as const;
 export type SizeTier = (typeof SIZE_TIERS)[number];
+
+/** Post-training (RL) methods (direction.md §5d). They unlock one at a time from Era 3. */
+export const RL_METHODS = ['rlhf', 'rlaif', 'rlvr', 'agentic', 'worldmodel'] as const;
+export type RlMethod = (typeof RL_METHODS)[number];

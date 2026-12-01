@@ -191,6 +191,6 @@ export function mergePacks(packs: readonly ContentPack[], pacing: PacingDef): Co
     byId[key] = new Map();
     for (const item of lists[key]) if (!byId[key].has(item.id)) byId[key].set(item.id, item);
   }
-  lists.unlocks = [...(lists.unlocks as UnlockDef[])].sort((a, b) => a.order - b.order);
+  lists.unlocks = (lists.unlocks as UnlockDef[]).toSorted((a, b) => a.order - b.order);
   return { ...(lists as unknown as Omit<Content, 'byId' | 'pacing'>), byId: byId as unknown as Content['byId'], pacing };
 }

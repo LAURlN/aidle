@@ -22,6 +22,8 @@ export interface EventsState {
   history: Record<Id, EventHistory>;
   /** Sim second the last card opened; null before the first. Drives the spacing governor. */
   lastOpenedAt: number | null;
+  /** Sim second the tray last became full; the auto-resolve countdown starts here. */
+  fullSince: number | null;
   /** Decision that came up while the player was away; opened on return (decisions.md D4). */
   queued: Id | null;
   /** Feed post id → sim second it was posted. */
@@ -29,4 +31,4 @@ export interface EventsState {
   seq: number;
 }
 
-export const initEvents = (): EventsState => ({ tray: [], history: {}, lastOpenedAt: null, queued: null, feed: {}, seq: 0 });
+export const initEvents = (): EventsState => ({ tray: [], history: {}, lastOpenedAt: null, fullSince: null, queued: null, feed: {}, seq: 0 });

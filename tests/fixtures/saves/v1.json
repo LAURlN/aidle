@@ -1,0 +1,8 @@
+{
+  "game": "aidle",
+  "v": 1,
+  "build": "fixture",
+  "savedAt": 1764547800000,
+  "sum": "4bbc7c4a",
+  "data": "{\"meta\":{\"saveVersion\":1,\"createdAt\":1764547200000,\"seed\":12345,\"debugTouched\":false,\"labName\":\"Garage Labs\"},\"time\":{\"simSec\":604.9999999999992,\"playSec\":4.99999999999999,\"offlineSec\":600},\"rng\":{\"economy\":[-838631372,-158786661,1694637615,12357],\"events\":[61716306,-1698003594,-1385514991,12357],\"models\":[1175357177,1886247483,872195051,12357]},\"resources\":{\"insight\":12.825275097553913,\"cash\":0,\"data\":0,\"environments\":0},\"lifetime\":{\"insight\":629.9999999999955,\"cash\":0,\"data\":0,\"environments\":0},\"owned\":{\"grad_student\":16,\"coffee_machine\":1,\"grant_writer\":0},\"flags\":{\"fixture\":true},\"mods\":[],\"unlocks\":{\"grad_students\":0.05},\"seen\":{},\"log\":[{\"t\":0.05,\"text\":\"Unlocked: Hiring\"}],\"models\":{\"list\":[{\"id\":\"m1\",\"name\":\"Fixture Net\",\"area\":\"vision\",\"size\":\"mini\",\"focus\":{\"speed\":1},\"teacher\":null,\"base\":{\"runC\":17.7,\"ceiling\":17.95,\"dataTokens\":0},\"post\":[{\"method\":\"rlhf\",\"compute\":10000000000000000,\"environments\":0,\"gain\":0.058101603390955936,\"rewardHack\":0.01743048101728678,\"at\":604.9999999999992}],\"createdAt\":604.9999999999992}],\"rivals\":{\"vision\":[],\"text\":[],\"image\":[],\"voice\":[],\"video\":[],\"world\":[],\"robotics\":[]},\"seq\":1},\"events\":{\"tray\":[],\"history\":{},\"lastOpenedAt\":null,\"fullSince\":null,\"queued\":null,\"feed\":{},\"seq\":0}}"
+}

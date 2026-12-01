@@ -8,7 +8,7 @@
  * Text here is deliberately plain; the writers' room owns the final voice.
  */
 import type { ContentPack } from '#engine/core/content.ts';
-import { areas, focus, sizes } from './models.ts';
+import { areas, focus, sizes, trainingInputs } from './models.ts';
 import { events, feed, news } from './stories.ts';
 
 export const pack: ContentPack = {
@@ -17,6 +17,7 @@ export const pack: ContentPack = {
   resources: [
     { id: 'insight', name: 'Insight', unit: 'count', rateStat: 'insight.rate', hud: 1 },
     { id: 'cash', name: 'Cash', unit: 'money', rateStat: 'cash.rate', hud: 2, reveal: { unlocked: 'research_hub' } },
+    ...trainingInputs,
   ],
 
   stats: [

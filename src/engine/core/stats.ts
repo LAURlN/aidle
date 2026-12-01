@@ -74,7 +74,7 @@ export class StatTable {
   explain(id: Id): Explanation {
     const def = this.defs.get(id);
     const base = def?.base ?? Number.NaN;
-    const lines = [...(this.byStat.get(id) ?? [])].sort((a, b) => OP_ORDER[a.op] - OP_ORDER[b.op]);
+    const lines = (this.byStat.get(id) ?? []).toSorted((a, b) => OP_ORDER[a.op] - OP_ORDER[b.op]);
     const raw = combine(base, lines);
     return { stat: id, base, lines, raw, total: def ? clampTo(def, raw) : raw };
   }

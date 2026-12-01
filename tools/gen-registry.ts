@@ -23,7 +23,7 @@ function folders(dir: string, file: string): string[] {
   return readdirSync(abs, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(abs, d.name, file)))
     .map((d) => d.name)
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 function systemsFile(): string {

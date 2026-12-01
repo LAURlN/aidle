@@ -1,11 +1,12 @@
 /**
  * Decision scheduling with the pacing governor (decisions.md D4):
  * - at most `decisionTrayMax` open cards, new ones at least `decisionSpacingSec` apart;
- * - with the tray full, the oldest unpinned card resolves to its default once timed out;
+ * - with the tray full, the oldest unpinned card resolves to its default once its
+ *   timeout has run (counted from when the tray filled up, so the player sees a countdown);
  * - offline, nothing opens: the first decision that comes up is queued for the return.
  * Triggers use hazard rates, so the odds are the same for any dt.
  */
-import type { EventDef } from '#engine/core/content.ts';
+import type { Content, EventDef } from '#engine/core/content.ts';
 import { hazard } from '#engine/core/rng.ts';
 import type { SystemCtx } from '#engine/core/system.ts';
 import type { EventsState, OpenCard } from './state.ts';
@@ -58,14 +59,23 @@ export function scheduleDecisions(ctx: Ctx, dt: number, resolveDefault: (card: O
     return;
   }
   if (s.tray.length >= decisionTrayMax) {
-    const oldest = s.tray.find((c) => !c.pinned);
-    const def = oldest && ctx.content.byId.events.get(oldest.event);
-    if (oldest && def && ctx.state.time.simSec - oldest.openedAt >= def.timeoutSec) resolveDefault(oldest);
+    s.fullSince ??= ctx.state.time.simSec;
+    const due = autoResolveDue(s, ctx.content);
+    if (due && ctx.state.time.simSec >= due.at) resolveDefault(due.card);
     return;
   }
+  s.fullSince = null;
   if (!spacingOk(ctx)) return;
   const hit = roll(ctx, dt);
   if (hit) openCard(ctx, hit.id);
+}
+
+/** The card the governor will auto-resolve next and when (sim seconds), if the tray is full. */
+export function autoResolveDue(s: Readonly<EventsState>, content: Content): { card: OpenCard; at: number } | null {
+  if (s.fullSince === null || s.tray.length < content.pacing.decisionTrayMax) return null;
+  const card = s.tray.find((c) => !c.pinned);
+  const def = card && content.byId.events.get(card.event);
+  return card && def ? { card, at: Math.max(card.openedAt, s.fullSince) + def.timeoutSec } : null;
 }
 
 /** On return from offline: open the queued decision if the tray has room. */

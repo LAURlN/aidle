@@ -9,7 +9,7 @@ import { systems, type GameState } from './registry.gen.ts';
 export type { GameState } from './registry.gen.ts';
 
 /** Systems sorted by tick order, erased for iteration. */
-export const orderedSystems: readonly AnySystem[] = [...(systems as readonly AnySystem[])].sort((a, b) => a.order - b.order);
+export const orderedSystems: readonly AnySystem[] = (systems as readonly AnySystem[]).toSorted((a, b) => a.order - b.order);
 
 export function createState(content: Content, opts: NewRunOptions): GameState {
   const state: Record<string, unknown> = { ...createCoreState(content, opts) };

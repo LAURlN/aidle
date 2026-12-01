@@ -34,5 +34,7 @@ export function byUnit(kind: UnitKind, x: number, opts?: NumOptions): string {
       return duration(x);
     case 'count':
       return num(x, opts);
+    default:
+      return kind satisfies never;
   }
 }

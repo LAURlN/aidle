@@ -23,7 +23,8 @@ const CORRUPT_PREFIX = 'aidle.corrupt.';
 
 export function writeSave(store: KeyValueStore, state: GameState, opts: { build: string; nowMs: number }): Envelope {
   const env = seal(state, opts);
-  const head = Number(store.get(HEAD_KEY));
+  const raw = store.get(HEAD_KEY);
+  const head = raw === null ? -1 : Number(raw);
   const next = Number.isInteger(head) && head >= 0 ? (head + 1) % SLOT_COUNT : 0;
   store.set(slotKey(next), LZString.compressToUTF16(JSON.stringify(env)));
   store.set(HEAD_KEY, String(next));
