@@ -66,7 +66,7 @@ Unlike most incremental games, AIdle is not "everything makes money". You run a 
 
 - **No offline progress.** The game clock runs only while the game is open and visible. Hiding the tab or closing the app pauses it. Losses can only happen while you're there to react.
 - **Time controls**, as in Game Dev Tycoon: pause, 1×, 2× and 3×. The game **auto-pauses** when something needs a decision. The player sets how much auto-pause they want: everything, important only, or never.
-- **Calendar scale (starting point for tuning).** About one in-game year per ~45–60 minutes at 1×, so 2012 to the endgame is roughly **15–20 hours** for a full playthrough. A big pre-training run takes in-game months (several real minutes); an RL run takes weeks.
+- **Calendar scale (target confirmed by owner; tune within it).** About one in-game year per ~45–60 minutes at 1×, so 2012 to the endgame is roughly **15–20 hours** for a full playthrough. A big pre-training run takes in-game months (several real minutes); an RL run takes weeks.
 - **One playthrough covers all five eras.** Save and quit at any time. No resets inside a playthrough (see §4).
 
 ## 2e. Teaching without hand-holding (owner, 2026-12-01)
@@ -210,6 +210,8 @@ In-run failures (bankruptcy, shutdown, acquisition by Glyph: "Your model is now 
 ## 10. Tone and naming
 
 **Humor: spicy satire of the real AI scene** (owner decision): South Park / *Silicon Valley* level, with scandals, affairs, spy rumors, Twitter beefs and corporate antics, heavily exaggerated. The mechanics stay grounded; the jokes are referential and sharp. Pun names in the spirit of the owner's **Ram Altman**. Recurring characters the owner asked for: a chip-CEO parody with a "Chinese spy" scandal arc (the joke is about espionage and export controls), a dev-influencer parody who gets hated on for no reason, and anonymous **leakers** posting cryptic random hype. Punch at public personas and corporate behavior, never at ethnicity or groups. The parody-to-real mapping lives only in the git-ignored `docs/private/`.
+
+**Naming rule (owner, 2026-12-01):** real government bodies keep their real names (US Senate, House committees, Commerce Department, EU Commission, etc.). Every company, lab, product, platform and person gets a parody name (X becomes a parody platform, real CEOs become pun names).
 
 **Where jokes live:** the news ticker, **the Feed** (a parody social timeline of rival CEOs, leakers, influencers and reviewers reacting to your moves), event and decision cards, launch reviews, hearing quizzes, achievement names, and paper or upgrade flavor text.
 
