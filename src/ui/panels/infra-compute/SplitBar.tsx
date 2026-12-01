@@ -108,9 +108,12 @@ export function SplitBar() {
         {segs.map((s) => (
           <div key={s.slice} class={`${css['seg']} ${css[s.slice]}`} style={{ width: `${s.share * 100}%` }} title={`${names.get(s.slice)} ${fmt.pct(s.share)}`}>
             <span class={css['used']} style={{ transform: `scaleX(${s.util})` }} />
-            <span class={css['label']}>
-              {names.get(s.slice)} <em>{fmt.pct(s.share)}</em>
-            </span>
+            {s.share >= 0.12 && (
+              <span class={css['label']}>
+                <span class={css['labelName']}>{names.get(s.slice)} </span>
+                <em>{fmt.pct(s.share)}</em>
+              </span>
+            )}
           </div>
         ))}
         {handles}

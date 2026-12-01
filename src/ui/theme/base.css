@@ -28,10 +28,12 @@ html {
   /* UI scale setting multiplies the root size; everything is in rem. */
   font-size: calc(16px * var(--ui-scale, 1));
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
   min-height: 100dvh;
+  overflow-x: clip;
   background: var(--floor);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -39,6 +41,14 @@ body {
   line-height: 1.4;
   font-variant-numeric: tabular-nums lining-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 599px) {
+  html,
+  body {
+    height: 100dvh;
+    overflow: hidden;
+  }
 }
 
 button,

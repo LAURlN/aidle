@@ -77,13 +77,11 @@
 
 .tabbar {
   grid-area: tabbar;
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: var(--z-sticky);
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 2px max(var(--sp-1), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--sp-1), env(safe-area-inset-left));
   border-top: 1px solid var(--rule);
   background: var(--sheet);
@@ -93,8 +91,10 @@
   flex-direction: column;
   justify-content: center;
   gap: 2px;
+  min-width: 0;
   min-height: var(--tabbar-h);
   padding: 0;
+  overflow: hidden;
   font-size: var(--fs-xs);
 }
 

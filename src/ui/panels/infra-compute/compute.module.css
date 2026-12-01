@@ -21,12 +21,18 @@
 
 .wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: var(--sp-3);
 }
 
 .bar {
   position: relative;
   display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 44px;
   border-radius: var(--r);
   touch-action: none;
@@ -37,9 +43,10 @@
   position: relative;
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   min-width: 0;
   height: 100%;
-  padding: 0 var(--sp-2);
+  padding: 0 var(--sp-1);
   overflow: hidden;
   white-space: nowrap;
   /* Idle: the slice colour hatched over the hall. The solid `used` layer covers the busy part. */
@@ -83,11 +90,13 @@
 
 .label {
   position: relative;
-  padding: 1px var(--sp-2);
+  max-width: 100%;
+  min-width: 0;
+  padding: 1px var(--sp-1);
   border-radius: 3px;
   background: var(--sheet);
   color: var(--ink);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -186,14 +195,23 @@
   color: var(--on-ink);
 }
 
+.slices {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .slices li {
   display: grid;
-  grid-template-columns: minmax(6rem, 1fr) repeat(3, minmax(0, 7rem));
+  grid-template-columns: minmax(5.5rem, 1fr) repeat(3, minmax(0, 7rem));
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border-top: 1px solid var(--rule);
   font-size: var(--fs-sm);
+}
+
+.slices li > * {
+  min-width: 0;
 }
 
 .slices li:first-child {
@@ -210,8 +228,14 @@
 }
 
 @container pane (max-width: 480px) {
+  .labelName {
+    display: none;
+  }
+
   .slices li {
-    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 5.5rem));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 5.2rem) minmax(0, 4.4rem);
+    gap: var(--sp-2);
+    padding: var(--sp-2);
   }
 
   .slices li > :nth-child(2) {

@@ -5,7 +5,7 @@
  * components exist (inspector column vs sheet, rail vs tab bar).
  */
 import { lazy, Suspense } from 'preact/compat';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { HUBS } from '#engine/core/types.ts';
 import { prefs } from '#platform/prefs.ts';
 import { saveStatus, takeOver } from '#platform/persistence.ts';
@@ -54,6 +54,11 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
   const l = layout.value;
   const column = inspectorIsColumn(l);
   const s = sheet.value;
+  const paneRef = useRef<HTMLElement>(null);
+  const activeHub = hub.value;
+  useEffect(() => {
+    if (paneRef.current) paneRef.current.scrollTop = 0;
+  }, [activeHub]);
 
   return (
     <div class={css['app']} data-layout={l}>
@@ -62,7 +67,7 @@ export function App({ notice, debug }: { notice: BootNotice | null; debug: boole
       </a>
       <Hud />
       {l !== 'mobile' && <Rail />}
-      <main id="main" class={css['pane']}>
+      <main id="main" ref={paneRef} class={css['pane']}>
         {saveStatus.value.mode === 'readonly' && (
           <div class={css['banner']} role="alert">
             AIdle is open in another tab, so this tab will not save.

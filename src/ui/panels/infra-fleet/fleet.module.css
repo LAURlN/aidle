@@ -2,6 +2,9 @@
 
 .hero {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
