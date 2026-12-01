@@ -64,8 +64,8 @@ export const pack: ContentPack = {
   unlocks: [
     { id: 'grad_students', order: 10, name: 'Hiring', when: { lifetime: 'insight', gte: 15 }, target: { system: 'demo_hiring' }, blurb: 'Hire a grad student to run experiments for you.' },
     { id: 'notebook', order: 20, name: 'Lab Notebook', when: { owned: 'grad_student', gte: 4 }, target: { panel: 'demo_notebook' }, blurb: 'See where your numbers come from.' },
-    { id: 'research_hub', order: 30, name: 'Research', when: { lifetime: 'insight', gte: 400 }, target: { hub: 'research' }, blurb: 'Grant writers turn insight into cash.' },
-    { id: 'world_hub', order: 40, name: 'World', when: { lifetime: 'cash', gte: 150 }, target: { hub: 'world' }, blurb: 'People are talking about you.' },
+    { id: 'research_hub', order: 30, name: 'Research', when: { lifetime: 'insight', gte: 2500 }, target: { hub: 'research' }, blurb: 'Grant writers turn insight into cash.' },
+    { id: 'world_hub', order: 40, name: 'World', when: { lifetime: 'cash', gte: 3000 }, target: { hub: 'world' }, blurb: 'People are talking about you.' },
     { id: 'market_hub', order: 50, name: 'Market', when: { lifetime: 'cash', gte: 1e5 }, target: { hub: 'market' } },
     { id: 'infra_hub', order: 60, name: 'Infra', when: { lifetime: 'insight', gte: 1e8 }, target: { hub: 'infra' } },
   ],
