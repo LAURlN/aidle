@@ -1,0 +1,353 @@
+/* Lab › Frontier chart: unified benchmark capability plot, markers, tooltips and lab toggles. Tokens only. */
+
+[data-tone='research'] { --lab-c: var(--research); }
+[data-tone='serve'] { --lab-c: var(--serve); }
+[data-tone='safety'] { --lab-c: var(--safety); }
+[data-tone='ok'] { --lab-c: var(--ok); }
+[data-tone='heat'] { --lab-c: var(--heat); }
+[data-tone='ink'] { --lab-c: var(--ink); }
+[data-tone='muted'] { --lab-c: var(--ink-2); }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.chart {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4) calc(var(--sp-4) + 2rem);
+}
+
+.axisHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-left: -2rem;
+  margin-bottom: var(--sp-2);
+}
+
+.yAxisLabel {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.thinNote {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.plot {
+  position: relative;
+  height: 250px;
+  margin-top: var(--sp-3);
+  margin-bottom: 1.75rem;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.aheadBand {
+  fill: var(--hall);
+  opacity: 0.7;
+}
+
+.world,
+.rivalLine,
+.you,
+.ahead,
+.promise {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.world {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.rivalLine {
+  stroke: var(--lab-c, var(--ink-2));
+  stroke-width: 1.5;
+  opacity: 0.78;
+}
+
+.you {
+  stroke: var(--run);
+  stroke-width: 3;
+}
+
+.ahead {
+  stroke: var(--run);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+
+.promise {
+  stroke: var(--heat);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+
+.markerPos {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  color: var(--lab-c, var(--ink-2));
+}
+
+.markerYou {
+  z-index: 2;
+  color: var(--run);
+}
+
+.markerBtn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.markerBtn:hover,
+.markerBtn:focus-visible {
+  background: var(--hall);
+}
+
+.markerGlyph {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.markerGlyphYou {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.aheadLabel {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-100%, -140%);
+  padding: 0 var(--sp-1);
+  background: var(--sheet);
+  font-size: var(--fs-xs);
+  color: var(--run);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.yTick {
+  position: absolute;
+  right: calc(100% + var(--sp-2));
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.xTick,
+.nowTick {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.nowTick {
+  top: 0;
+  transform: translate(-50%, -115%);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.nowLine {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── interactive lab toggles & static legend ───────────── */
+
+.labToggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0 -2rem;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.labToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.labToggle:hover {
+  border-color: var(--ink-3);
+  background: var(--hall);
+}
+
+.labToggle[aria-pressed='false'] {
+  border-style: dashed;
+  background: var(--sheet);
+  color: var(--ink-3);
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.toggleGlyph {
+  display: block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--lab-c, var(--ink-2));
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-left: -2rem;
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.keyYou,
+.keyWorld,
+.keyAhead,
+.keyPromise {
+  display: inline-block;
+  width: 18px;
+  border-top: 3px solid var(--run);
+}
+
+.keyWorld { border-top: 2px dotted var(--ink-3); }
+.keyAhead { border-top: 2px dashed var(--run); }
+.keyPromise { border-top: 2px dashed var(--heat); }
+
+.keyGlyphYou {
+  display: block;
+  width: 10px;
+  height: 10px;
+  color: var(--run);
+}
+
+/* ── tooltips ──────────────────────────────────────────── */
+
+.tipBody {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.tipBody p {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.tipLab {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.tipLab small {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+.tipIcon {
+  display: block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--lab-c, var(--run));
+}
+
+.tipMeta {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--sp-1) var(--sp-4);
+  margin: var(--sp-1) 0 0;
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-xs);
+}
+
+.tipMeta div {
+  display: contents;
+}
+
+.tipMeta dt {
+  color: var(--ink-2);
+}
+
+.tipMeta dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 650;
+}
+
+@container pane (max-width: 720px) {
+  .chart {
+    padding: var(--sp-3) var(--sp-3) var(--sp-4) calc(var(--sp-3) + 1.75rem);
+  }
+
+  .axisHead,
+  .labToggles,
+  .legend {
+    margin-left: -1.75rem;
+  }
+
+  .plot {
+    height: 200px;
+  }
+}
