@@ -4,7 +4,9 @@ Status: **draft for owner review** (2026-12-01). This document records the big d
 
 Inputs: two blind concept pitches ([opus](pitches/opus.md), [neon](pitches/neon.md)), three research reports ([mechanics](../research/incremental-mechanics.md), [UI/UX](../research/ui-ux.md), [AI landscape](../research/ai-landscape.md)), and the owner's kickoff answers.
 
-Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. verified safety, Wafer Binning, Circuit Probe, a broader ending set, and the evolving facility view. Grafted on from the research: five fixed hubs, a rising benchmark bar, scrutiny meters, earned automation, and a generous offline rule.
+Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. verified safety, Wafer Binning, Circuit Probe, a broader ending set, and the evolving facility view. Grafted on from the research: five fixed hubs, a rising benchmark bar, scrutiny meters, earned automation, and a generous offline rule (since dropped: AIdle is played actively, see §2d).
+
+**Genre (owner, 2026-12-01):** a deep, slow-paced management sim, much closer to a far more complex Game Dev Tycoon than to an idle game. There is no offline progress, and time only passes while you play. A run is a long career, not a 90-minute loop. Incremental-genre ideas stay where they help: numbers that grow, automation you earn, and eras that retire busywork.
 
 ---
 
@@ -32,7 +34,7 @@ Backbone: the **Opus "Curve" structure**. Grafted on from Neon: apparent vs. ver
 - Real anchors make it legible: AlexNet ≈ C 17.7, GPT-3-class ≈ C 23.5, GPT-4-class ≈ C 25.3, today's frontier ≈ C 27, **C 30 = the Threshold** (endgame).
 - Revenue scales steeply per +1 C (≈×6), modulated by product fit, Users and Hype.
 - **Rising benchmark bar:** each launch is scored against the field's frontier (rivals plus a slowly rising world standard), not against your own best. The post-launch report explains the score.
-- **The calendar advances with the field frontier**, not with wall-clock time. History moves when the race does.
+- **The calendar advances only while you play** (see §2d). Rivals and real-world history move on the same clock.
 - Costs: physical assets ×1.12–1.15 per unit; headcount ×1.07 with milestone bonuses.
 - Native doubles should suffice: C caps near 30–35 and cash near world GDP. The architect confirms.
 
@@ -45,14 +47,14 @@ Unlike most incremental games, AIdle is not "everything makes money". You run a 
   - **GPUs** cost money to buy and then keep costing: power, maintenance and depreciation. Old generations lose value and burn more watts per FLOP, so "when to retire the old fleet" is a real choice.
   - **Facilities and power:** datacenter leases, power contracts (Era 4 lets you own the plant), recurring data licences.
   - The HUD shows the **net** cash rate. When it's negative, the HUD shows **runway** ("runway 14 mo") instead.
-- **Cash can go negative.** Burning is normal, and real labs lose billions. You cover it with funding rounds (hype and valuation; see Hype Debt), debt (including loans backed by your GPUs), or revenue. Hitting zero is not instant game over. It forces bad options: an emergency raise at a down round (dilution, a board seat), fire-selling GPUs, layoffs, or an acquisition offer. These tie into the Spin-Out. **Offline safety:** while you're away, standing orders cut spending (pause hiring, defer runs) before cash runs out, so you never go broke offline without warning.
+- **Cash can go negative.** Burning is normal, and real labs lose billions. You cover it with funding rounds (hype and valuation; see Hype Debt), debt (including loans backed by your GPUs), or revenue. Hitting zero is not instant game over. It forces bad options: an emergency raise at a down round (dilution, a board seat), fire-selling GPUs, layoffs, or an acquisition offer. These tie into the Spin-Out. Because time only runs while you play, every crisis happens in front of you. The game auto-pauses on any approaching cash crisis.
 - **Compute only earns when it has work.** Each slice of the Split has its own bottleneck. Unused capacity is **idle**: it still costs upkeep and produces nothing. In the rack hall, idle racks are drawn hatched or dark.
   - **Serve** needs **demand**. Demand comes from model quality vs. price vs. rivals (the Pareto chart), the size of each area's market, hype, and your price per product. Putting 90% of compute on Serve with demand for 40% wastes half of it. Too little Serve brings rate limits, churned users and Heat.
   - **Train** needs a queued run and enough Data (or Environments for RL; see 5d).
   - **Research** needs researchers. Compute per researcher has diminishing returns.
   - **Safety** needs safety staff.
   - The Split UI shows each slice's **utilization** (used vs. allocated), so misallocation is visible at a glance and never hidden behind a tooltip. Idle capacity can be sold on the Compute Exchange.
-- **Slow pace.** In the mid-game, a meaningful decision arrives roughly every 10–20 minutes, not every 2. Most decisions have no deadline, or a long one. Nothing punishes the player for being away. The balance bot measures decisions per hour and flags anything that crowds the player.
+- **Slow pace.** In the mid-game, a meaningful decision arrives roughly every 10–20 minutes, not every 2. Most decisions have no deadline, or a long one. The balance bot measures decisions per hour and flags anything that crowds the player.
 
 ## 2c. Using your own models internally (owner, 2026-12-01; Era 3+)
 
@@ -60,23 +62,43 @@ Unlike most incremental games, AIdle is not "everything makes money". You run a 
 - **Internal-only models.** Train models you never release: research assistants and coding agents tuned for your team. They earn no revenue and don't appear on leaderboards, so they draw no release Heat and rivals can't see how capable you really are (it ties into Publish vs. Hoard).
 - **Judge and reward models.** Train models whose only job is grading RL runs (see 5d). A better judge makes RL more efficient and harder to reward-hack. A weak judge gets gamed. It's a quiet, unglamorous investment that pays off later.
 
+## 2d. Time, pace and runs (owner, 2026-12-01)
+
+- **No offline progress.** The game clock runs only while the game is open and visible. Hiding the tab or closing the app pauses it. Losses can only happen while you're there to react.
+- **Time controls**, as in Game Dev Tycoon: pause, 1×, 2× and 3×. The game **auto-pauses** when something needs a decision. The player sets how much auto-pause they want: everything, important only, or never.
+- **Calendar scale (starting point for tuning).** About one in-game year per ~45–60 minutes at 1×, so 2012 to the endgame is roughly **15–20 hours** for a full career. A big pre-training run takes in-game months (several real minutes); an RL run takes weeks.
+- **A run is a career.** One playthrough covers all five eras. Saving and quitting is possible at any time. Meta-progression happens between careers (see §4), not every 90 minutes.
+
+## 2e. Teaching without hand-holding (owner, 2026-12-01)
+
+AIdle has many systems. Players must understand them, but without a tutorial that holds their hand.
+
+- **Introductions come from the world.** A new system arrives through a person or an event, not a popup. Your first infra hire asks what the cluster should do. A customer's angry email explains rate limits. Each arrival gives one sentence of *why* and one obvious first action. There are no arrows, no forced click-sequences and no chains of modals.
+- **Learn from consequences.** Every training run, launch and funding round ends in a short **report**, like Game Dev Tycoon's reviews, that explains *why* the result happened as cause and effect with real numbers ("Serve was 38% idle: demand for Chatterbox 3 is capped by price; Ajar is cheaper at the same score"). Early mistakes are cheap, so they become lessons rather than punishments.
+- **Preview before commit.** The scaling-law forecast, the demand projection, the runway projection and the RL ceiling show the expected outcome *before* you commit. You build understanding by comparing previews with results.
+- **Staff remarks.** When something is clearly off (40% idle compute, three months of runway), the relevant staff member says one line about it in the log, in character. It's never blocking. Players can mute it.
+- **The Lab Notebook.** A codex that fills in as you meet each concept, written in-world. Any term in the UI can be tapped to open its entry. Reading it is optional; the game is playable without it.
+- **Stakes rise slowly.** Era 1 can't bankrupt you. Running costs, the cash crisis, rivals that hurt and incidents switch on one at a time (§5c), each after you've seen its effect at a small scale.
+
 ## 3. Eras and unlock order
 
 | Era | Years | Unlocks | Retires into autopilot |
 |---|---|---|---|
 | **1 Garage** | 2012–16 | Run Experiment (tap), GPUs, first Papers, 20 s training runs with a live loss curve | — |
 | **2 Attention** | 2017–20 | Data, the Split, scaling-law forecast line, research tree, rival leaderboard, **Corpus Garden** | manual experiments and GPU buying |
-| **3 Chat Window** | 2021–25 | **Launch Table** (products), funding rounds with Hype Debt, Heat and incidents, distillation, the Board, Compute Exchange. **First Spin-Out.** | run scheduling, data buying |
+| **3 Chat Window** | 2021–25 | **Launch Table** (products), funding rounds with Hype Debt, Heat and incidents, distillation, the Board, Compute Exchange. (Spin-Out possible from here.) | run scheduling, data buying |
 | **4 Gigawatts** | 2026–29 | **The Stack** (buy vs. build: energy, fabs, chips, datacenters), **The Hill** (policy), Model Card evals, Autopilot, World hub, Wafer Binning | product launches (policy-driven) |
 | **5 Takeoff** | 2030– | RSI loop, Oversight, Interpretability Audit / Circuit Probe, endings | most of the lab |
 
-## 4. Prestige
+## 4. Run structure and meta-progression (revised 2026-12-01: career runs, PROPOSAL pending owner confirmation)
 
-1. **Spin-Out** (first at ~75–100 min, repeatable). You lose a board fight and walk out with half the team. Gain **Reputation ★** from your peak C. Pick a **Charter** (Safety-First, Ship-It, Open Science, Mission) as a run-wide rule. **Your old lab stays in the world as a rival**, with your old Charter as its personality. It is the likeliest to distill you, and you can later re-acquire it.
-2. **Paradigm Shift** (~8–12 h). Scaling hits the Wall. Choose 1 of 3 Paradigms, each a permanent rule rewrite with a cost (Test-Time Compute, Mixture of Experts, Neuromorphic). Unlocks head starts. Three Paradigms open Era 5.
-3. **New Timeline** (after any ending). Challenge runs, missing Charters, codex.
+With long active careers, the short prestige loops become **events inside the career**, and meta-progression happens between careers.
 
-Quality-of-life gains are never lost on prestige. Automation is earned through milestones and challenges.
+1. **Spin-Out becomes a mid-career event, not a reset.** You lose a board fight (or choose to walk out) and leave with part of the team. You keep playing in the same world with a new, smaller lab. **Your old lab stays as a rival** with your old Charter as its personality, and you can later re-acquire it. It's a dramatic comeback arc, and a soft failure state (bankruptcy, a forced exit) lands here instead of game over.
+2. **Paradigm Shift becomes a mid-career turning point.** Scaling hits the Wall (Era 4). Choose 1 of 3 Paradigms, each a permanent rule rewrite for the rest of the career.
+3. **New Timeline (between careers).** After any ending, start a new career with a **Charter** (Safety-First, Ship-It, Open Science, Mission), challenge modifiers, a different starting lab or era, and a persistent Lab Notebook and endings codex. Small legacy perks, no power creep.
+
+Quality-of-life gains and Notebook knowledge carry over between careers.
 
 ## 5. Signature systems
 
@@ -142,7 +164,7 @@ Every model is a **base** (from a pre-training run) plus a **post-training stack
 - **Distillation** shows on the chart as a straw from a rival's line to yours. Counters: rate limits, watermarking, lawsuits, or embracing it under Open Science.
 - **Leaks:** security level vs. hoarded papers and disgruntled staff.
 - **Politics:** open letters, export controls, hearings (a short dialogue quiz), elections that swap the bill pool.
-- **Fairness rule:** nothing irreversible happens offline. Offline runs at full rate up to a cap (≈8–12 h, extendable), computed analytically. Risky events queue for your return as one "While you were away" card.
+- **Fairness rule:** nothing irreversible happens without the game pausing first. The clock stops whenever the game is hidden.
 
 ## 7. Mini-games (optional, never gating)
 
@@ -202,7 +224,8 @@ Eras 1–3 with:
 - Running costs: salaried staff roster, GPU upkeep and depreciation, net rate and runway in the HUD, negative cash with funding rounds and debt, the zero-cash crisis, per-slice utilization with idle compute, Serve demand. Engineer access to your own models (internal-only and judge models in M2).
 - Pre-training vs. post-training: base + RL stack, the squeeze-or-start-fresh decision, RLHF and RL with verifiable rewards, reward hacking (agentic and world-model RL come in M2).
 - Rivals with per-area leaderboards, the Intelligence Index and the Pareto chart.
-- Launch Table, Heat and basic incidents, the first Spin-Out.
-- Desktop and mobile; save, load and offline progress; deployed to GitHub Pages.
+- Launch Table, Heat and basic incidents, the Spin-Out event.
+- Time controls (pause, 1–3×, auto-pause), reports after every run and launch, world-driven introductions, a first version of the Lab Notebook.
+- Desktop and mobile; save, load and export (no offline progress); deployed to GitHub Pages.
 
 **If M1 is not fun in a 20-minute session, nothing stacked on top will save it.** Eras 4–5, the Stack, the Hill, epistemic safety and endings follow in M2 and M3.
