@@ -5,21 +5,18 @@
  * game auto-pauses for a decision, the bot answers it and resumes, as a player would.
  */
 import type { Content } from '#engine/core/content.ts';
-import { isUnlocked } from '#engine/core/unlocks.ts';
 import { Game } from '#engine/game.ts';
 import type { Strategy } from './strategy.ts';
 
 export interface Profile {
   name: string;
-  tapsPerSec: number;
   /** The strategy looks at the lab this often (sim seconds at 1×). */
   actEverySec: number;
 }
 
 export const PROFILES: Record<string, Profile> = {
-  // GDD §4.1 pacing assumes a tap every few seconds at most (8 ✦ by 0:40), not a frantic clicker.
-  attentive: { name: 'attentive', tapsPerSec: 0.2, actEverySec: 5 },
-  relaxed: { name: 'relaxed', tapsPerSec: 0.05, actEverySec: 60 },
+  attentive: { name: 'attentive', actEverySec: 5 },
+  relaxed: { name: 'relaxed', actEverySec: 60 },
 };
 
 export interface SimResult {
@@ -53,7 +50,6 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
   };
 
   let sinceAct = Infinity;
-  let tapDebt = 0;
   let autoPauses = 0;
   while (game.state.time.simSec < seconds) {
     if (game.state.clock.paused) {
@@ -63,10 +59,6 @@ export function runSim(content: Content, strategy: Strategy, profile: Profile, s
       game.dispatch('clock/setPaused', { paused: false });
       continue;
     }
-    // The tap retires when the Split arrives (GDD §2.8): the player stops tapping.
-    const tapping = !isUnlocked(game.state, content.tuning.compute?.splitUnlock);
-    tapDebt += tapping ? profile.tapsPerSec * DT : 0;
-    for (; tapDebt >= 1; tapDebt--) for (const a of content.actions) game.dispatch('economy/tap', { id: a.id });
     if (sinceAct >= profile.actEverySec) {
       strategy.act(game);
       sinceAct = 0;

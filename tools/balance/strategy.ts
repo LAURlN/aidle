@@ -18,20 +18,19 @@ export interface Strategy {
  * Net production per second across resources (income minus upkeep). All
  * resources count 1:1, a placeholder valuation until the GDD gives exchange rates.
  */
-function income(game: Game, tapsPerSec: number): number {
+function income(game: Game): number {
   let total = 0;
   const stat = (id: string): number => game.stat(id);
   for (const r of game.content.resources) total += perSimSec(netRate(game.content, r.id, stat), game.state, game.content);
-  for (const a of game.content.actions) for (const g of a.grants) total += tapsPerSec * game.stat(g.amountStat);
   return total;
 }
 
 /** Δincome from one more level, measured by trying it on the real stat table. */
-function marginalIncome(game: Game, id: string, tapsPerSec: number): number {
-  const before = income(game, tapsPerSec);
+function marginalIncome(game: Game, id: string): number {
+  const before = income(game);
   game.state.owned[id] = (game.state.owned[id] ?? 0) + 1;
   game.markDirty();
-  const after = income(game, tapsPerSec);
+  const after = income(game);
   game.state.owned[id] = (game.state.owned[id] ?? 1) - 1;
   game.markDirty();
   return after - before;
@@ -49,7 +48,7 @@ function visible(game: Game, panelId: string, unlock: string | undefined): boole
  * level at a time, while it is affordable. Decisions take the first choice
  * that is currently possible.
  */
-export function greedyRoi(tapsPerSec: number): Strategy {
+export function greedyRoi(): Strategy {
   return {
     name: 'greedy-roi',
     act(game) {
@@ -59,7 +58,7 @@ export function greedyRoi(tapsPerSec: number): Strategy {
           const owned = game.state.owned[b.id] ?? 0;
           if (!visible(game, b.panel, b.unlock) || owned >= (b.maxLevel ?? Infinity)) continue;
           const prices = priceFor(b.cost, owned, 1);
-          const gain = marginalIncome(game, b.id, tapsPerSec);
+          const gain = marginalIncome(game, b.id);
           // Time to afford counts too, so the bot never waits on a currency it isn't earning.
           const wait = etaSec(prices, (r) => game.state.resources[r] ?? 0, (r) => perSimSec(netRate(game.content, r, (id) => game.stat(id)), game.state, game.content));
           if (gain <= 0 || !Number.isFinite(wait)) continue;

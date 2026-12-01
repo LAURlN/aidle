@@ -25,7 +25,7 @@ export function validateContent(c: Content): string[] {
   const has = { resources: c.byId.resources, stats: c.byId.stats, buyables: c.byId.buyables, unlocks: c.byId.unlocks, panels: c.byId.panels };
 
   // Ids: unique per kind and snake_case. Stat ids are dotted ("insight.rate").
-  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, actions: c.actions, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats, curves: c.curves, endings: c.endings })) {
+  for (const [kind, list] of Object.entries({ resources: c.resources, buyables: c.buyables, unlocks: c.unlocks, panels: c.panels, events: c.events, feed: c.feed, news: c.news, focus: c.focus, stats: c.stats, curves: c.curves, endings: c.endings })) {
     const seen = new Set<string>();
     for (const item of list as { id: string }[]) {
       if (seen.has(item.id)) err(kind, `duplicate id "${item.id}"`);
@@ -79,14 +79,6 @@ export function validateContent(c: Content): string[] {
       if ((k.growth ?? 1) < 1) err(where, 'cost growth must be ≥ 1');
     }
     b.mods.forEach((m) => mod(where, m));
-  }
-
-  for (const a of c.actions) {
-    if (!has.panels.has(a.panel)) err(`action ${a.id}`, `unknown panel "${a.panel}"`);
-    for (const g of a.grants) {
-      if (!has.resources.has(g.res)) err(`action ${a.id}`, `grants unknown resource "${g.res}"`);
-      if (!has.stats.has(g.amountStat)) err(`action ${a.id}`, `unknown amountStat "${g.amountStat}"`);
-    }
   }
 
   const orders = new Set<number>();

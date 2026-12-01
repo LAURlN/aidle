@@ -4,7 +4,7 @@
  *
  * [NEON] every name, note, label and text in this file is a placeholder.
  */
-import type { ActionDef, ExperimentDef, PanelDef, ResearchDef, ResearchNodeDef, ResourceDef, StatDef } from '#engine/core/content.ts';
+import type { ExperimentDef, PanelDef, ResearchDef, ResearchNodeDef, ResourceDef, StatDef } from '#engine/core/content.ts';
 import type { ModSpec } from '#engine/core/types.ts';
 
 /** Insight (✦): what the lab has learned. Researchers and experiments make it; papers cost it. */
@@ -24,7 +24,7 @@ export const researchExperiments: ExperimentDef[] = [
     id: 'dropout_trial',
     name: 'Dropout trial',
     days: 6,
-    insight: 10,
+    insight: 9,
     summary: 'Drop random units during forward passes to cut overfitting.',
     result: 'Dropout trial cut validation error by two points.',
   },
@@ -32,15 +32,15 @@ export const researchExperiments: ExperimentDef[] = [
     id: 'crop_augment',
     name: 'Random-crop augmentation',
     days: 7,
-    insight: 12,
+    insight: 10,
     summary: 'Flip and crop training images on the CPU between batches.',
     result: 'Random-crop augmentation stretched the dataset without new labels.',
   },
   {
     id: 'weight_decay',
     name: 'Weight-decay sweep',
-    days: 8,
-    insight: 16,
+    days: 10,
+    insight: 14,
     when: { stat: 'models.count', gte: 1 },
     summary: 'Test L2 regularisation across layers of the latest model.',
     result: 'Weight-decay sweep tamed late-epoch validation drift.',
@@ -48,8 +48,8 @@ export const researchExperiments: ExperimentDef[] = [
   {
     id: 'bigger_batch',
     name: 'Bigger-batch test',
-    days: 10,
-    insight: 22,
+    days: 12,
+    insight: 17,
     when: { stat: 'compute.accelerators', gte: 2 },
     summary: 'Split minibatches across multiple GPUs and measure scaling.',
     result: 'Bigger-batch test exposed PCIe sync overhead between cards.',
@@ -57,8 +57,8 @@ export const researchExperiments: ExperimentDef[] = [
   {
     id: 'momentum_schedule',
     name: 'Momentum schedule',
-    days: 12,
-    insight: 28,
+    days: 14,
+    insight: 22,
     when: { unlocked: 'research_hub' },
     summary: 'Decay learning rate in steps with Nesterov momentum.',
     result: 'Momentum schedule shaved a third off time to plateau.',
@@ -66,8 +66,8 @@ export const researchExperiments: ExperimentDef[] = [
   {
     id: 'batch_norm_trial',
     name: 'Batch-norm trial',
-    days: 14,
-    insight: 36,
+    days: 16,
+    insight: 28,
     when: { stat: 'compute.accelerators', gte: 4 },
     summary: 'Normalise layer activations per minibatch for deeper nets.',
     result: 'Batch-norm trial stabilised a twelve-layer stack on the first try.',
@@ -75,16 +75,13 @@ export const researchExperiments: ExperimentDef[] = [
   {
     id: 'skip_connect_probe',
     name: 'Skip-connection probe',
-    days: 18,
-    insight: 50,
+    days: 20,
+    insight: 38,
     when: { stat: 'time.year', gte: 2014 },
     summary: 'Add identity shortcuts so gradients survive past twenty layers.',
     result: 'Skip-connection probe kept gradients alive back to layer one.',
   },
 ];
-
-/** The opening verb (GDD §4.1, §2.8): tap Run Experiment for `experiment.yield` ✦. It lives on the Training tab. */
-export const researchActions: ActionDef[] = [{ id: 'run_experiment', name: 'Run Experiment', panel: 'lab_training', grants: [{ res: 'insight', amountStat: 'experiment.yield' }] }];
 
 /** Algorithmic efficiency × `x` in the given areas (all M1 areas by default). */
 const algo = (x: number, areas: string[] = ['vision', 'text', 'image']): ModSpec[] => areas.map((a) => ({ stat: `algo.eff.${a}`, op: 'mul', value: x }));

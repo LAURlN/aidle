@@ -1,9 +1,9 @@
 /**
- * Economy: integrates resource production, and handles buying and tap actions.
+ * Economy: integrates resource production and handles buying.
  * Works on the core `resources`, `lifetime` and `owned` slices.
  *
  * Stats read: each resource's `rateStat`, `incomeStats` and `upkeepStats`
- * (all per in-game year, decisions D16), each action's `amountStat`.
+ * (all per in-game year, decisions D16).
  */
 import { maxBuyable, priceFor } from '#engine/core/cost.ts';
 import { addResource } from '#engine/core/effects.ts';
@@ -64,18 +64,6 @@ export const economy = defineSystem({
       ctx.state.owned[def.id] = owned + n;
       ctx.markDirty();
       return { ok: true, count: n };
-    },
-
-    /** Runs a tap action once. */
-    tap(ctx: Ctx, p: { id: string }): CommandResult {
-      const def = ctx.content.byId.actions.get(p.id);
-      if (!def) return fail(`Unknown action ${p.id}`);
-      for (const g of def.grants) {
-        const amount = ctx.stat(g.amountStat);
-        addResource(ctx.state, g.res, amount);
-        ctx.outbox.push({ type: 'fx', name: 'gain', target: def.id, value: amount });
-      }
-      return { ok: true, count: 1 };
     },
   },
 });

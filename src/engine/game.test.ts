@@ -12,11 +12,12 @@ const newGame = (c = content): Game => Game.create(c, { seed: 7, nowMs: 0, check
 const calm = mergePacks([{ ...pack, events: [] }], pacing);
 
 describe('Game', () => {
-  it('taps grant the action yield', () => {
+  it('picked experiments grant insight on completion', () => {
     const g = newGame();
-    expect(g.dispatch('economy/tap', { id: 'run_experiment' })).toEqual({ ok: true, count: 1 });
-    expect(g.state.resources['insight']).toBe(1);
-    expect(g.outbox.drain()).toContainEqual({ type: 'fx', name: 'gain', target: 'run_experiment', value: 1 });
+    expect(g.dispatch('research/startExperiment', { id: 'lr_sweep' })).toEqual({ ok: true });
+    g.advance(16); // > 5 in-game days in Era 1 (~14.8 s)
+    expect(g.state.resources['insight']).toBeGreaterThanOrEqual(8);
+    expect(g.outbox.drain()).toContainEqual({ type: 'toast', text: 'Learning-rate sweep: +8 ✦', key: 'exp:lr_sweep' });
   });
 
   it('refuses locked and unaffordable buys with a reason', () => {
@@ -127,6 +128,6 @@ describe('Game', () => {
 
   it('rejects unknown commands', () => {
     const g = newGame();
-    expect(g.dispatch('economy/nope' as 'economy/tap', { id: 'x' }).ok).toBe(false);
+    expect(g.dispatch('economy/nope' as 'economy/buy', { id: 'x', qty: 1 }).ok).toBe(false);
   });
 });

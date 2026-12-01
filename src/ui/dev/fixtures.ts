@@ -15,18 +15,13 @@ function settle(g: Game, seconds = 1): void {
   g.advance(seconds);
 }
 
-/** Taps Run Experiment `n` times (the opening verb). */
-function tap(g: Game, n: number): void {
-  for (let i = 0; i < n; i++) g.dispatch('economy/tap', { id: 'run_experiment' });
-}
-
-/** The first minute: experiments tapped, training runs just opened, nothing queued. */
+/** The first minute: a starter experiment finished, training runs just opened, nothing queued. */
 function opening(g: Game): void {
-  tap(g, 12);
+  g.dispatch('research/startExperiment', { id: 'lr_sweep' });
   settle(g, 45);
 }
 
-/** A few minutes in: experiments tapped, training runs open, a vision run on the way. */
+/** A few minutes in: a starter experiment finished, training runs open, a vision run on the way. */
 const early: Build = (g) => {
   opening(g);
   g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
@@ -133,12 +128,14 @@ function open(g: Game, ...ids: string[]): void {
   for (const id of ids) g.dispatch('debug/unlock', { id });
 }
 
-/** A vision run past half way, with the forecast line on and a compute bump that beats it. */
+/** A vision run past half way, with the forecast line on, a compute bump that beats it, and an experiment waiting for the GPU. */
 const training: Build = (g) => {
   opening(g);
   g.dispatch('debug/unlock', { id: 'train_runs' });
   g.state.flags['research.scaling_laws'] = true;
   g.dispatch('models/queueRun', { kind: 'pretrain', area: 'vision', days: 7 });
+  const exp = g.state.research.offered[0];
+  if (exp) g.dispatch('research/startExperiment', { id: exp });
   settle(g, 8);
   g.dispatch('debug/mod', { stat: 'compute.flops', value: 1.5e11 });
   settle(g, 5);

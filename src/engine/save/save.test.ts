@@ -31,8 +31,10 @@ function loaded(res: LoadResult): Extract<LoadResult, { ok: true }> {
 function playedGame(actions: number[]): Game {
   const g = Game.create(content, { seed: actions.length, nowMs: 0 });
   for (const a of actions) {
-    if (a % 4 === 0) g.dispatch('economy/tap', { id: 'run_experiment' });
-    else if (a % 4 === 1) g.dispatch('economy/buy', { id: 'grad_student', qty: 'max' });
+    if (a % 4 === 0) {
+      const id = g.state.research.offered[a % Math.max(1, g.state.research.offered.length)];
+      if (id) g.dispatch('research/startExperiment', { id });
+    } else if (a % 4 === 1) g.dispatch('economy/buy', { id: 'grad_student', qty: 'max' });
     else if (a % 4 === 2) g.advance(a);
     else g.dispatch('models/register', { name: `M${a}`, area: 'text', size: 'mini', focus: { coding: a }, runC: a / 10 });
   }
@@ -135,12 +137,13 @@ describe('slots', () => {
     const store = memoryStore();
     const g = Game.create(content, { seed: 1, nowMs: 0 });
     for (let i = 0; i < 4; i++) {
-      g.dispatch('economy/tap', { id: 'run_experiment' });
+      g.dispatch('research/startExperiment', { id: g.state.research.offered[0] ?? 'lr_sweep' });
+      g.advance(25);
       writeSave(store, g.root(), { build: 't', nowMs: 1000 + i });
     }
     expect([0, 1, 2].every((i) => store.data.has(slotKey(i)))).toBe(true);
     const res = readBestSave(store, content, 9999);
-    expect(res.kind === 'ok' && res.root.game.resources['insight']).toBe(4);
+    expect(res.kind === 'ok' && res.root.game.research.completed).toBe(4);
     expect(res.kind === 'ok' && res.slot).toBe(0);
   });
 
@@ -148,7 +151,7 @@ describe('slots', () => {
     const store = memoryStore();
     const g = Game.create(content, { seed: 1, nowMs: 0 });
     writeSave(store, g.root(), { build: 't', nowMs: 1 });
-    g.dispatch('economy/tap', { id: 'run_experiment' });
+    g.dispatch('research/startExperiment', { id: 'lr_sweep' });
     writeSave(store, g.root(), { build: 't', nowMs: 2 });
     store.set(slotKey(1), 'garbage');
     const res = readBestSave(store, content, 9999);

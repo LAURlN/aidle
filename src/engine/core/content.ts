@@ -63,14 +63,6 @@ export interface BuyableDef {
   unlock?: Id;
 }
 
-/** A tap action (the opening verb). Yields `amountStat` of `res` per use. */
-export interface ActionDef {
-  id: Id;
-  name: string;
-  panel: Id;
-  grants: { res: Id; amountStat: Id }[];
-}
-
 /** What an unlock reveals. The UI shows hubs and panels; systems read `{ unlocked }`. */
 export type UnlockTarget = { hub: HubId } | { panel: Id } | { system: Id };
 
@@ -205,7 +197,6 @@ export interface ContentPack {
   resources?: ResourceDef[];
   stats?: StatDef[];
   buyables?: BuyableDef[];
-  actions?: ActionDef[];
   unlocks?: UnlockDef[];
   panels?: PanelDef[];
   events?: EventDef[];
@@ -271,7 +262,7 @@ export type Content = { [K in ListKey]: Item<K>[] } & {
 };
 
 const LIST_KEYS: ListKey[] = [
-  ...['resources', 'stats', 'buyables', 'actions', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split'] as const,
+  ...['resources', 'stats', 'buyables', 'unlocks', 'panels', 'events', 'feed', 'news', 'areas', 'sizes', 'focus', 'staff', 'split'] as const,
   ...['curves', 'endings', 'hardware', 'facilities', 'research', 'experiments', 'segments', 'benchmarks', 'rivals', 'dataSources', 'boardSeats', 'remarks', 'notebook', 'launchOptions', 'worldStandard'] as const,
 ];
 

@@ -63,6 +63,20 @@ function finance(g: Game, st: Style): void {
   } else ok(g, 'finance/acceptOffer', {});
 }
 
+function experiments(g: Game): void {
+  if (has(g, 'split') || g.state.research.active.id) return;
+  const offered = g.state.research.offered.flatMap((id) => {
+    const def = g.content.byId.experiments.get(id);
+    return def ? [def] : [];
+  });
+  if (offered.length === 0) return;
+  // Before training runs open, pick the shortest card to unlock them on time; after that, best insight per day.
+  const pick = !has(g, 'train_runs')
+    ? offered.toSorted((a, b) => a.days - b.days)[0]
+    : offered.toSorted((a, b) => b.insight / b.days - a.insight / a.days)[0];
+  if (pick) ok(g, 'research/startExperiment', { id: pick.id });
+}
+
 function research(g: Game): void {
   if (!has(g, 'research_hub')) return;
   const open = g.content.research.filter((n) => !g.state.flags[`research.${n.id}`] && (n.prereqs ?? []).every((p) => g.state.flags[`research.${p}`]));
@@ -116,6 +130,8 @@ function training(g: Game): void {
   if (textOpen && stat(g, 'data.shortfall') > 0 && g.state.data.crawls.length === 0) ok(g, 'data/crawl', { share: 0.25 });
   // One run at a time in vision; with text open, keep one waiting so its data need shows.
   if (g.state.models.queue.length > (textOpen ? 1 : 0)) return;
+  // Era 1 GPU choice: once we have a model and 2+ cards, leave the GPU free for a picked experiment when insight is needed for Research / first paper.
+  if (!has(g, 'split') && stat(g, 'models.count') >= 1 && stat(g, 'compute.accelerators') >= 2 && stat(g, 'research.papers') < 1 && g.state.research.active.id) return;
   const text = bestIn(g, 'text');
   // Post-training and distillation once they open (one at a time, like a careful lab).
   if (text && has(g, 'rlhf') && !text.post.some((r) => r.method === 'rlhf') && ok(g, 'models/queueRun', { kind: 'rl', model: text.id, method: 'rlhf', intensity: 'standard' })) return;
@@ -143,6 +159,7 @@ export function steady(style: Style = STYLES['steady']!): Strategy {
       decide(g);
       finance(g, style);
       market(g);
+      experiments(g);
       training(g);
       research(g);
       staff(g, style);

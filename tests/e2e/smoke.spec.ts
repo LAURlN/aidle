@@ -7,12 +7,18 @@
 import { expect, test } from '@playwright/test';
 import { hudAmount, isPhone, openFixture, watchErrors } from './helpers.ts';
 
-test('the core action raises Insight', async ({ page }) => {
+test('picking an experiment runs it, opens details, and can be cancelled', async ({ page }, info) => {
   const errors = watchErrors(page);
   await openFixture(page, 'fresh');
-  const action = page.getByTestId('action-run_experiment');
-  for (let i = 0; i < 15; i++) await action.click();
-  expect(await hudAmount(page, 'insight')).toBeGreaterThanOrEqual(15);
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('experiment-lr_sweep')).toBeVisible();
+  await page.getByTestId('experiment-lr_sweep').getByRole('button', { name: /Details$/ }).click();
+  await expect(page.getByTestId('inspector')).toContainText('Learning-rate sweep');
+  if (isPhone(info)) await page.keyboard.press('Escape');
+  await page.getByTestId('experiment-start-lr_sweep').click();
+  await expect(page.getByTestId('experiment-active')).toContainText('Running');
+  await page.getByTestId('experiment-cancel').click();
+  await expect(page.getByTestId('experiment-active')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -68,33 +74,33 @@ test('export → import round-trips the save', async ({ page }) => {
   await page.getByTestId('export-copy').click();
   const text = await page.getByTestId('export-text').inputValue();
   expect(text.startsWith('AIDLE1:')).toBe(true);
-  const before = await hudAmount(page, 'insight');
+  await expect(page.getByTestId('experiment-active')).toHaveCount(0);
 
   await page.keyboard.press('Escape');
-  await page.getByTestId('action-run_experiment').click();
-  await expect.poll(() => hudAmount(page, 'insight')).toBeGreaterThan(before);
+  await page.locator('[data-testid^="experiment-start-"]').first().click();
+  await expect(page.getByTestId('experiment-active')).toBeVisible();
 
   await page.getByTestId('open-settings').click();
   await page.getByTestId('import-text').fill(text);
   await expect(page.getByTestId('import-preview')).toContainText('played');
   await page.getByTestId('import-confirm').click();
   await page.keyboard.press('Escape');
-  expect(await hudAmount(page, 'insight')).toBe(before);
+  await expect(page.getByTestId('experiment-active')).toHaveCount(0);
 });
 
 test('progress is saved and restored on reload', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('pause').click();
-  for (let i = 0; i < 3; i++) await page.getByTestId('action-run_experiment').click();
-  // Experiments on the starting card add a little insight before the pause lands (M1, S3).
+  await page.getByTestId('experiment-start-lr_sweep').click();
+  await expect(page.getByTestId('experiment-active')).toContainText('Learning-rate sweep');
   const before = await hudAmount(page, 'insight');
-  expect(before).toBeGreaterThanOrEqual(3);
   // Hiding the page saves immediately (the same path as closing it).
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await page.reload();
+  await expect(page.getByTestId('experiment-active')).toContainText('Learning-rate sweep');
   expect(await hudAmount(page, 'insight')).toBe(before);
 });
 
@@ -161,6 +167,7 @@ test('Training draws the live loss curve; queuing a run adds it to the queue', a
   await page.getByTestId('pause').click();
   await expect(page.getByRole('img', { name: /^Vision 1: .* done, loss/ })).toBeVisible();
   await expect(page.getByText('scaling-law forecast').first()).toBeVisible();
+  await expect(page.getByTestId('experiment-active')).toContainText('Waiting for GPU');
   await page.getByTestId('queue-run').click();
   await expect(page.getByRole('region', { name: 'Training queue' })).toContainText('Vision 2');
   // The player names the next run; the field clears once it is queued.

@@ -1,6 +1,6 @@
 /**
- * A small generic content pack for ENGINE tests, not game content: a tap
- * action, a geometric generator with buy-max, an upgrade, a stat with an
+ * A small generic content pack for ENGINE tests, not game content:
+ * a geometric generator with buy-max, an upgrade, a stat with an
  * explained modifier stack, a teased panel, an unlock chain, one decision,
  * ticker lines and feed posts. It was the M0 demo pack; the game stopped
  * shipping it in S8. Engine tests merge it with `pacing` to cover core
@@ -29,8 +29,6 @@ export const pack: ContentPack = {
     { id: 'experiment.yield', name: 'Insight per experiment', base: 1, unit: 'count', min: 0 },
     ...economyStats,
   ],
-
-  actions: [{ id: 'run_experiment', name: 'Run Experiment', panel: 'lab_training', grants: [{ res: 'insight', amountStat: 'experiment.yield' }] }],
 
   buyables: [
     {
