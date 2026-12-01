@@ -1,0 +1,327 @@
+/* Market › Rivals: leaderboards and the price-and-smarts chart. Tokens only. */
+
+.stack {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.hero {
+  padding: var(--sp-4);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}
+
+.boardHead,
+.paretoHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
+}
+
+.boardHead h3,
+.paretoHead h3 {
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
+
+.boardHead p,
+.paretoHead p {
+  font-size: var(--fs-sm);
+}
+
+/* ── leaderboard: rows are absolutely placed and slide on transform ───── */
+
+.boardBody {
+  --row: 52px;
+
+  padding: 0 var(--sp-2) var(--sp-3);
+}
+
+.boardNote {
+  padding: 0 var(--sp-2) var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.board {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--row);
+  border-top: 1px solid var(--rule);
+  transition: transform 0.6s var(--ease);
+}
+
+.board li:first-child {
+  border-top: 0;
+}
+
+.board li[data-you] {
+  background: var(--run-tint);
+  box-shadow: inset 3px 0 0 var(--run);
+}
+
+.board button {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--sp-2);
+  text-align: start;
+}
+
+.board button:hover {
+  background: var(--hall);
+}
+
+.n {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink-3);
+  text-align: end;
+}
+
+.who {
+  display: grid;
+  min-width: 0;
+}
+
+.who b {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.who small {
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.board li[data-you] .who b,
+.board li[data-you] .arena {
+  color: var(--run);
+}
+
+.crown {
+  color: var(--ink);
+}
+
+.youTag {
+  padding: 0 var(--sp-1);
+  border-radius: var(--r);
+  background: var(--run);
+  color: var(--on-cat);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.arena {
+  font-size: var(--fs-md);
+}
+
+/* ── price and smarts ─────────────────────────────────────── */
+
+.chart {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 2rem);
+}
+
+.plot {
+  position: relative;
+  height: 240px;
+  margin-bottom: 1.5rem;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.front,
+.youLine,
+.straw {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.front {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.youLine {
+  stroke: var(--run);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.straw {
+  stroke: var(--heat);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.pt {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border: 2px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--sheet);
+}
+
+.pt[data-front] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.ptLabel,
+.youLabel {
+  position: absolute;
+  transform: translate(-50%, -160%);
+  padding: 0 var(--sp-1);
+  background: var(--sheet);
+  font-size: var(--fs-xs);
+  font-stretch: var(--stretch-narrow);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.youLabel {
+  right: 0;
+  transform: translateY(-130%);
+  color: var(--run);
+  font-weight: 650;
+}
+
+.yTick {
+  position: absolute;
+  right: calc(100% + var(--sp-2));
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.xTick {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.keyFront,
+.keyYou,
+.keyStraw {
+  display: inline-block;
+  width: 18px;
+  border-top: 2px solid var(--ink);
+}
+
+.keyYou {
+  border-top: 2px dashed var(--run);
+}
+
+.keyStraw {
+  border-top: 2px dotted var(--heat);
+}
+
+.keyPt {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ink-2);
+  border-radius: 50%;
+}
+
+.table {
+  width: calc(100% - 2 * var(--sp-4));
+  margin: 0 var(--sp-4) var(--sp-4);
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-1);
+  border-top: 1px solid var(--rule);
+  text-align: end;
+}
+
+.table thead th {
+  border-top: 0;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.table th:first-child {
+  text-align: start;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table tbody th b,
+.table small {
+  display: block;
+}
+
+.table small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+@container pane (max-width: 560px) {
+  .plot {
+    height: 190px;
+  }
+}

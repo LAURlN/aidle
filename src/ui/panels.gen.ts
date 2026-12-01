@@ -10,10 +10,11 @@ import { panels as labFrontier } from './panels/lab-frontier/index.tsx';
 import { panels as labModels } from './panels/lab-models/index.tsx';
 import { panels as labTraining } from './panels/lab-training/index.tsx';
 import { panels as marketFinance } from './panels/market-finance/index.tsx';
+import { panels as marketRivals } from './panels/market-rivals/index.tsx';
 import { panels as research } from './panels/research/index.tsx';
 import { panels as researchPapers } from './panels/research-papers/index.tsx';
 import { panels as researchTalent } from './panels/research-talent/index.tsx';
 import { panels as world } from './panels/world/index.tsx';
 
 /** Panel id → component. Panel metadata (hub, order, unlock) lives in content. */
-export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...lab, ...labData, ...labFrontier, ...labModels, ...labTraining, ...marketFinance, ...research, ...researchPapers, ...researchTalent, ...world };
+export const panelComponents: PanelComponents = { ...infraCompute, ...infraExchange, ...infraFacilities, ...infraFleet, ...lab, ...labData, ...labFrontier, ...labModels, ...labTraining, ...marketFinance, ...marketRivals, ...research, ...researchPapers, ...researchTalent, ...world };

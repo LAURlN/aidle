@@ -6,6 +6,7 @@
  */
 import type { Content } from '#engine/core/content.ts';
 import { Game } from '#engine/game.ts';
+import { worldAt } from '#engine/systems/models/formula.ts';
 
 type Build = (g: Game) => void;
 
@@ -218,7 +219,23 @@ const talent: Build = (g) => {
   }
 };
 
-export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent };
+/**
+ * The field in spring 2019 (S7): seven years of rival vision releases, the
+ * first text rivals, your vision and text models just over the world standard,
+ * and Market › Rivals with the price-and-smarts chart open.
+ */
+const rivals: Build = (g) => {
+  early(g);
+  open(g, 'market_hub', 'models_tab', 'text_area', 'rivals_vision', 'pareto');
+  g.state.time.day += 365 * 7.3;
+  settle(g, 30);
+  const w = (area: string): number => worldAt(g.content.byId.worldStandard.get(area)?.points ?? [], 2019.3);
+  g.dispatch('models/register', { name: 'Eyeball 6', area: 'vision', size: 'pro', focus: { reasoning: 1 }, runC: w('vision') + 0.4 });
+  g.dispatch('models/register', { name: 'Chatterbox 2', area: 'text', size: 'ultra', focus: { reasoning: 2, creative: 1 }, runC: w('text') + 0.1 });
+  settle(g, 2);
+};
+
+export const FIXTURES: Record<string, Build> = { fresh: () => {}, early, research, decision, late, funding, hype, crisis, ended, infra, training, portfolio, data, talent, rivals };
 
 export function buildFixture(name: string, content: Content, nowMs: number): Game | null {
   const build = FIXTURES[name];

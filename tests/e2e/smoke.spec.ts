@@ -208,3 +208,23 @@ test('Research: a paper can be read and a researcher hired', async ({ page }) =>
   await expect(role).toContainText('joining');
   expect(errors).toEqual([]);
 });
+
+test('Rivals: leaderboards switch area, a row opens its details, and the chart swaps price for speed', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await openFixture(page, 'rivals');
+  await page.getByTestId('pause').click();
+  await page.getByTestId('hub-market').click();
+  await page.getByTestId('tab-market_rivals').click();
+  await expect(page.getByRole('list', { name: 'Vision leaderboard' })).toBeVisible();
+  await page.getByRole('button', { name: /^Text/ }).click();
+  const you = page.getByTestId('rank-text-you');
+  await expect(you).toContainText('Chatterbox 2');
+  await page.getByTestId('rank-text-ajar').click();
+  await expect(page.getByTestId('inspector')).toContainText('Text bar');
+  if (isPhone(info)) await page.keyboard.press('Escape');
+  const chart = page.getByRole('region', { name: 'Price and smarts' });
+  await expect(chart.getByRole('columnheader', { name: 'Per M tokens' })).toBeVisible();
+  await chart.getByRole('button', { name: 'Speed' }).click();
+  await expect(chart.getByRole('columnheader', { name: 'Speed' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

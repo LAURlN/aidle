@@ -3,12 +3,13 @@
  * lab's best run as a step line over the calendar, each run as a dot
  * (distilled students hollow), the world standard per open area dashed, the
  * running pre-train's projected C ahead, and open funding promises as bars.
- * S7 adds rivals to the side list. [NEON] copy is placeholder.
+ * The side list ranks your best model against each rival lab's best (S7). [NEON] copy is placeholder.
  */
 import { yearAtDay } from '#engine/core/calendar.ts';
 import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { benchCap, worldAt } from '#engine/systems/models/formula.ts';
+import type { RivalModel } from '#engine/systems/models/index.ts';
 import { jobC } from '#engine/systems/models/training.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { useView } from '#ui/bridge/session.ts';
@@ -48,10 +49,12 @@ function frontierData(g: Game): FrontierData {
   const lab = g.state.info.labName;
   const live = list.filter((m) => !m.retired);
   const best = live.reduce<(typeof live)[number] | undefined>((b, m) => (!b || benchCap(m) > benchCap(b) ? m : b), undefined);
-  const rivals = Object.values(g.state.models.rivals).flat();
+  // Each rival lab's best release in any area, on the same benchmark scale as yours.
+  const top = new Map<string, RivalModel>();
+  for (const r of Object.values(g.state.models.rivals).flat()) if (!(r.bench <= (top.get(r.lab)?.bench ?? -Infinity))) top.set(r.lab, r);
   const board = [
     ...(best ? [{ name: lab, who: best.name, c: r2(benchCap(best)), you: true }] : []),
-    ...rivals.map((r) => ({ name: r.lab, who: r.name, c: r2(r.capability), you: false })),
+    ...[...top.values()].map((r) => ({ name: g.content.byId.rivals.get(r.lab)?.name ?? r.lab, who: r.name, c: r2(r.bench), you: false })),
   ].toSorted((a, b) => b.c - a.c);
   return { now, runs, world, ahead, promises, board, labC: g.stat('lab.c') };
 }
