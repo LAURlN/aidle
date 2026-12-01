@@ -202,6 +202,28 @@
   color: var(--run);
 }
 
+.tipOpen {
+  margin-top: var(--sp-1);
+  width: 100%;
+  justify-content: center;
+}
+
+.rowBtn {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rowBtn:hover b {
+  text-decoration: underline;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;

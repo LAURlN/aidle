@@ -342,6 +342,12 @@
   font-weight: 650;
 }
 
+.tipOpen {
+  margin-top: var(--sp-1);
+  width: 100%;
+  justify-content: center;
+}
+
 @container pane (max-width: 720px) {
   .chart {
     padding: var(--sp-3) var(--sp-3) var(--sp-4) calc(var(--sp-3) + 1.75rem);

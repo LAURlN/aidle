@@ -58,6 +58,53 @@ button.card:hover {
   color: var(--ink-2);
 }
 
+.banner {
+  justify-self: start;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ink-2);
+  background: var(--hall);
+}
+
+.banner[data-standing='world_top'] {
+  border-color: var(--run);
+  background: var(--run-tint);
+  color: var(--run);
+}
+
+.banner[data-standing='lab_top'] {
+  border-color: var(--research);
+  background: var(--paper);
+  color: var(--research);
+}
+
+.banner[data-standing='outclassed'] {
+  border-color: var(--heat);
+  background: var(--paper);
+  color: var(--heat);
+}
+
+.manageBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.autoRetire {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
 /* ── the stack ──────────────────────────────────────────── */
 
 .stack {

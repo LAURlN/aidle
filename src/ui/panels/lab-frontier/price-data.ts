@@ -21,6 +21,8 @@ export type AAMetric = 'total' | 'general' | 'coding' | 'creative' | 'fast' | 'v
 
 export interface FrontierPricePoint {
   id: string;
+  /** Player model id ('' for rivals), used to open model details from chart tooltips & tables. */
+  modelId: string;
   lab: string;
   labName: string;
   name: string;
@@ -138,6 +140,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
     const aiIndex = t && totalBenches.length > 0 ? round(indexScore(t, totalBenches, contender), 1) : round(benchCap(m), 1);
     raw.push({
       id: `you-${m.id}`,
+      modelId: m.id,
       lab: 'you',
       labName: g.state.info.labName,
       name: liveProd && liveFlow ? liveProd.name : m.name,
@@ -184,6 +187,7 @@ export function frontierPriceData(g: Game, areaFilter?: string | null): Frontier
       }
       raw.push({
         id: r.id,
+        modelId: '',
         lab: r.lab,
         labName: def?.name ?? r.lab,
         name: r.name,

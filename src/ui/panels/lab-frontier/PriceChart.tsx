@@ -5,9 +5,10 @@
  */
 import { useState } from 'preact/hooks';
 import { PRICE_CLASSES, PRICE_CLASS_LABEL, withinPriceClass, wonClassesLabel, type PriceClass } from '#engine/systems/models/pricing.ts';
+import { select } from '#ui/app/ui-state.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
-import { Tip } from '#ui/kit/Tip.tsx';
+import { closeTip, Tip } from '#ui/kit/Tip.tsx';
 import { LabGlyph } from './LabGlyph.tsx';
 import { priceFrontierOf, type FrontierPriceAxis, type FrontierPriceData, type FrontierPricePoint } from './price-data.ts';
 import css from './price-chart.module.css';
@@ -64,6 +65,19 @@ function PointTip({ p, onFront, wonLabel, gap }: { p: FrontierPricePoint; onFron
         </div>
       </dl>
       {wonLabel && <span class={css['tipNote']}>★ {wonLabel}</span>}
+      {p.you && p.modelId && (
+        <button
+          type="button"
+          class={`${k['btn']} ${k['small']} ${css['tipOpen']}`}
+          onClick={() => {
+            closeTip();
+            select({ kind: 'model', id: p.modelId });
+          }}
+          data-testid="tip-open-model"
+        >
+          Open model options →
+        </button>
+      )}
     </div>
   );
 }
@@ -164,17 +178,12 @@ export function PriceChart({
                 <span key={p.id} class={css['markerWrap']} style={{ left: pct(x(xs[i] ?? 0), W), top: pct(y(p.aiIndex), H) }}>
                   <Tip
                     label={`${p.name} (${p.labName}): AI Index ${p.aiIndex.toFixed(1)}, ${p.price > 0 ? `${fmt.unit('money', p.price)}/M` : `${p.tps} tok/s`}`}
+                    class={p.you ? css['markerYou'] : css['markerRival']}
                     content={() => <PointTip p={p} onFront={onFront.has(i)} wonLabel={won} gap={delta[i] ?? 0} />}
                   >
-                    <button
-                      type="button"
-                      class={p.you ? css['markerYou'] : css['markerRival']}
-                      data-tone={p.tone}
-                      data-front={onFront.has(i) || undefined}
-                      aria-label={`${p.name}: AI Index ${p.aiIndex.toFixed(1)}`}
-                    >
+                    <span data-tone={p.tone} data-front={onFront.has(i) || undefined}>
                       <LabGlyph shape={p.shape} class={css['glyph']} />
-                    </button>
+                    </span>
                   </Tip>
                 </span>
               );
@@ -235,19 +244,37 @@ export function PriceChart({
               return (
                 <tr key={p.id} data-you={p.you || undefined} data-tone={p.tone}>
                   <th scope="row">
-                    <b>
-                      {p.name}
-                      {won && <span class={css['bestBadge']}> ★ {won}</span>}
-                    </b>
-                    <small>
-                      <LabGlyph shape={p.shape} class={p.you ? css['rowGlyphYou'] : css['rowGlyph']} />
-                      <span>
-                        {p.labName}
-                        {p.size ? ` · ${p.size}` : ''}
-                        {p.price > 0 ? ` · ${p.priceClassLabel}` : ''}
-                        {p.estimated ? ' · est.' : ''}
-                      </span>
-                    </small>
+                    {p.you && p.modelId ? (
+                      <button type="button" class={css['rowBtn']} onClick={() => select({ kind: 'model', id: p.modelId })}>
+                        <b>
+                          {p.name}
+                          {won && <span class={css['bestBadge']}> ★ {won}</span>}
+                        </b>
+                        <small>
+                          <LabGlyph shape={p.shape} class={css['rowGlyphYou']} />
+                          <span>
+                            {p.labName}
+                            {p.size ? ` · ${p.size}` : ''}
+                            {p.price > 0 ? ` · ${p.priceClassLabel}` : ''}
+                            {p.estimated ? ' · est.' : ''}
+                          </span>
+                        </small>
+                      </button>
+                    ) : (
+                      <>
+                        <b>
+                          {p.name}
+                          {won && <span class={css['bestBadge']}> ★ {won}</span>}
+                        </b>
+                        <small>
+                          <LabGlyph shape={p.shape} class={css['rowGlyph']} />
+                          <span>
+                            {p.labName}
+                            {p.price > 0 ? ` · ${p.priceClassLabel}` : ''}
+                          </span>
+                        </small>
+                      </>
+                    )}
                   </th>
                   <td class={k['num']}>{axis === 'price' ? `${p.estimated ? '~' : ''}${fmt.unit('money', p.price)}` : `${p.tps} tok/s`}</td>
                   <td class={k['num']}>{p.ttft.toFixed(2)} s</td>

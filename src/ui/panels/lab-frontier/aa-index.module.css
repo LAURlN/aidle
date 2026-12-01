@@ -108,10 +108,39 @@
   text-align: end;
 }
 
-.barBody {
+.barBody,
+.barBtn {
   display: grid;
   gap: var(--sp-1);
   min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.barBtn,
+.rowBtn {
+  cursor: pointer;
+}
+
+.barBtn:hover b,
+.rowBtn:hover b {
+  text-decoration: underline;
+}
+
+.rowBtn {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
 }
 
 .barLabel {

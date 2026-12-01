@@ -19,15 +19,23 @@ interface OpenTip {
   anchor: HTMLElement;
   render: () => VNode;
   label: string;
+  pinned: boolean;
 }
 
 const openTip = signal<OpenTip | null>(null);
 const HOVER_MS = 300;
+const LEAVE_MS = 140;
 const LONG_PRESS_MS = 450;
 const TIP_ID = 'aidle-tip';
 
-const close = (): void => {
+export const closeTip = (): void => {
   openTip.value = null;
+};
+
+let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+const cancelLeave = (): void => {
+  if (leaveTimer !== null) clearTimeout(leaveTimer);
+  leaveTimer = null;
 };
 
 export function Tip(props: { content: () => VNode; label: string; children: ComponentChildren; class?: string }) {
@@ -41,18 +49,19 @@ export function Tip(props: { content: () => VNode; label: string; children: Comp
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = null;
   };
-  const show = (): void => {
-    if (buttonRef.current) openTip.value = { owner, anchor: buttonRef.current, render: props.content, label: props.label };
+  const show = (pinned = false): void => {
+    cancelLeave();
+    if (buttonRef.current) openTip.value = { owner, anchor: buttonRef.current, render: props.content, label: props.label, pinned };
   };
   const hide = (): void => {
-    if (openTip.value?.owner === owner) close();
+    if (openTip.value?.owner === owner) closeTip();
   };
 
   // Unmounting closes this tip if it is the open one.
   useEffect(
     () => () => {
       if (timerRef.current !== null) clearTimeout(timerRef.current);
-      if (openTip.value?.owner === owner) close();
+      if (openTip.value?.owner === owner) closeTip();
     },
     [owner],
   );
@@ -66,19 +75,24 @@ export function Tip(props: { content: () => VNode; label: string; children: Comp
       aria-describedby={isOpen ? TIP_ID : undefined}
       data-tip={props.label}
       onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse') timerRef.current = setTimeout(show, HOVER_MS);
+        if (e.pointerType !== 'mouse') return;
+        cancelLeave();
+        if (!isOpen) timerRef.current = setTimeout(() => show(false), HOVER_MS);
       }}
       onPointerLeave={(e) => {
         if (e.pointerType !== 'mouse') return;
         clear();
-        hide();
+        if (openTip.value?.owner === owner && !openTip.value.pinned) {
+          cancelLeave();
+          leaveTimer = setTimeout(hide, LEAVE_MS);
+        }
       }}
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse') return;
         longPressRef.current = false;
         timerRef.current = setTimeout(() => {
           longPressRef.current = true;
-          show();
+          show(true);
         }, LONG_PRESS_MS);
       }}
       onPointerUp={clear}
@@ -88,12 +102,16 @@ export function Tip(props: { content: () => VNode; label: string; children: Comp
         e.stopPropagation(); // a tip inside a selectable row must not also select the row
         clear();
         if (longPressRef.current) longPressRef.current = false; // the long-press already opened it
-        else if (isOpen) close();
-        else show();
+        else if (isOpen && openTip.value?.pinned) closeTip();
+        else show(true);
       }}
-      onFocus={(e) => (e.currentTarget as HTMLElement).matches(':focus-visible') && show()}
-      onBlur={hide}
-      onKeyDown={(e) => e.key === 'Escape' && close()}
+      onFocus={(e) => (e.currentTarget as HTMLElement).matches(':focus-visible') && show(false)}
+      onBlur={(e) => {
+        const next = e.relatedTarget as Node | null;
+        if (next && document.getElementById(TIP_ID)?.contains(next)) return;
+        if (openTip.value?.owner === owner && !openTip.value.pinned) hide();
+      }}
+      onKeyDown={(e) => e.key === 'Escape' && closeTip()}
     >
       {props.children}
     </button>
@@ -116,7 +134,7 @@ export function TooltipHost() {
     // Tapping anywhere else closes it (touch has no "leave").
     const outside = (e: PointerEvent): void => {
       const t = e.target as Node;
-      if (!el.contains(t) && !tip.anchor.contains(t)) close();
+      if (!el.contains(t) && !tip.anchor.contains(t)) closeTip();
     };
     document.addEventListener('pointerdown', outside, true);
     return () => {
@@ -127,7 +145,21 @@ export function TooltipHost() {
 
   if (!tip) return null;
   return (
-    <div ref={hostRef} id={TIP_ID} role="tooltip" aria-label={tip.label} class={css['host']}>
+    <div
+      ref={hostRef}
+      id={TIP_ID}
+      role="tooltip"
+      aria-label={tip.label}
+      class={css['host']}
+      onPointerEnter={cancelLeave}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        if (openTip.value && !openTip.value.pinned) {
+          cancelLeave();
+          leaveTimer = setTimeout(closeTip, LEAVE_MS);
+        }
+      }}
+    >
       {tip.render()}
     </div>
   );

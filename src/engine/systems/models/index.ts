@@ -1,29 +1,7 @@
 /**
- * Models (GDD §3.7, decisions D19): the lab's portfolio, training (pre-training,
- * RL post-training, distillation), reports and rivals, one system in several
- * files. S4 ships training and the portfolio; S6 adds market/products files,
- * S7 rivals/bench files, each exporting handlers spread into `commands`.
- * Tuning lives in `content.tuning.models`; without it training is off.
- *
- * Stats read:    `compute.flops`, `compute.accelerators` (fleet), `split.alloc.train`
- *                (compute, after the Split; before it a job takes all compute), `cluster.cap`, `algo.eff.<area>`,
- *                `ceiling.headroom`, `rl.hackMult` (research), `data.quality` (data),
- *                `safety.coverage` (world). Resources: fresh and reused Data tokens.
- * Stats written: `lab.c`, `models.count`, `models.distilled`, `lab.bench.<area>`, `lab.bestReal.<area>`,
- *                `lab.benchGap.<area>`, `bar.<area>` (max of the world standard and the best rival),
- *                `train.demand` (what the jobs could use given all compute, capped
- *                only by the cluster cap), `train.jobs`, `train.yolo`, `safety.need` (train part),
- *                `train.dataNeed` (the next waiting text or image run's tokens, read by data).
- *                Rivals and benchmarks (rivals.ts, bench.ts): `rival.best.<area>`, `lab.rank.<area>`,
- *                `lab.no1Days.<area>`, `lab.leadAreas`, `lab.ii`, `bench.version`, `talent.pressure`, `field.era`.
- * Flags read:    `tuning.models.gates.*` (unlocks and research flags).
- * Request flags: `req.models.rollback`, `req.models.pushOn` (loss-spike event), `req.models.rivalBoost`,
- *                `req.models.playerLaunch` (rivals.ts); sets `req.data.synth` (tokens) when a synthetic-data job ends.
- * Market (market.ts, products.ts, S6): reads `split.alloc.serve`, `serve.eff`, `cost.hardware`, `cost.facilities`,
- *                `staff.product`, `incident.mult`, `finance.valuation`, `finance.creditLimit`, resource `hype`;
- *                writes `income.market`, `income.licensing`, `users.tokens`, `risk.incidentRate`, `market.share.text`,
- *                `market.*`, `hype.launchDelta`, product serving in `serve.demand` and `safety.need`; sets
- *                `req.world.{hypeDelta,heatDelta,boardDelta}` and `req.models.playerLaunch`; consumes `req.models.scandal`.
+ * Models (GDD §3.7, decisions D19): portfolio, training (pre-training, RL,
+ * distillation), reports, market/products (S6), rivals/benchmarks (S7), and
+ * standing/auto-retire. Tuning lives in `content.tuning.models`.
  */
 import type { Content, ModelsDef } from '#engine/core/content.ts';
 import type { CoreState } from '#engine/core/state.ts';
@@ -34,6 +12,7 @@ import { baseCapability, benchCap, dataNeed as needOf, distillBase, labC, normal
 import { marketChanged, marketMods, marketTick, productCommands } from './products.ts';
 import { addModel, advanceJobs, barAt, consumeRequests, ratePerJob, READS, repairModels, running, trainCompute, trainDemand } from './training.ts';
 import { barLabel, fieldDue, playerSig, rivalPub, rivalsTick, seedRivalHistory } from './rivals.ts';
+import { standingCommands, tickAutoRetire } from './standing.ts';
 import { emptyFlows, initModels, JOB, MODEL, PRODUCT, PRODUCT_FLOW, REPORT, RIVAL, RIVAL_HISTORY, RL_RUN, SEG_FLOW, type Job, type ModelsFlows, type ModelsState } from './state.ts';
 
 export type { BaseRun, Job, ModelEntry, ModelsState, Product, Report, RivalHistoryEntry, RivalModel, RlRun } from './state.ts';
@@ -281,6 +260,7 @@ export const models = defineSystem({
     consumeRequests(ctx);
     advanceJobs(ctx, t);
     autopilot(ctx, t);
+    tickAutoRetire(ctx);
     const next = computeFlows(ctx, t, due);
     if (flowsChanged(ctx.slice.flows, next)) ctx.markDirty();
     ctx.slice.flows = next;
@@ -309,6 +289,7 @@ export const models = defineSystem({
 
   commands: {
     ...productCommands,
+    ...standingCommands,
     queueRun,
 
     cancel(ctx: Ctx, p: { id: string }): CommandResult {

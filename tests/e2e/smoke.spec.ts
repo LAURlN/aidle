@@ -206,6 +206,7 @@ test('Plan a run supports RL and Distil once unlocked; Models hides ceilings eve
   await expect(page.getByTestId('distill-preview')).toContainText('likely');
   await page.getByTestId('tab-lab_models').click();
   await expect(page.getByRole('region', { name: 'Portfolio' })).not.toContainText(/ceiling|closed/i);
+  await expect(page.getByTestId('auto-retire-toggle')).toBeVisible();
   await page.getByTestId('model-m2').click();
   const detail = page.getByTestId('model-detail');
   await expect(detail.getByRole('region', { name: 'Post-training' })).toBeVisible();
@@ -293,6 +294,10 @@ test('Frontier: opens on Total Artificial Intelligence Index, switches to Price/
   // Default view is Total Artificial Intelligence Index (Artificial Analysis style).
   await expect(page.getByTestId('aa-index')).toBeVisible();
   await expect(page.getByTestId('aa-table')).toContainText('PondMind');
+  // Clicking your own model in the AI Index opens its model detail sheet.
+  await page.locator('[data-testid^="aa-open-"]').first().click();
+  await expect(page.getByTestId('model-detail')).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByTestId('frontier-mode').getByRole('button', { name: 'Price' }).click();
   await expect(page.getByTestId('frontier-price-view')).toBeVisible();
   await expect(page.getByTestId('frontier-price-class')).toBeVisible();

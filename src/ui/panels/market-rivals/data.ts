@@ -31,6 +31,8 @@ export interface BoardView {
 
 export interface DotView {
   id: string;
+  /** Player model id ('' for rivals), used to open model details from the Pareto table. */
+  modelId?: string;
   name: string;
   labName: string;
   /** Size class name for player models (Nano, Mini, Pro, Ultra), omitted or empty for rivals. */
@@ -141,6 +143,7 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
     const pc = priceClassOf(f.price > 0 ? f.price : refPrice, refPrice);
     raw.push({
       id: p.id,
+      modelId: m.id,
       name: p.name,
       labName: g.state.info.labName,
       size: sizeDef?.name ?? m.size,
@@ -163,6 +166,7 @@ export function paretoOf(g: Game, area?: AreaId, pricedOnly = true): DotView[] {
       const pc = priceClassOf(est, refPrice);
       raw.push({
         id: `model-${m.id}`,
+        modelId: m.id,
         name: m.name,
         labName: g.state.info.labName,
         size: sizeDef?.name ?? m.size,

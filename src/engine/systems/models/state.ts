@@ -310,6 +310,8 @@ export interface ModelsState {
   /** Has `lastCfg` been set by a real run. */
   hasLast: boolean;
   autopilot: { repeat: boolean; rlToClosed: number };
+  /** Automatically retire live models strictly outclassed by another of your models (skips live products). */
+  autoRetireOutclassed: boolean;
   flows: ModelsFlows;
   /** Next release day per `lab/area` (rivals.ts). Absent until the lab enters the area. */
   rivalNext: Record<string, number>;
@@ -352,6 +354,7 @@ export function initModels(): ModelsState {
     lastCfg: { name: '', area: 'vision', size: 'pro', focus: {}, days: 7, yolo: false },
     hasLast: false,
     autopilot: { repeat: false, rlToClosed: 0 },
+    autoRetireOutclassed: false,
     flows: emptyFlows(),
     rivalNext: {},
     rivalBoost: 0,

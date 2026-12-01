@@ -6,9 +6,10 @@
  * or tap. [NEON] copy is placeholder.
  */
 import { worldAt } from '#engine/systems/models/formula.ts';
+import { select } from '#ui/app/ui-state.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
-import { Tip } from '#ui/kit/Tip.tsx';
+import { closeTip, Tip } from '#ui/kit/Tip.tsx';
 import { chartBounds, stepPath, thinRivalReleases, type FrontierData, type PlayerRunView, type RivalReleaseView } from './data.ts';
 import { LabGlyph } from './LabGlyph.tsx';
 import css from './chart.module.css';
@@ -51,6 +52,17 @@ function PlayerTip({ run, labName }: { run: PlayerRunView; labName: string }) {
           <dd class={k['num']}>{fmt.c(run.runC)}</dd>
         </div>
       </dl>
+      <button
+        type="button"
+        class={`${k['btn']} ${k['small']} ${css['tipOpen']}`}
+        onClick={() => {
+          closeTip();
+          select({ kind: 'model', id: run.id });
+        }}
+        data-testid="tip-open-model"
+      >
+        Open model options →
+      </button>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { isUnlocked } from '#engine/core/unlocks.ts';
 import type { Game } from '#engine/game.ts';
 import { benchCap, realCap } from '#engine/systems/models/formula.ts';
 import { estimatedModelPrice, PRICE_CLASS_LABEL, priceClassOf } from '#engine/systems/models/pricing.ts';
+import { modelStandings } from '#engine/systems/models/standing.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import { shallowEq, useView } from '#ui/bridge/session.ts';
 import { select } from '#ui/app/ui-state.ts';
@@ -44,6 +45,18 @@ export function cardView(g: Game, id: string): (string | number)[] {
   const tier = PRICE_CLASS_LABEL[priceClassOf(price, refPrice)];
   const priceText = `${tier} · ${liveFlow ? '' : '~'}${fmt.unit('money', price)}/M`;
   const serveText = `${fmt.mult(sizeDef?.serveCost ?? 1)} serve`;
+  let standingTier = '';
+  let standingText = '';
+  if (!m.retired) {
+    const st = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1).get(m.id);
+    if (st) {
+      standingTier = st.tier;
+      if (st.tier === 'world_top') standingText = `♛ #1 worldwide · ${st.worldLists.slice(0, 3).join(' · ')}`;
+      else if (st.tier === 'lab_top') standingText = `★ Best in your lab · ${st.labLists.slice(0, 3).join(' · ')}`;
+      else if (st.tier === 'outclassed') standingText = `▼ Outclassed by ${st.outclassedBy}${st.inUse ? ' (in use)' : ''}`;
+      else standingText = 'Not #1 in any category';
+    }
+  }
   const layers = showRl ? m.post.flatMap((r) => [methods.find((x) => x.id === r.method)?.name ?? r.method, r.gain, r.gain > 0 ? r.rewardHack / r.gain : 0]) : [];
   return [
     m.name,
@@ -59,6 +72,8 @@ export function cardView(g: Game, id: string): (string | number)[] {
     showRl,
     priceText,
     serveText,
+    standingTier,
+    standingText,
     ...layers,
   ];
 }
@@ -95,7 +110,7 @@ export function StackBar({ layers, label }: { layers: { name: string; gain: numb
 export function ModelCard({ id, interactive = true }: { id: string; interactive?: boolean }) {
   const v = useView((g) => cardView(g, id), [id], shallowEq).value;
   if (v.length === 0) return null;
-  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, priceText, serveText, ...rest] = v as [
+  const [name, kind, bench, real, gapText, gapSign, count, retired, capText, rlGainText, showRl, priceText, serveText, standingTier, standingText, ...rest] = v as [
     string,
     string,
     string,
@@ -107,6 +122,8 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
     string,
     string,
     number,
+    string,
+    string,
     string,
     string,
     ...(string | number)[],
@@ -121,6 +138,11 @@ export function ModelCard({ id, interactive = true }: { id: string; interactive?
         {retired === 1 && <span class={css['tag']}>retired</span>}
       </span>
       <span class={css['kind']}>{kind}</span>
+      {standingText && (
+        <span class={css['banner']} data-standing={standingTier}>
+          {standingText}
+        </span>
+      )}
       {showRl === 1 && (
         <>
           <StackBar layers={layers} label={summary} />

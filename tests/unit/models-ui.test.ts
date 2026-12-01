@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '#content/index.ts';
 import { simSecForDays } from '#engine/core/calendar.ts';
 import { Game } from '#engine/game.ts';
+import { modelStandings } from '#engine/systems/models/standing.ts';
 import { portfolioView } from '#ui/panels/lab-models/index.tsx';
 import { cardView } from '#ui/panels/lab-models/ModelCard.tsx';
 import { reportProps } from '#ui/panels/lab-models/reports.tsx';
@@ -118,5 +119,60 @@ describe('hidden ceilings & pre-RL UI', () => {
     const launchItem = roadmap.find((x) => x.id === 'launch_table');
     expect(launchItem?.source).toBe('paper');
     expect(launchItem?.requirement).toContain('Few-shot learners');
+  });
+
+  it('classifies model standing (world_top, lab_top, outclassed) and auto-retires outclassed idle models while protecting live products', () => {
+    const g = freshLab(['text_area', 'launch_table']);
+    // Rival stronger than our Pro so our Pro is lab_top on General but not world_top, while our Coding Pro is world_top on Coding!
+    g.state.models.rivals.text.push({
+      id: 'x1',
+      lab: 'pondmind',
+      name: 'PondMind Text 1',
+      capability: 23.5,
+      bench: 23.5,
+      price: 20,
+      day: 0,
+      gen: 1,
+      straw: '',
+    });
+    g.dispatch('models/register', { name: 'Old Weak Pro', area: 'text', size: 'pro', focus: { reasoning: 0.5, coding: 0.5 }, runC: 21.0 });
+    g.dispatch('models/register', { name: 'Better Mini', area: 'text', size: 'mini', focus: { reasoning: 0.5, coding: 0.5 }, runC: 23.0 });
+    g.dispatch('models/register', { name: 'Coding Star', area: 'text', size: 'pro', focus: { coding: 0.9, reasoning: 0.1 }, runC: 23.6 });
+    const [oldPro, betterMini, codingStar] = g.state.models.list;
+
+    const st = modelStandings(g.content, g.state, g.state.models, g.stat('serve.eff') || 1);
+    expect(st.get(codingStar!.id)?.tier).toBe('world_top');
+    expect(st.get(betterMini!.id)?.tier).toBe('world_top');
+    // Old Weak Pro is strictly outclassed by Better Mini (Mini is cheaper, faster AND higher capability on every track).
+    expect(st.get(oldPro!.id)?.tier).toBe('outclassed');
+    expect(st.get(oldPro!.id)?.outclassedBy).toBe('Better Mini');
+
+    // Enabling auto-retire immediately retires idle outclassed models.
+    expect(g.dispatch('models/setAutoRetire', { on: true })).toEqual({ ok: true });
+    expect(oldPro!.retired).toBe(true);
+    expect(betterMini!.retired).toBe(false);
+    expect(codingStar!.retired).toBe(false);
+
+    // If an outclassed model is currently live on sale as a product, auto-retire protects it.
+    g.dispatch('models/register', { name: 'Live Legacy', area: 'text', size: 'pro', focus: { reasoning: 0.5, coding: 0.5 }, runC: 21.5 });
+    const liveLegacy = g.state.models.list.at(-1)!;
+    g.state.models.products.push({
+      id: 'p1',
+      name: 'Legacy API',
+      model: liveLegacy.id,
+      area: 'text',
+      form: 'api',
+      price: 'standard',
+      personality: '',
+      announce: 'quiet',
+      day: 0,
+      score: 7,
+      bonus: 0,
+      reported: true,
+      penalty: 0,
+      penaltyUntil: 0,
+    });
+    expect(g.dispatch('models/retireOutclassed', { area: 'text' })).toEqual({ ok: true });
+    expect(liveLegacy.retired).toBe(false);
   });
 });

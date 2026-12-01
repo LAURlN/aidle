@@ -6,6 +6,7 @@
  */
 import { useState } from 'preact/hooks';
 import { bestAtOrUnderClasses, PRICE_CLASSES, PRICE_CLASS_LABEL, withinPriceClass, wonClassesLabel, type PriceClass } from '#engine/systems/models/pricing.ts';
+import { select } from '#ui/app/ui-state.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
 import { frontierOf, type Axis, type DotView, type ParetoAreaView } from './data.ts';
@@ -181,17 +182,30 @@ export function Pareto({ areas, version }: { areas: ParetoAreaView[]; version: n
               return (
                 <tr key={d.id} data-you={d.you || undefined}>
                   <th scope="row">
-                    <b>
-                      {d.name}
-                      {won && <span class={css['classBest']}> ★ {won}</span>}
-                    </b>
-                    <small>
-                      {d.you
-                        ? `you${d.size ? ` · ${d.size}` : ''}${d.estimated ? ' · est. price' : ` · ${fmt.pct(d.share)} share`}`
-                        : d.labName}
-                      {d.price > 0 ? ` · ${d.priceClassLabel}` : ''}
-                      {d.straw && ` · distils ${d.straw}`}
-                    </small>
+                    {d.you && d.modelId ? (
+                      <button type="button" class={css['modelLink']} onClick={() => select({ kind: 'model', id: d.modelId! })}>
+                        <b>
+                          {d.name}
+                          {won && <span class={css['classBest']}> ★ {won}</span>}
+                        </b>
+                        <small>
+                          {`you${d.size ? ` · ${d.size}` : ''}${d.estimated ? ' · est. price' : ` · ${fmt.pct(d.share)} share`}`}
+                          {d.price > 0 ? ` · ${d.priceClassLabel}` : ''}
+                        </small>
+                      </button>
+                    ) : (
+                      <>
+                        <b>
+                          {d.name}
+                          {won && <span class={css['classBest']}> ★ {won}</span>}
+                        </b>
+                        <small>
+                          {d.labName}
+                          {d.price > 0 ? ` · ${d.priceClassLabel}` : ''}
+                          {d.straw && ` · distils ${d.straw}`}
+                        </small>
+                      </>
+                    )}
                   </th>
                   <td class={k['num']}>{axis === 'price' ? `${d.estimated ? '~' : ''}${fmt.unit('money', d.price)}` : fmt.mult(d.speed)}</td>
                   <td class={k['num']}>{fmt.num(Math.round(d.ii))}</td>

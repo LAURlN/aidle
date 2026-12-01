@@ -6,6 +6,7 @@
  */
 import { useState } from 'preact/hooks';
 import { wonClassesLabel } from '#engine/systems/models/pricing.ts';
+import { select } from '#ui/app/ui-state.ts';
 import { fmt } from '#ui/bridge/fmt.ts';
 import k from '#ui/kit/kit.module.css';
 import { LabGlyph } from './LabGlyph.tsx';
@@ -108,23 +109,48 @@ export function AAIndex({
               return (
                 <li key={p.id} class={css['barRow']} data-you={p.you || undefined} data-tone={p.tone}>
                   <span class={`${k['num']} ${css['rank']}`}>{i + 1}</span>
-                  <div class={css['barBody']}>
-                    <div class={css['barLabel']}>
-                      <span class={css['modelName']}>
-                        <LabGlyph shape={p.shape} class={p.you ? css['glyphYou'] : css['glyph']} />
-                        <b>{p.name}</b>
-                        {i === 0 && <span aria-label="leader"> ♛</span>}
-                        {p.size && <span class={css['sizeTag']}>{p.size}</span>}
-                        {won && <span class={css['crownTag']}>★ {won}</span>}
-                      </span>
-                      <b class={`${k['num']} ${css['barVal']}`}>
-                        {activeMetric === 'value' ? `${val.toFixed(1)}/$` : val.toFixed(1)}
-                      </b>
+                  {p.you && p.modelId ? (
+                    <button
+                      type="button"
+                      class={css['barBtn']}
+                      aria-label={`${p.name}: open model options`}
+                      onClick={() => select({ kind: 'model', id: p.modelId })}
+                      data-testid={`aa-open-${p.modelId}`}
+                    >
+                      <div class={css['barLabel']}>
+                        <span class={css['modelName']}>
+                          <LabGlyph shape={p.shape} class={css['glyphYou']} />
+                          <b>{p.name}</b>
+                          {i === 0 && <span aria-label="leader"> ♛</span>}
+                          {p.size && <span class={css['sizeTag']}>{p.size}</span>}
+                          {won && <span class={css['crownTag']}>★ {won}</span>}
+                        </span>
+                        <b class={`${k['num']} ${css['barVal']}`}>
+                          {activeMetric === 'value' ? `${val.toFixed(1)}/$` : val.toFixed(1)}
+                        </b>
+                      </div>
+                      <div class={css['track']} aria-hidden="true">
+                        <span class={css['fill']} style={{ width: `${widthPct.toFixed(1)}%` }} />
+                      </div>
+                    </button>
+                  ) : (
+                    <div class={css['barBody']}>
+                      <div class={css['barLabel']}>
+                        <span class={css['modelName']}>
+                          <LabGlyph shape={p.shape} class={css['glyph']} />
+                          <b>{p.name}</b>
+                          {i === 0 && <span aria-label="leader"> ♛</span>}
+                          {won && <span class={css['crownTag']}>★ {won}</span>}
+                        </span>
+                        <b class={`${k['num']} ${css['barVal']}`}>
+                          {activeMetric === 'value' ? `${val.toFixed(1)}/$` : val.toFixed(1)}
+                        </b>
+                      </div>
+                      <div class={css['track']} aria-hidden="true">
+                        <span class={css['fill']} style={{ width: `${widthPct.toFixed(1)}%` }} />
+                      </div>
                     </div>
-                    <div class={css['track']} aria-hidden="true">
-                      <span class={css['fill']} style={{ width: `${widthPct.toFixed(1)}%` }} />
-                    </div>
-                  </div>
+                  )}
                 </li>
               );
             })}
@@ -149,18 +175,36 @@ export function AAIndex({
                   return (
                     <tr key={p.id} data-you={p.you || undefined} data-tone={p.tone}>
                       <th scope="row">
-                        <b>
-                          {p.name}
-                          {pareto && <span class={css['paretoTag']}> Pareto</span>}
-                        </b>
-                        <small>
-                          <LabGlyph shape={p.shape} class={p.you ? css['glyphYou'] : css['glyph']} />
-                          <span>
-                            {p.labName}
-                            {p.size ? ` · ${p.size}` : ''}
-                            {p.price > 0 ? ` · ${p.priceClassLabel}` : ''}
-                          </span>
-                        </small>
+                        {p.you && p.modelId ? (
+                          <button type="button" class={css['rowBtn']} onClick={() => select({ kind: 'model', id: p.modelId })}>
+                            <b>
+                              {p.name}
+                              {pareto && <span class={css['paretoTag']}> Pareto</span>}
+                            </b>
+                            <small>
+                              <LabGlyph shape={p.shape} class={css['glyphYou']} />
+                              <span>
+                                {p.labName}
+                                {p.size ? ` · ${p.size}` : ''}
+                                {p.price > 0 ? ` · ${p.priceClassLabel}` : ''}
+                              </span>
+                            </small>
+                          </button>
+                        ) : (
+                          <>
+                            <b>
+                              {p.name}
+                              {pareto && <span class={css['paretoTag']}> Pareto</span>}
+                            </b>
+                            <small>
+                              <LabGlyph shape={p.shape} class={css['glyph']} />
+                              <span>
+                                {p.labName}
+                                {p.price > 0 ? ` · ${p.priceClassLabel}` : ''}
+                              </span>
+                            </small>
+                          </>
+                        )}
                       </th>
                       <td class={k['num']}>
                         <b>{p.aiIndex.toFixed(1)}</b>
